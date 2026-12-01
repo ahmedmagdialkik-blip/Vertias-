@@ -2526,3 +2526,647 @@
     }
   }
 }
+
+/* =====================================================================
+   VERITAS POLISH v2 — Committees, Schedule, FAQ, Executive Board
+   Scoped by section id. Hero, marquee, about, secretariat, conference
+   info, applications and footer are NOT touched. No text or markup
+   changes: this block only restyles existing classes.
+   ===================================================================== */
+@layer components {
+  :root {
+    --vm-laurel-soft: rgba(47, 107, 52, 0.1);
+    --vm-bright-soft: rgba(79, 154, 87, 0.14);
+    --vm-bright-text: #86C98E;
+    --vm-paper: #FBF7EC;
+    --vm-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* ---------- Shared atmosphere + heading accent ---------- */
+  #committees,
+  #schedule,
+  #faq,
+  #executive-board {
+    isolation: isolate;
+  }
+
+  #committees::before,
+  #schedule::before,
+  #faq::before,
+  #executive-board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  #committees::before {
+    background:
+      radial-gradient(60% 50% at 100% 0%, rgba(47, 107, 52, 0.12), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(26, 18, 23, 0.035) 0 1px, transparent 1px 96px);
+  }
+
+  #schedule::before {
+    background:
+      radial-gradient(55% 60% at 0% 100%, rgba(79, 154, 87, 0.17), transparent 70%),
+      radial-gradient(40% 45% at 100% 0%, rgba(186, 177, 160, 0.08), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(186, 177, 160, 0.045) 0 1px, transparent 1px 96px);
+  }
+
+  #faq::before {
+    background:
+      radial-gradient(55% 60% at 0% 0%, rgba(245, 239, 227, 0.55), transparent 70%),
+      radial-gradient(45% 50% at 100% 100%, rgba(47, 107, 52, 0.12), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(26, 18, 23, 0.04) 0 1px, transparent 1px 96px);
+  }
+
+  #executive-board::before {
+    background:
+      radial-gradient(60% 45% at 0% 0%, rgba(47, 107, 52, 0.1), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(26, 18, 23, 0.035) 0 1px, transparent 1px 96px);
+  }
+
+  :is(#committees, #schedule, #faq, #executive-board) .vm-section-head {
+    position: relative;
+  }
+
+  :is(#committees, #schedule, #faq, #executive-board) .vm-section-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: clamp(72px, 12vw, 120px);
+    height: 3px;
+    background: var(--vm-laurel);
+  }
+
+  #schedule .vm-section-head::after {
+    background: var(--vm-bright);
+  }
+
+  :is(#committees, #schedule, #faq, #executive-board) .vm-section-num {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  :is(#committees, #schedule, #faq, #executive-board) .vm-section-num::before {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  /* ---------- "To be announced" panels ---------- */
+  :is(#committees, #schedule, #faq) .tba-stage {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(32px, 5vw, 68px);
+    box-shadow: 0 24px 50px -34px rgba(26, 18, 23, 0.55);
+  }
+
+  :is(#committees, #schedule, #faq) .tba-stage::before,
+  :is(#committees, #schedule, #faq) .tba-stage::after {
+    content: "";
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    color: var(--vm-laurel);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  :is(#committees, #schedule, #faq) .tba-stage::before {
+    top: 14px;
+    left: 14px;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+  }
+
+  :is(#committees, #schedule, #faq) .tba-stage::after {
+    right: 14px;
+    bottom: 14px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+  }
+
+  #schedule .tba-stage::before,
+  #schedule .tba-stage::after {
+    color: var(--vm-bright);
+  }
+
+  :is(#committees, #schedule, #faq) .tba-word {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--vm-laurel);
+    font-size: clamp(3.4rem, 8.5vw, 6.8rem);
+    letter-spacing: 0.18em;
+  }
+
+  #schedule .tba-word {
+    -webkit-text-stroke-color: var(--vm-bright);
+  }
+
+  :is(#committees, #schedule, #faq) .tba-rule {
+    width: clamp(72px, 45%, 150px);
+    height: 3px;
+  }
+
+  :is(#committees, #schedule, #faq) .tba-sub {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+    margin-bottom: 12px;
+  }
+
+  :is(#committees, #schedule, #faq) .tba-sub::before {
+    content: "";
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--vm-laurel);
+    animation: vm-pulse 2.4s ease-out infinite;
+  }
+
+  #schedule .tba-sub::before {
+    background: var(--vm-bright);
+  }
+
+  @keyframes vm-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(79, 154, 87, 0.55); }
+    70%, 100% { box-shadow: 0 0 0 12px rgba(79, 154, 87, 0); }
+  }
+
+  /* ---------- Committees ---------- */
+  #committees .vm-committees-grid {
+    counter-reset: council;
+    gap: clamp(18px, 2.6vw, 32px);
+  }
+
+  #committees .vm-committee-card {
+    position: relative;
+    overflow: hidden;
+    counter-increment: council;
+    gap: 16px;
+    padding: clamp(24px, 3vw, 36px);
+    background: linear-gradient(180deg, var(--vm-paper) 0%, var(--vm-cream-elevated) 100%);
+    border: 1px solid rgba(26, 18, 23, 0.14);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 12px 30px -22px rgba(26, 18, 23, 0.4);
+    transition: transform 0.3s var(--vm-ease-out), box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+
+  #committees .vm-committee-card > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  #committees .vm-committee-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    height: 3px;
+    width: 42%;
+    background: linear-gradient(90deg, var(--vm-laurel), var(--vm-bright));
+    transition: width 0.45s var(--vm-ease-out);
+  }
+
+  #committees .vm-committee-card::after {
+    content: counter(council, decimal-leading-zero);
+    position: absolute;
+    right: -4px;
+    bottom: -24px;
+    z-index: 0;
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(6.5rem, 9vw, 8.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: rgba(47, 107, 52, 0.075);
+    pointer-events: none;
+    transition: color 0.3s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #committees .vm-committee-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(47, 107, 52, 0.55);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 30px 50px -28px rgba(26, 18, 23, 0.55);
+    }
+    #committees .vm-committee-card:hover::before {
+      width: 100%;
+    }
+    #committees .vm-committee-card:hover::after {
+      color: rgba(47, 107, 52, 0.13);
+    }
+  }
+
+  #committees .vm-committee-top {
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(26, 18, 23, 0.14);
+  }
+
+  #committees .vm-committee-index {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #committees .vm-committee-index::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--vm-laurel);
+    box-shadow: 0 0 0 4px rgba(47, 107, 52, 0.16);
+  }
+
+  #committees .committee-logo {
+    width: 58px;
+    height: 58px;
+    padding: 6px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(47, 107, 52, 0.45);
+    background: #FFFFFF;
+  }
+
+  #committees .vm-committee-title {
+    font-size: clamp(1.3rem, 1.7vw, 1.55rem);
+    line-height: 1.22;
+  }
+
+  #committees .vm-committee-meta {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(47, 107, 52, 0.28);
+    background: var(--vm-laurel-soft);
+    line-height: 1.5;
+  }
+
+  #committees .vm-committee-body {
+    font-size: 1.12rem;
+    color: rgba(26, 18, 23, 0.82);
+  }
+
+  #committees .vm-committee-topics {
+    margin-top: auto;
+    padding: 14px 16px;
+    border-top: 0;
+    border-left: 3px solid var(--vm-laurel);
+    background: rgba(26, 18, 23, 0.05);
+    color: rgba(26, 18, 23, 0.85);
+  }
+
+  /* ---------- Schedule: timeline ---------- */
+  #schedule .vm-schedule-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    margin-bottom: clamp(28px, 4vw, 44px);
+    border: 1px solid var(--vm-rule-dark);
+    border-radius: 12px;
+    background: rgba(35, 25, 32, 0.75);
+  }
+
+  #schedule .vm-schedule-tab {
+    border-color: transparent;
+    border-radius: 8px;
+    background: transparent;
+    padding: 8px 20px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #schedule .vm-schedule-tab:hover {
+      border-color: transparent;
+      background: rgba(186, 177, 160, 0.12);
+    }
+  }
+
+  #schedule .vm-schedule-tab.is-active {
+    border-color: transparent;
+    background: linear-gradient(180deg, var(--vm-bright), var(--vm-laurel));
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px -8px rgba(79, 154, 87, 0.75);
+  }
+
+  #schedule .vm-schedule-list {
+    --vm-tl-pad: clamp(28px, 4vw, 44px);
+    position: relative;
+    gap: 14px;
+    border-top: 0;
+    padding-left: var(--vm-tl-pad);
+  }
+
+  #schedule .vm-schedule-list::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--vm-bright), rgba(79, 154, 87, 0.12));
+  }
+
+  #schedule .vm-schedule-row {
+    position: relative;
+    align-items: center;
+    padding: clamp(18px, 2.2vw, 24px) clamp(18px, 2.6vw, 30px);
+    border: 1px solid var(--vm-rule-dark);
+    border-left: 3px solid var(--vm-laurel);
+    background: linear-gradient(90deg, rgba(35, 25, 32, 0.96), rgba(35, 25, 32, 0.55));
+    transition: transform 0.3s var(--vm-ease-out), border-color 0.3s ease, background-color 0.3s ease;
+  }
+
+  #schedule .vm-schedule-row::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--vm-tl-pad) - 2px);
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--vm-bright);
+    background: var(--vm-ink);
+    box-shadow: 0 0 0 5px var(--vm-bright-soft);
+    transform: translateY(-50%);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #schedule .vm-schedule-row:hover {
+      transform: translateX(6px);
+      border-left-color: var(--vm-bright);
+      background: linear-gradient(90deg, rgba(48, 35, 44, 0.98), rgba(35, 25, 32, 0.7));
+    }
+  }
+
+  #schedule .vm-schedule-time {
+    justify-self: start;
+    width: fit-content;
+    padding: 8px 14px;
+    border: 1px solid rgba(79, 154, 87, 0.5);
+    background: var(--vm-bright-soft);
+    color: var(--vm-bright-text);
+    line-height: 1.3;
+  }
+
+  #schedule .vm-schedule-title {
+    font-size: clamp(1.18rem, 1.5vw, 1.4rem);
+  }
+
+  #schedule .vm-schedule-details {
+    color: rgba(237, 230, 214, 0.74);
+  }
+
+  @media (max-width: 767px) {
+    #schedule .vm-schedule-list {
+      --vm-tl-pad: 26px;
+    }
+    #schedule .vm-schedule-row {
+      align-items: start;
+    }
+  }
+
+  /* ---------- FAQ ---------- */
+  #faq .vm-faq-grid {
+    counter-reset: faq;
+    gap: 16px clamp(16px, 2.2vw, 24px);
+  }
+
+  #faq .vm-faq-item {
+    position: relative;
+    overflow: hidden;
+    counter-increment: faq;
+    background: var(--vm-cream);
+    border: 1px solid rgba(26, 18, 23, 0.14);
+    box-shadow: 0 12px 26px -22px rgba(26, 18, 23, 0.55);
+    transition: box-shadow 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, transform 0.3s var(--vm-ease-out);
+  }
+
+  #faq .vm-faq-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--vm-laurel);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 0.35s var(--vm-ease-out);
+  }
+
+  #faq .vm-faq-item.is-open {
+    background: var(--vm-paper);
+    border-color: rgba(47, 107, 52, 0.55);
+    box-shadow: 0 24px 40px -26px rgba(26, 18, 23, 0.6);
+  }
+
+  #faq .vm-faq-item.is-open::before {
+    transform: scaleY(1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #faq .vm-faq-item:not(.is-open):hover {
+      transform: translateY(-2px);
+      border-color: rgba(47, 107, 52, 0.4);
+    }
+  }
+
+  #faq .vm-faq-trigger {
+    min-height: 64px;
+    padding: 20px 22px 20px 26px;
+    gap: 18px;
+  }
+
+  #faq .vm-faq-trigger:focus-visible {
+    outline: 2px solid var(--vm-laurel);
+    outline-offset: -4px;
+  }
+
+  #faq .vm-faq-q {
+    font-size: clamp(1rem, 1.2vw, 1.12rem);
+  }
+
+  #faq .vm-faq-q::before {
+    content: counter(faq, decimal-leading-zero);
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    color: var(--vm-laurel);
+  }
+
+  #faq .vm-faq-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid rgba(47, 107, 52, 0.55);
+    border-radius: 50%;
+    font-size: 1.1rem;
+    line-height: 1;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+
+  #faq .vm-faq-item.is-open .vm-faq-icon {
+    background: var(--vm-laurel);
+    border-color: var(--vm-laurel);
+    color: var(--vm-cream);
+  }
+
+  #faq .vm-faq-a {
+    margin: 0 22px 0 26px;
+    padding: 16px 0 24px;
+    border-top: 1px dashed rgba(26, 18, 23, 0.22);
+    font-size: 1.14rem;
+    color: rgba(26, 18, 23, 0.84);
+  }
+
+  /* ---------- Executive Board ---------- */
+  #executive-board .eb-directory {
+    gap: clamp(16px, 2vw, 28px);
+    align-items: stretch;
+  }
+
+  #executive-board .eb-dept {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(20px, 2.2vw, 30px);
+    background: linear-gradient(180deg, var(--vm-paper) 0%, var(--vm-cream-elevated) 100%);
+    border: 1px solid rgba(26, 18, 23, 0.14);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 12px 30px -24px rgba(26, 18, 23, 0.45);
+    transition: transform 0.3s var(--vm-ease-out), box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+
+  #executive-board .eb-dept::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 3px;
+    width: 36%;
+    background: linear-gradient(90deg, var(--vm-laurel), var(--vm-bright));
+    transition: width 0.45s var(--vm-ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #executive-board .eb-dept:hover {
+      transform: translateY(-4px);
+      border-color: rgba(47, 107, 52, 0.5);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 26px 44px -28px rgba(26, 18, 23, 0.55);
+    }
+    #executive-board .eb-dept:hover::before {
+      width: 100%;
+    }
+  }
+
+  #executive-board .eb-dept-head {
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(26, 18, 23, 0.16);
+  }
+
+  #executive-board .eb-dept-head::before {
+    content: "";
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    background: var(--vm-laurel);
+    transform: rotate(45deg);
+  }
+
+  #executive-board .eb-dept-title {
+    letter-spacing: 0.05em;
+  }
+
+  #executive-board .eb-member-item {
+    border-bottom-color: rgba(26, 18, 23, 0.1);
+  }
+
+  #executive-board .eb-member-name::before {
+    content: "";
+    display: inline-block;
+    position: relative;
+    top: -1px;
+    width: 5px;
+    height: 5px;
+    margin-right: 10px;
+    background: var(--vm-laurel);
+    transform: rotate(45deg);
+  }
+
+  #executive-board .eb-member-role {
+    color: var(--vm-laurel-dark);
+  }
+
+  /* Lead department (first group): inverted ink feature card */
+  #executive-board .eb-dept--lead {
+    background:
+      radial-gradient(70% 130% at 100% 0%, rgba(79, 154, 87, 0.24), transparent 62%),
+      var(--vm-ink);
+    border-color: rgba(79, 154, 87, 0.5);
+    color: var(--vm-cream);
+    box-shadow: 0 34px 60px -36px rgba(26, 18, 23, 0.85);
+  }
+
+  #executive-board .eb-dept--lead::before {
+    width: 100%;
+    background: linear-gradient(90deg, var(--vm-bright), rgba(79, 154, 87, 0.15));
+  }
+
+  #executive-board .eb-dept--lead .eb-dept-head {
+    border-bottom-color: rgba(186, 177, 160, 0.3);
+  }
+
+  #executive-board .eb-dept--lead .eb-dept-head::before {
+    background: var(--vm-bright);
+  }
+
+  #executive-board .eb-dept--lead .eb-dept-title,
+  #executive-board .eb-dept--lead .eb-member-name {
+    color: var(--vm-cream);
+  }
+
+  #executive-board .eb-dept--lead .eb-member-name::before {
+    display: none;
+  }
+
+  #executive-board .eb-dept--lead .eb-member-role {
+    color: var(--vm-bright-text);
+  }
+
+  #executive-board .eb-dept--lead .eb-member-item {
+    padding-left: 14px;
+    border-bottom-color: rgba(186, 177, 160, 0.16);
+    border-left: 2px solid rgba(79, 154, 87, 0.6);
+  }
+
+  @media (min-width: 768px) {
+    #executive-board .eb-dept--lead .eb-member-item {
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+  }
+
+  /* ---------- Motion safety for everything above ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    :is(#committees, #schedule, #faq, #executive-board) *,
+    :is(#committees, #schedule, #faq, #executive-board) *::before,
+    :is(#committees, #schedule, #faq, #executive-board) *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    #committees .vm-committee-card,
+    #schedule .vm-schedule-row,
+    #faq .vm-faq-item,
+    #executive-board .eb-dept {
+      transform: none !important;
+    }
+  }
+}
