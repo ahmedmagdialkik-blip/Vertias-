@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 export interface ToastMessage {
   id: number;
@@ -14,31 +14,36 @@ interface ToastBannerProps {
 
 export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) => {
   if (!toast) return null;
-  const isError = toast.kind === 'error';
 
   return (
     <div
-      role={isError ? 'alert' : 'status'}
-      className={`fixed bottom-5 right-5 z-50 flex max-w-md items-start gap-3 rounded-[2px] border px-4 py-3 shadow-lg v-animate-in ${
-        isError
-          ? 'border-[#8A2B2B]/40 bg-[#FAF6EE] text-[#6F2020]'
-          : 'border-[#2F6B34]/40 bg-[#1A1217] text-[#EDE6D6]'
-      }`}
+      className="fixed right-4 bottom-4 z-50 w-[min(92vw,380px)]"
+      aria-live="polite"
+      aria-atomic="true"
     >
-      {isError ? (
-        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A2B2B]" aria-hidden="true" />
-      ) : (
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4F9A57]" aria-hidden="true" />
-      )}
-      <p className="text-sm font-medium leading-snug">{toast.text}</p>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Dismiss notification"
-        className="ml-2 p-0.5 opacity-70 hover:opacity-100"
+      <div
+        role={toast.kind === 'error' ? 'alert' : 'status'}
+        className={`flex items-start gap-3 border px-4 py-3 shadow-xl ${
+          toast.kind === 'success'
+            ? 'border-[#2F6B34] bg-[#1A1217] text-[#EDE6D6]'
+            : 'border-[#B9383C] bg-[#2B1215] text-[#EDE6D6]'
+        }`}
       >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+        {toast.kind === 'success' ? (
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4F9A57]" aria-hidden="true" />
+        ) : (
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F28B82]" aria-hidden="true" />
+        )}
+        <p className="min-w-0 flex-1 text-sm leading-snug text-[#EDE6D6]">{toast.text}</p>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss notification"
+          className="shrink-0 p-1 text-[#EDE6D6]/70 hover:text-[#EDE6D6]"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 };
