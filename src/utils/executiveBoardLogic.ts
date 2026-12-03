@@ -43,20 +43,19 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     ]
   },
   {
-    slug: 'logistics',
-    name: 'Logistics',
+    slug: 'senior-advisors',
+    name: 'Senior Advisors',
     sort_order: 1,
-    members: [{ full_name: 'Ahmad El Amir', role: 'Logistics' }]
+    members: [
+      { full_name: 'Meshal Alqahtani', role: 'Senior Advisor' },
+      { full_name: 'Malak Awad', role: 'Senior Advisor' }
+    ]
   },
   {
-    slug: 'media-press',
-    name: 'Media / Press',
+    slug: 'logistics',
+    name: 'Logistics',
     sort_order: 2,
-    members: [
-      { full_name: 'Dana Al Najjar', role: 'Female Head' },
-      { full_name: 'Najla Rami', role: 'Co-Head' },
-      { full_name: 'Yassin El Nahas', role: 'Male Head' }
-    ]
+    members: [{ full_name: 'Ahmad El Amir', role: 'Logistics' }]
   },
   {
     slug: 'security',
@@ -64,33 +63,24 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     sort_order: 3,
     members: [
       { full_name: 'Karma Mohammed', role: 'Female Head' },
-      { full_name: 'Amal Houalla', role: 'Co-Female Head' },
-      { full_name: 'Ali Al Ani', role: 'Male Head' }
+      { full_name: 'Ali Al Ani', role: 'Male Head' },
+      { full_name: 'Amal Houalla', role: 'Co-Female Head' }
     ]
   },
   {
-    slug: 'senior-advisors',
-    name: 'Senior Advisors',
+    slug: 'media-press',
+    name: 'Media / Press',
     sort_order: 4,
     members: [
-      { full_name: 'Meshal Alqahtani', role: 'Senior Advisor' },
-      { full_name: 'Malak Awad', role: 'Senior Advisor' }
-    ]
-  },
-  {
-    slug: 'volunteers',
-    name: 'Volunteers',
-    sort_order: 5,
-    members: [
-      { full_name: 'Khalid Ibrahim Almahini', role: 'Male Head' },
-      { full_name: 'Juana Hamdan', role: 'Female Head' },
-      { full_name: 'Thalia Barakat', role: 'Co-Head' }
+      { full_name: 'Dana Al Najjar', role: 'Female Head' },
+      { full_name: 'Yassin El Nahas', role: 'Male Head' },
+      { full_name: 'Najla Rami', role: 'Co-Head' }
     ]
   },
   {
     slug: 'human-resources',
     name: 'Human Resources',
-    sort_order: 6,
+    sort_order: 5,
     members: [
       { full_name: 'Rodina Mostafa', role: 'Head' },
       { full_name: 'Adam Abu Ghalwa', role: 'Head' },
@@ -98,24 +88,33 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     ]
   },
   {
-    slug: 'design',
-    name: 'Design',
-    sort_order: 7,
+    slug: 'volunteers',
+    name: 'Volunteers',
+    sort_order: 6,
     members: [
-      { full_name: 'Layan Ahmed', role: 'Head' },
-      { full_name: 'Saud Alanzi', role: 'Head' },
-      { full_name: 'Helen Manal Sadi', role: 'Co-Head' },
-      { full_name: 'Adel Naimi', role: 'Co-Head' }
+      { full_name: 'Mohamed eh nahas', role: 'Male head' },
+      { full_name: 'Juana Hamdan', role: 'Female Head' },
+      { full_name: 'Thalia Barakat', role: 'Co-Head' }
     ]
   },
   {
     slug: 'it',
     name: 'IT',
-    sort_order: 8,
+    sort_order: 7,
     members: [
       { full_name: 'Mohammed Magdi', role: 'Head' },
-      { full_name: 'Ahmed Magdi', role: 'Co-Head' },
-      { full_name: 'Saleh Samaha', role: 'Head' }
+      { full_name: 'Saleh Samaha', role: 'Head' },
+      { full_name: 'Ahmed Magdi', role: 'Co-Head' }
+    ]
+  },
+  {
+    slug: 'design',
+    name: 'Design',
+    sort_order: 8,
+    members: [
+      { full_name: 'Jad yassin', role: 'Head' },
+      { full_name: 'Saud Alanzi', role: 'Head' },
+      { full_name: 'Helen Manal Sadi', role: 'Co-Head' }
     ]
   },
   {
@@ -125,29 +124,28 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     members: [
       { full_name: 'Naya Barakat', role: 'Head' },
       { full_name: 'Mohammed El Nahas', role: 'Member' },
-      { full_name: 'Adam Abu Taleb', role: 'Member' },
       { full_name: 'Ahmed Tamer El Sayed', role: 'Member' },
       { full_name: 'Rital Marwan Dahdal', role: 'Member' },
       { full_name: 'Mostafa Mahmoud Abdou', role: 'Member' }
     ]
   },
   {
-    slug: 'ceremonies',
-    name: 'Ceremonies',
-    sort_order: 10,
-    members: [
-      { full_name: 'Aiten Mohamed', role: 'Co-Head' },
-      { full_name: 'Ghalyah Alabduldayem', role: 'Head' }
-    ]
-  },
-  {
     slug: 'dcc',
     name: 'DCC',
-    sort_order: 11,
+    sort_order: 10,
     members: [
       { full_name: 'Leen Obeidat', role: 'Head' },
       { full_name: 'Majd Alnajjar', role: 'Co-Head' },
       { full_name: 'Rakan Samer', role: 'Co-Head' }
+    ]
+  },
+  {
+    slug: 'ceremonies',
+    name: 'Ceremonies',
+    sort_order: 11,
+    members: [
+      { full_name: 'Ghalyah Alabduldayem', role: 'Head' },
+      { full_name: 'Aiten Mohamed', role: 'Co-Head' }
     ]
   },
   {
@@ -243,13 +241,43 @@ export function normalizeEbMemberRows(rows: unknown): EbMemberRecord[] {
   return sortEbMembers(clean);
 }
 
+export function getEbMemberRoleRank(role: string): number {
+  const r = (role || '').trim().toLowerCase();
+  if (!r) return 2;
+  // Co-Head variants (e.g. "Co-Head", "Co-Female Head", "Co-Male Head", "Vice Head") -> rank 1
+  if (/\bco[\s-]*(?:female|male)?[\s-]*head\b/.test(r) || /\bvice[\s-]*head\b/.test(r)) {
+    return 1;
+  }
+  // Head & Secretariat leadership -> rank 0
+  if (
+    /\bhead\b/.test(r) ||
+    /\b(secretary\s*general|sg|deputy\s*secretary\s*general|dsg|under[- ]secretary\s*general|usg)\b/.test(r)
+  ) {
+    return 0;
+  }
+  return 2;
+}
+
+export function sortEbMembersByRank<T extends EbMemberRecord>(rows: readonly T[]): T[] {
+  return [...rows].sort((a, b) => {
+    const rankDiff = getEbMemberRoleRank(a.role) - getEbMemberRoleRank(b.role);
+    if (rankDiff !== 0) return rankDiff;
+    const orderDiff = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    if (orderDiff !== 0) return orderDiff;
+    const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+    if (ta !== tb) return ta - tb;
+    return (a.full_name || '').localeCompare(b.full_name || '');
+  });
+}
+
 export function groupEbByDepartment(
   departments: readonly EbDepartmentRecord[],
   members: readonly EbMemberRecord[],
   options: { includeEmpty?: boolean } = {}
 ): EbDepartmentGroup[] {
   const orderedDepartments = sortEbDepartments(departments);
-  const orderedMembers = sortEbMembers(members);
+  const orderedMembers = sortEbMembersByRank(members);
   const byDept = new Map<string, EbMemberRecord[]>();
 
   for (const member of orderedMembers) {

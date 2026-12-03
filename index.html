@@ -34,6 +34,27 @@
 <a href="#site" class="vm-skip-link">Skip to content</a>
 <div id="scrollProgress" class="vm-progress" aria-hidden="true"></div>
 
+<!-- CHANGE VIDEO FILE NAME: update data-desktop-src (desktop/tablet) or data-mobile-src (phones <= 767px) -->
+<div id="bgVideoLayer" class="vm-video-layer" aria-hidden="true">
+  <video
+    id="bgVideo"
+    class="vm-bg-video"
+    data-desktop-src="/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed.mp4"
+    data-mobile-src="/assets/aistudio/Statue_of_Liberty_torch_ignites_09ee262b_cd34ed3a.mp4"
+    muted
+    playsinline
+    preload="auto"
+  ></video>
+  <script>
+    (function () {
+      var v = document.getElementById('bgVideo');
+      if (!v) return;
+      var isPhone = window.matchMedia('(max-width: 767px)').matches;
+      v.src = isPhone ? v.dataset.mobileSrc : v.dataset.desktopSrc;
+    })();
+  </script>
+</div>
+
 <nav id="nav" class="vm-nav" aria-label="Primary navigation">
   <div class="vm-container vm-nav-inner">
     <a href="#top" class="vm-brand">
@@ -125,7 +146,6 @@
         </div>
 
         <div class="vm-hero-visual" id="heroVisual">
-          <canvas id="globe" aria-label="Interactive diplomatic world globe"></canvas>
           <div class="vm-hero-statue-wrap" aria-hidden="true">
             <img
               id="heroStatue"
@@ -472,6 +492,7 @@
             <a href="/login" id="teamLoginLink">Team Login</a>
             <a href="/apply?track=volunteers">Volunteer Application</a>
             <a href="/apply?track=security">Security Application</a>
+            <a href="/apply?track=press">Press Application</a>
             <a href="mailto:secretariat@veritasmun.org" id="footerContactLink" hidden></a>
           </div>
         </div>

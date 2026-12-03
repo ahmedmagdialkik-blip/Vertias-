@@ -2,22 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validateConferenceForm,
-  projectSpherePoint,
-  stepGlobeVelocity,
   resolveInitialMode,
   computeScrollProgress,
+  resolveResponsiveBgVideoSrc,
   computeCardTilt,
   resolveNavbarVisibility,
-  computeGlobeMagnetOffset,
   computeMagneticButtonOffset,
   stepSpringPhoto,
   shouldRevealOnScroll,
-  latLonToCartesian,
-  generateFibonacciSphereLatLon,
-  decodeTopoJsonLandRings,
-  computeCinematicBeatState,
-  GLOBE_JOURNEY_STOPS,
-  interpolateGlobeJourney,
   computeHeroLetterLift,
   SCROLL_BG_PALETTE,
   computeScrollBackgroundState,
@@ -83,25 +75,6 @@ test('validateConferenceForm requires message in contact mode', () => {
   assert.equal(okResult.valid, true);
 });
 
-test('projectSpherePoint preserves radius magnitude', () => {
-  const radius = 200;
-  const pt = projectSpherePoint(35, 60, 0.75, 0.32, radius);
-  const mag = Math.hypot(pt.x, pt.y, pt.z);
-  assert.ok(Math.abs(mag - radius) < 1e-6);
-});
-
-test('stepGlobeVelocity accelerates on scroll and eases back toward base speed', () => {
-  const spiked = stepGlobeVelocity(0, 180, 0.016);
-  assert.ok(spiked.angularSpeed > 0.3);
-
-  let boost = spiked.nextBoost;
-  for (let i = 0; i < 120; i++) {
-    boost = stepGlobeVelocity(boost, 0, 0.016).nextBoost;
-  }
-  const settled = stepGlobeVelocity(boost, 0, 0.016);
-  assert.ok(settled.angularSpeed < 0.16);
-});
-
 test('resolveInitialMode skips intro for reduced motion or autostart=1', () => {
   assert.equal(resolveInitialMode('', false), 'intro');
   assert.equal(resolveInitialMode('?autostart=1', false), 'ready');
@@ -113,6 +86,14 @@ test('computeScrollProgress clamps between 0 and 1', () => {
   assert.equal(computeScrollProgress(500, 1900, 900), 0.5);
   assert.equal(computeScrollProgress(2000, 1900, 900), 1);
   assert.equal(computeScrollProgress(-50, 1900, 900), 0);
+});
+
+test('resolveResponsiveBgVideoSrc picks vertical mobile video on phones and widescreen video on tablet/desktop', () => {
+  const desktop = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed.mp4';
+  const mobile = '/assets/aistudio/Statue_of_Liberty_torch_ignites_09ee262b_cd34ed3a.mp4';
+  assert.equal(resolveResponsiveBgVideoSrc(true, desktop, mobile), mobile);
+  assert.equal(resolveResponsiveBgVideoSrc(false, desktop, mobile), desktop);
+  assert.equal(resolveResponsiveBgVideoSrc(true, desktop, ''), desktop);
 });
 
 test('computeCardTilt respects 6deg limit and reduced motion', () => {
@@ -129,16 +110,6 @@ test('resolveNavbarVisibility keeps navbar visible near top or with focus', () =
   assert.equal(resolveNavbarVisibility(400, 18, false), 'hidden');
   assert.equal(resolveNavbarVisibility(400, 18, true), 'visible');
   assert.equal(resolveNavbarVisibility(400, -12, false), 'visible');
-});
-
-test('computeGlobeMagnetOffset pulls vertices toward cursor within radius and leaves distant vertices unchanged', () => {
-  const inside = computeGlobeMagnetOffset(100, 100, 160, 100, 200, 1, 22);
-  assert.ok(inside.x > 100 && inside.x <= 122);
-  assert.equal(inside.y, 100);
-  assert.ok(inside.glow > 0 && inside.glow < 1);
-
-  const outside = computeGlobeMagnetOffset(100, 100, 500, 500, 200, 1, 22);
-  assert.deepEqual(outside, { x: 100, y: 100, glow: 0 });
 });
 
 test('computeMagneticButtonOffset follows cursor near button and zeros on reducedMotion', () => {
@@ -165,88 +136,6 @@ test('shouldRevealOnScroll triggers within viewport threshold or immediately wit
   assert.equal(shouldRevealOnScroll(700, 820, 120, 900, 0.88, false), true);
   assert.equal(shouldRevealOnScroll(840, 960, 120, 900, 0.88, false), false);
   assert.equal(shouldRevealOnScroll(1200, 1320, 120, 900, 0.88, true), true);
-});
-
-test('latLonToCartesian maps unit sphere coordinates accurately', () => {
-  const eq = latLonToCartesian(0, 0, 2);
-  assert.ok(Math.abs(eq.x) < 1e-6 && Math.abs(eq.y) < 1e-6 && Math.abs(eq.z - 2) < 1e-6);
-  const pole = latLonToCartesian(90, 45, 2);
-  assert.ok(Math.abs(pole.y - 2) < 1e-6);
-});
-
-test('generateFibonacciSphereLatLon spans both hemispheres cleanly', () => {
-  const pts = generateFibonacciSphereLatLon(500);
-  assert.equal(pts.length, 500);
-  assert.ok(pts[0].lat > 80);
-  assert.ok(pts[499].lat < -80);
-});
-
-test('decodeTopoJsonLandRings decodes delta-encoded quantized TopoJSON polygons', () => {
-  const polygons = decodeTopoJsonLandRings({
-    type: 'Topology',
-    transform: { scale: [0.1, 0.1], translate: [-10, -10] },
-    arcs: [
-      [[0, 0], [100, 0], [0, 100], [-100, 0], [0, -100]],
-    ],
-    objects: {
-      land: { type: 'Polygon', arcs: [[0]] },
-    },
-  });
-  assert.equal(polygons.length, 1);
-  assert.deepEqual(polygons[0][0][0], [-10, -10]);
-  assert.deepEqual(polygons[0][0][1], [0, -10]);
-});
-
-test('computeCinematicBeatState hits exact 0-8s beat milestones', () => {
-  const p1 = computeCinematicBeatState(0.8);
-  assert.equal(p1.phase, 'point');
-  assert.ok(p1.pointAlpha > 0.9);
-  assert.equal(p1.globeExpand, 0);
-
-  const p2 = computeCinematicBeatState(2.6);
-  assert.equal(p2.phase, 'expand');
-  assert.equal(p2.globeExpand, 1);
-  assert.ok(p2.wavePos > -1.4);
-
-  const p3 = computeCinematicBeatState(4.5);
-  assert.equal(p3.phase, 'arcs');
-  assert.ok(p3.arcsVisible > 0.5);
-
-  const p4 = computeCinematicBeatState(5.55);
-  assert.equal(p4.phase, 'impact');
-  assert.ok(p4.shakeIntensity > 0);
-  assert.ok(p4.flashAlpha > 0);
-  assert.ok(p4.logoAlpha > 0);
-
-  const p5 = computeCinematicBeatState(7.7);
-  assert.equal(p5.phase, 'title');
-  assert.equal(p5.lettersCount, 10);
-  assert.equal(p5.laurelPercent, 118);
-
-  const pDone = computeCinematicBeatState(9.6);
-  assert.equal(pDone.phase, 'done');
-  assert.equal(pDone.handoffProgress, 1);
-});
-
-test('GLOBE_JOURNEY_STOPS covers all 7 page sections around the world', () => {
-  assert.equal(GLOBE_JOURNEY_STOPS.length, 7);
-  assert.deepEqual(
-    GLOBE_JOURNEY_STOPS.map((s) => s.id),
-    ['top', 'secretariat', 'about', 'committees', 'schedule', 'faq', 'apply']
-  );
-});
-
-test('interpolateGlobeJourney smoothly transitions between world regions across scroll', () => {
-  const start = interpolateGlobeJourney(GLOBE_JOURNEY_STOPS, 0);
-  const end = interpolateGlobeJourney(GLOBE_JOURNEY_STOPS, 1);
-  assert.notEqual(start.rotY, end.rotY);
-  assert.ok(Math.abs(start.posX - GLOBE_JOURNEY_STOPS[0].posXDesktop) < 1e-6);
-  assert.ok(Math.abs(end.posX - GLOBE_JOURNEY_STOPS[GLOBE_JOURNEY_STOPS.length - 1].posXDesktop) < 1e-6);
-
-  const clampedLow = interpolateGlobeJourney(GLOBE_JOURNEY_STOPS, -0.5);
-  const clampedHigh = interpolateGlobeJourney(GLOBE_JOURNEY_STOPS, 1.5);
-  assert.deepEqual(clampedLow, start);
-  assert.deepEqual(clampedHigh, end);
 });
 
 test('computeHeroLetterLift lifts letters near pointer and returns zero outside radius or with reduced motion', () => {

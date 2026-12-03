@@ -112,7 +112,7 @@ export function getAuthorizedManagementTabs(
   const isCms = isCmsAuthorizedProfile(profile);
   const hasDeptAppTrack =
     isAdmin ||
-    (isHead && /(security|volunteer)/i.test(profile.department || ''));
+    (isHead && /(security|volunteer|press|media)/i.test(profile.department || ''));
 
   return ALL_MANAGEMENT_TABS.filter(tab => {
     switch (tab.id) {

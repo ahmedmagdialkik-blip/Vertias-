@@ -311,8 +311,21 @@ const AppDossierCard: React.FC<{
             <div><span className="review-k">Phone Number</span>{a.phone || '-'}</div>
             <div><span className="review-k">Emergency Contact</span>{a.emergency_contact || '-'}</div>
             <div><span className="review-k">School Name</span>{a.school || '-'}</div>
-            <div><span className="review-k">Gender &amp; Grade</span>{a.gender || '-'}{a.grade ? ` · Grade ${a.grade}` : ''}</div>
+            <div>
+              <span className="review-k">Gender &amp; Grade</span>
+              {a.gender || '-'}
+              {a.grade ? ` · ${/grade|university/i.test(String(a.grade)) ? a.grade : `Grade ${a.grade}`}` : ''}
+            </div>
+            {(a.birth_date || a.extra_answers?.birth_date) && (
+              <div><span className="review-k">Birth Date</span>{a.birth_date || a.extra_answers?.birth_date}</div>
+            )}
             <div><span className="review-k">Attend all days?</span>{a.attend_all_days === false ? 'No' : 'Yes'}</div>
+            {(typeof a.attend_orientation === 'boolean' || typeof a.extra_answers?.attend_orientation === 'boolean') && (
+              <div>
+                <span className="review-k">Attend orientation?</span>
+                {(a.attend_orientation ?? a.extra_answers?.attend_orientation) === false ? 'No' : 'Yes'}
+              </div>
+            )}
           </div>
 
           {a.experience && (
@@ -373,19 +386,55 @@ const AppDossierCard: React.FC<{
 
           {(() => {
             const isVol = /^volunteer/i.test(String(a.track || ''));
+            const isPress = /^press/i.test(String(a.track || ''));
+            const equipmentVal = a.equipment ?? a.extra_answers?.equipment;
+            const uploadAccessVal = a.upload_access ?? a.extra_answers?.upload_access;
+            const mediaTeamWhyVal = a.extra_answers?.media_team_why || a.role_understanding;
+            const medicalVal = a.medical_concerns ?? a.extra_answers?.medical_concerns;
+
             return (
               <>
                 {a.why && (
                   <div className="dossier-q">
-                    <b>{isVol ? 'Why Volunteer Department?' : 'Why Security?'} ({countWords(a.why)} words)</b>
+                    <b>
+                      {isPress
+                        ? 'Why Should We Choose You Over Others?'
+                        : isVol
+                          ? 'Why Volunteer Department?'
+                          : 'Why Security?'}{' '}
+                      ({countWords(a.why)} words)
+                    </b>
                     <div className="review-v">{a.why}</div>
                   </div>
                 )}
-                {a.role_understanding && (
+                {isPress && equipmentVal && (
                   <div className="dossier-q">
-                    <b>{isVol ? 'Role of a Volunteer at MUN' : 'Role of Security at MUN'} ({countWords(a.role_understanding)} words)</b>
-                    <div className="review-v">{a.role_understanding}</div>
+                    <b>Camera &amp; Equipment</b>
+                    <div className="review-v">{equipmentVal}</div>
                   </div>
+                )}
+                {isPress && typeof uploadAccessVal === 'boolean' && (
+                  <div className="dossier-q">
+                    <b>Shared Drive Upload Device / Adapter Access</b>
+                    <div className="review-v">{uploadAccessVal ? 'Yes' : 'No'}</div>
+                  </div>
+                )}
+                {isPress ? (
+                  mediaTeamWhyVal && (
+                    <div className="dossier-q">
+                      <b>Why Join This Media Team? ({countWords(String(mediaTeamWhyVal))} words)</b>
+                      <div className="review-v">{String(mediaTeamWhyVal)}</div>
+                    </div>
+                  )
+                ) : (
+                  a.role_understanding && (
+                    <div className="dossier-q">
+                      <b>
+                        {isVol ? 'Role of a Volunteer at MUN' : 'Role of Security at MUN'} ({countWords(a.role_understanding)} words)
+                      </b>
+                      <div className="review-v">{a.role_understanding}</div>
+                    </div>
+                  )
                 )}
                 {a.wandering_action && (
                   <div className="dossier-q">
@@ -405,9 +454,15 @@ const AppDossierCard: React.FC<{
                     <div className="review-v">{a.rules_enforcement}</div>
                   </div>
                 )}
+                {medicalVal && medicalVal !== 'N/A' && (
+                  <div className="dossier-q">
+                    <b>Medical Concerns Reported</b>
+                    <div className="review-v">{String(medicalVal)}</div>
+                  </div>
+                )}
                 {a.issues_note && (
                   <div className="dossier-q">
-                    <b>Applicant Health / Scheduling Issues Reported</b>
+                    <b>Applicant Health / Scheduling Issues &amp; Additional Notes</b>
                     <div className="review-v">{a.issues_note}</div>
                   </div>
                 )}
@@ -688,7 +743,9 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
     ? 'Security'
     : /volunteer/i.test(String(me.department || ''))
       ? 'Volunteers'
-      : '';
+      : /press|media/i.test(String(me.department || ''))
+        ? 'Press'
+        : '';
   const deptRows = me.role === 'head' ? rows.filter(r => r.track === headTrack) : rows;
   const shown = deptRows.filter(
     r =>
@@ -802,6 +859,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
               <option value="all">All departments</option>
               <option value="Volunteers">Volunteers</option>
               <option value="Security">Security</option>
+              <option value="Press">Press</option>
             </select>
           )}
         </div>

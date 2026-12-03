@@ -278,16 +278,22 @@ export function exportApplicationsToCsv(rows: readonly Record<string, unknown>[]
     'recommendation',
     'full_name',
     'email',
+    'birth_date',
     'school',
     'phone',
     'emergency_contact',
     'gender',
     'grade',
     'attend_all_days',
+    'attend_orientation',
+    'upload_access',
+    'equipment',
+    'medical_concerns',
     'issues_note',
     'experience',
     'why',
     'role_understanding',
+    'wandering_action',
     'fight_precautions',
     'rules_enforcement',
     'proof_count',
@@ -299,7 +305,15 @@ export function exportApplicationsToCsv(rows: readonly Record<string, unknown>[]
   const lines = [headers.join(',')];
   for (const r of rows) {
     const proofs = Array.isArray(r.proof_urls) ? r.proof_urls.length : 0;
-    const rowObj: Record<string, unknown> = { ...r, proof_count: proofs };
+    const extra =
+      r.extra_answers && typeof r.extra_answers === 'object'
+        ? (r.extra_answers as Record<string, unknown>)
+        : {};
+    const rowObj: Record<string, unknown> = {
+      ...extra,
+      ...r,
+      proof_count: proofs
+    };
     lines.push(headers.map(h => escapeCsvFormulaCell(rowObj[h])).join(','));
   }
   return lines.join('\n');

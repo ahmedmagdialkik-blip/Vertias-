@@ -1,22 +1,6 @@
 import {createRoot} from 'react-dom/client';
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
-import {
-  buildProofStoragePath,
-  countWords,
-  EMPTY_SECURITY_DRAFT,
-  exportApplicationsToCsv,
-  formatFileSize,
-  isLikelySchoolAbbreviation,
-  MAX_PROOF_FILES,
-  SECURITY_QUESTIONS,
-  validateCompleteSecurityApplication,
-  validateProofFiles,
-  validateSecurityStep,
-  type SecurityApplicationDraft,
-  type SecurityGrade,
-  type SecurityProofMeta
-} from '../utils/securityApplicationLogic';
 import {
   mapAuthErrorMessage,
   MIN_AUTH_PASSWORD_LENGTH,
@@ -29,21 +13,11 @@ import {
   type AuthMode
 } from '../utils/portalAuthLogic';
 import {
-  buildVolunteerProofStoragePath,
-  countVolunteerWords,
-  EMPTY_VOLUNTEER_DRAFT,
-  formatVolunteerFileSize,
-  isLikelyVolunteerSchoolAbbreviation,
-  MAX_VOLUNTEER_PROOF_FILES,
-  normalizeVolunteerIssuesNote,
-  resolveApplyTrack,
-  validateVolunteerApplication,
-  validateVolunteerProofFiles,
-  VOLUNTEER_GRADE_OPTIONS,
-  VOLUNTEER_QUESTIONS,
-  type VolunteerApplicationDraft,
-  type VolunteerProofMeta
-} from '../utils/volunteerApplicationLogic';
+  APPLICATION_TRACK_CONFIGS,
+  resolveApplicationTrack,
+  type ApplicationTrackId
+} from '../utils/applicationConfigs';
+import {ApplicationForm} from './components/ApplicationForm';
 import {
   DEFAULT_APPLICATION_SETTINGS,
   formatTrackStatusLabel,
@@ -120,6 +94,7 @@ textarea{width:100%;min-height:90px}.btn{background:#1A1217;color:#EDE6D6;border
 /* Security & Volunteer Application (/apply) */
 .apply-shell{min-height:100vh;background:#1A1217;color:#EDE6D6;padding:26px 18px 64px}
 .apply-top{max-width:860px;margin:0 auto 22px;display:flex;justify-content:space-between;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.apply-top-links{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
 .apply-top a.brand-link{font-family:Cinzel,serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#EDE6D6;text-decoration:none;font-size:1rem;min-height:44px;display:inline-flex;align-items:center}
 .apply-top a.back-link,.apply-top button.back-link{color:#BAB1A0;text-decoration:none;border:0;border-bottom:1px solid #BAB1A055;padding:6px 0;min-height:44px;display:inline-flex;align-items:center;background:transparent;font:inherit;font-size:1rem;cursor:pointer}
 .apply-top a.back-link:hover,.apply-top button.back-link:hover{color:#EDE6D6;border-color:#4F9A57}
@@ -139,21 +114,24 @@ textarea{width:100%;min-height:90px}.btn{background:#1A1217;color:#EDE6D6;border
 @keyframes stepFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.step-panel{animation:none}.btn[aria-busy="true"]::before{animation:none}.step-btn,.choice,.dropzone,.progress-fill,.btn{transition:none!important}}
 .f-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;min-width:0}
-.field label,.field legend{font-weight:600;font-size:1.05rem;color:#1A1217;padding:0}
-.req{color:#8a2b2b;margin-left:3px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;min-width:0}
+.field label,.field legend,.choice-group legend{font-weight:600;font-size:1.05rem;color:#1A1217;padding:0;line-height:1.35}
+.req{color:#8a2b2b;margin-left:4px}
 .hint{font-size:.94rem;color:#1A1217A6;margin:0}
 .field-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .word-count{font-family:Cinzel,serif;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:#1A121799}
 .word-count.is-met{color:#2F6B34;font-weight:600}
-fieldset.choice-group{border:0;padding:0;margin:0 0 16px}
-.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin-top:6px}
+fieldset.choice-group{border:0;padding:0;margin:0 0 18px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin-top:8px}
 .choice{position:relative;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#FAF6EE;border:1px solid #1A121738;border-radius:2px;cursor:pointer;min-height:44px;transition:border-color .15s ease,background-color .15s ease}
 .choice:hover{border-color:#2F6B34}
 .choice.is-on{background:#2F6B3418;border-color:#2F6B34;font-weight:600}
 .choice input{margin:0;width:18px;height:18px;min-height:18px;accent-color:#2F6B34;flex-shrink:0}
 .dropzone{border:1.5px dashed #2F6B3488;background:#FAF6EE;padding:24px 18px;text-align:center;border-radius:2px;transition:background-color .16s ease,border-color .16s ease}
 .dropzone.is-drag{background:#2F6B3418;border-color:#2F6B34}
+.dropzone.has-err{border-color:#8A2B2B;background:#FBF3F1}
+.field.has-err input,.field.has-err textarea{border-color:#8A2B2B}
+.field-err{margin-top:4px;font-size:.92rem;color:#6B1F1F;font-weight:600}
 .proof-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;margin-top:14px}
 .proof-item{background:#FAF6EE;border:1px solid #1A121728;padding:10px;display:flex;flex-direction:column;gap:8px;border-radius:2px;min-width:0}
 .proof-thumb{width:100%;height:120px;object-fit:cover;background:#EAE3D3;display:block}
@@ -325,28 +303,6 @@ fieldset.choice-group{border:0;padding:0;margin:0 0 16px}
 function parseCSV(t:string){const rows:string[][]=[];let r:string[]=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else c+=ch}r.push(c);if(r.some(x=>x.trim()))rows.push(r);return rows}
 
 // ---------- Sign in / create account (email + password, no email confirmation step) ----------
-function makeSubmissionId(){
-  if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
-  const bytes=new Uint8Array(16);
-  if(typeof crypto!=='undefined'&&typeof crypto.getRandomValues==='function')crypto.getRandomValues(bytes);
-  else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
-  bytes[6]=(bytes[6]&0x0f)|0x40;
-  bytes[8]=(bytes[8]&0x3f)|0x80;
-  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
-}
-interface LocalProofFile{
-  id:string;
-  file:File;
-  previewUrl:string|null;
-}
-const STEP_LABELS=[
-  {n:'01',title:'Applicant Details'},
-  {n:'02',title:'Experience & Proof'},
-  {n:'03',title:'Security Questions'},
-  {n:'04',title:'Review & Submit'}
-] as const;
-const GRADE_OPTIONS:readonly SecurityGrade[]=['10','11','12','First Year University'];
 
 function Auth({recovery,path,initialMessage,initialIsError}:any){
   const [mode,setMode]=useState<AuthMode>(()=>resolveInitialAuthMode(path,Boolean(recovery)));
@@ -480,8 +436,10 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
 
 // ---------- Public application form (/apply) ----------
 
+const ALL_TRACK_IDS:readonly ApplicationTrackId[]=['Volunteers','Security','Press'];
+
 function Apply(){
-  const [track,setTrack]=useState<'Security'|'Volunteers'>(()=>resolveApplyTrack(location.search));
+  const [track,setTrack]=useState<ApplicationTrackId>(()=>resolveApplicationTrack(location.search));
   const [settings,setSettings]=useState<ApplicationSettings>(DEFAULT_APPLICATION_SETTINGS);
   const [loadingSettings,setLoadingSettings]=useState<boolean>(true);
 
@@ -502,10 +460,10 @@ function Apply(){
     return()=>{active=false};
   },[]);
 
-  const switchTrack=(next:'Security'|'Volunteers')=>{
+  const switchTrack=(next:ApplicationTrackId)=>{
     setTrack(next);
     const url=new URL(location.href);
-    url.searchParams.set('track',next==='Volunteers'?'volunteers':'security');
+    url.searchParams.set('track',APPLICATION_TRACK_CONFIGS[next].slug);
     window.history.replaceState(null,'',url.pathname+url.search);
   };
 
@@ -515,743 +473,61 @@ function Apply(){
         <a className="brand-link" href="/">Veritas MUN</a>
         <a className="back-link" href="/">&larr; Back to Veritas MUN</a>
       </div>
-      <div className="apply-card" style={{maxWidth:640}}>
+      <div className="apply-card" style={{maxWidth:680}}>
         <p className="apply-kicker">Veritas MUN</p>
         <h1 className="apply-title">Checking application status...</h1>
       </div>
     </div>;
   }
 
+  const activeConfig=APPLICATION_TRACK_CONFIGS[track];
   const isOpen=isTrackCurrentlyOpen(settings,track);
-  const otherTrack: 'Security'|'Volunteers'=track==='Security'?'Volunteers':'Security';
-  const otherOpen=isTrackCurrentlyOpen(settings,otherTrack)&&(otherTrack==='Volunteers'?settings.volunteer.visible:settings.security.visible);
+  const otherOpenTracks=ALL_TRACK_IDS
+    .filter(id=>{
+      if(id===track)return false;
+      const cfg=APPLICATION_TRACK_CONFIGS[id];
+      return settings[cfg.settingsKey].visible&&isTrackCurrentlyOpen(settings,id);
+    })
+    .map(id=>({id,label:APPLICATION_TRACK_CONFIGS[id].switchLabel}));
 
   if(!isOpen){
-    const trackHeading=track==='Volunteers'?'Volunteer Department':'Security Department';
     return <div className="apply-shell">
       <div className="apply-top">
         <a className="brand-link" href="/">Veritas MUN</a>
-        {otherOpen&&<button type="button" className="back-link" onClick={()=>switchTrack(otherTrack)}>Apply for {otherTrack}</button>}
-        <a className="back-link" href="/">&larr; Back to Veritas MUN</a>
-      </div>
-      <div className="apply-card" style={{maxWidth:640}}>
-        <div className="tag r" style={{marginBottom:12}}>
-          {track==='Volunteers'?'Volunteer Applications':'Security Applications'} &mdash; {formatTrackStatusLabel(false)}
+        <div className="apply-top-links">
+          {otherOpenTracks.map(item=>(
+            <button key={item.id} type="button" className="back-link" onClick={()=>switchTrack(item.id)}>{item.label}</button>
+          ))}
+          <a className="back-link" href="/">&larr; Back to Veritas MUN</a>
         </div>
-        <p className="apply-kicker">{trackHeading}</p>
+      </div>
+      <div className="apply-card" style={{maxWidth:680}}>
+        <div className="tag r" style={{marginBottom:12}}>
+          {activeConfig.title} &mdash; {formatTrackStatusLabel(false)}
+        </div>
+        <p className="apply-kicker">{activeConfig.kicker}</p>
         <h1 className="apply-title">Applications are currently closed</h1>
         <p className="apply-sub">
-          The {trackHeading} is not currently accepting new submissions. Please check back on the Veritas MUN homepage for updates.
+          The {activeConfig.kicker} is not currently accepting new submissions. Please check back on the Veritas MUN homepage for updates.
         </p>
         <div className="toolbar" style={{marginTop:24}}>
           <a className="btn" href="/">Back to Veritas MUN</a>
-          {otherOpen&&<button type="button" className="btn ghost" onClick={()=>switchTrack(otherTrack)}>
-            {otherTrack==='Volunteers'?settings.volunteer.button_text:settings.security.button_text}
-          </button>}
+          {otherOpenTracks.map(item=>(
+            <button key={item.id} type="button" className="btn ghost" onClick={()=>switchTrack(item.id)}>
+              {item.label}
+            </button>
+          ))}
         </div>
       </div>
     </div>;
   }
 
-  return track==='Security'
-    ? <SecurityApply onVolunteer={()=>switchTrack('Volunteers')} showOtherTrack={otherOpen}/>
-    : <VolunteerApply onSecurity={()=>switchTrack('Security')} showOtherTrack={otherOpen}/>;
-}
-
-function VolunteerApply({onSecurity,showOtherTrack=true}:any){
-  const [draft,setDraft]=useState<VolunteerApplicationDraft>(EMPTY_VOLUNTEER_DRAFT);
-  const [files,setFiles]=useState<LocalProofFile[]>([]);
-  const [honeypot,setHoneypot]=useState('');
-  const [dragActive,setDragActive]=useState(false);
-  const [err,setErr]=useState('');
-  const [busy,setBusy]=useState(false);
-  const [uploadStatus,setUploadStatus]=useState('');
-  const [uploadPct,setUploadPct]=useState(0);
-  const [done,setDone]=useState<{name:string;email:string;proofCount:number}|null>(null);
-  const fileInputRef=useRef<HTMLInputElement|null>(null);
-
-  useEffect(()=>{
-    document.title='Veritas MUN | Apply as a Volunteer';
-  },[]);
-
-  useEffect(()=>{
-    return()=>{files.forEach(item=>{if(item.previewUrl)URL.revokeObjectURL(item.previewUrl)})};
-  },[files]);
-
-  const setField=<K extends keyof VolunteerApplicationDraft>(key:K)=>(value:VolunteerApplicationDraft[K])=>{
-    setErr('');
-    setDraft(prev=>({...prev,[key]:value}));
-  };
-
-  const addSelectedFiles=(incomingList:FileList|File[]|null)=>{
-    if(!incomingList||incomingList.length===0)return;
-    setErr('');
-    const incoming=Array.from(incomingList);
-    const combined=[...files.map(x=>x.file),...incoming];
-    const check=validateVolunteerProofFiles(combined);
-    if(!check.valid){
-      setErr(check.error||'Unsupported file selection.');
-      return;
-    }
-    const additions:LocalProofFile[]=incoming.map(file=>({
-      id:makeSubmissionId(),
-      file,
-      previewUrl:file.type.startsWith('image/')?URL.createObjectURL(file):null
-    }));
-    setFiles(prev=>[...prev,...additions]);
-  };
-
-  const removeFile=(id:string)=>{
-    setErr('');
-    setFiles(prev=>{
-      const target=prev.find(f=>f.id===id);
-      if(target?.previewUrl)URL.revokeObjectURL(target.previewUrl);
-      return prev.filter(f=>f.id!==id);
-    });
-  };
-
-  const resetForm=()=>{
-    files.forEach(f=>{if(f.previewUrl)URL.revokeObjectURL(f.previewUrl)});
-    setFiles([]);
-    setDraft(EMPTY_VOLUNTEER_DRAFT);
-    setErr('');
-  };
-
-  const submit=async(e:any)=>{
-    e.preventDefault();
-    if(honeypot)return;
-    const rawFiles=files.map(f=>f.file);
-    const issue=validateVolunteerApplication(draft,rawFiles);
-    if(issue){setErr(issue);return}
-
-    setBusy(true);
-    setErr('');
-    setUploadPct(5);
-    setUploadStatus(`Uploading proof 1 of ${rawFiles.length}...`);
-
-    const uploadedMeta:VolunteerProofMeta[]=[];
-    try{
-      const submissionId=makeSubmissionId();
-      for(let i=0;i<rawFiles.length;i++){
-        const f=rawFiles[i];
-        setUploadStatus(`Uploading proof ${i+1} of ${rawFiles.length}: ${f.name}`);
-        const storagePath=buildVolunteerProofStoragePath(submissionId,i,f.name);
-        const {error:upErr}=await sb.storage.from(PROOFS_BUCKET).upload(storagePath,f,{
-          cacheControl:'3600',
-          upsert:false,
-          contentType:f.type||undefined
-        });
-        if(upErr){
-          throw new Error(`Could not upload "${f.name}": ${upErr.message}`);
-        }
-        uploadedMeta.push({
-          name:f.name,
-          path:storagePath,
-          size:f.size,
-          mimeType:f.type||'application/octet-stream'
-        });
-        setUploadPct(Math.round(((i+1)/rawFiles.length)*85));
-      }
-
-      setUploadStatus('Submitting Volunteer Department application...');
-      setUploadPct(92);
-
-      const normalizedEmail=draft.email.trim().toLowerCase();
-      const {error:insErr}=await sb.from('applications').insert({
-        id:submissionId,
-        track:'Volunteers',
-        full_name:draft.full_name.trim(),
-        email:normalizedEmail,
-        school:draft.school.trim(),
-        phone:draft.phone.trim(),
-        emergency_contact:draft.emergency_contact.trim(),
-        gender:draft.gender,
-        grade:draft.grade,
-        experience:draft.experience.trim(),
-        proof_urls:uploadedMeta,
-        why:draft.why.trim(),
-        role_understanding:draft.role_understanding.trim(),
-        wandering_action:draft.wandering_action.trim(),
-        attend_all_days:draft.attend_all_days==='yes',
-        issues_note:normalizeVolunteerIssuesNote(draft.issues_note)
-      });
-
-      if(insErr){
-        if(insErr.code==='23505'){
-          throw new Error('An application with this email for the Volunteer Department has already been submitted.');
-        }
-        throw new Error(insErr.message||'Unable to save your application.');
-      }
-
-      setUploadPct(100);
-      setDone({name:draft.full_name.trim(),email:normalizedEmail,proofCount:uploadedMeta.length});
-    }catch(ex:any){
-      if(uploadedMeta.length){
-        await sb.storage.from(PROOFS_BUCKET).remove(uploadedMeta.map(item=>item.path));
-      }
-      setErr(ex?.message||'Something went wrong while submitting. Please try again.');
-    }finally{
-      setBusy(false);
-      setUploadStatus('');
-    }
-  };
-
-  if(done){
-    return <div className="apply-shell">
-      <div className="apply-top">
-        <a className="brand-link" href="/">Veritas MUN</a>
-        {showOtherTrack&&<button type="button" className="back-link" onClick={onSecurity}>Apply for Security</button>}
-        <a className="back-link" href="/">Return to homepage</a>
-      </div>
-      <div className="apply-card" style={{maxWidth:640}}>
-        <div className="apply-status-open"><span className="apply-status-dot" aria-hidden="true"/>Volunteer Applications Open</div>
-        <p className="apply-kicker">Application Received</p>
-        <h1 className="apply-title">Thank you, {done.name}.</h1>
-        <p className="apply-sub">Your Volunteer Department application and {done.proofCount} proof {done.proofCount===1?'file':'files'} under <b>{done.email}</b> have been recorded for review by the Volunteer Head and the Executive Board.</p>
-        <div className="toolbar" style={{marginTop:24}}>
-          <a className="btn" href="/">Back to Veritas MUN</a>
-        </div>
-      </div>
-    </div>;
-  }
-
-  const abbrWarning=isLikelyVolunteerSchoolAbbreviation(draft.school);
-
-  return <div className="apply-shell">
-    <div className="apply-top">
-      <a className="brand-link" href="/">Veritas MUN</a>
-      {showOtherTrack&&<button type="button" className="back-link" onClick={onSecurity}>Apply for Security</button>}
-      <a className="back-link" href="/">&larr; Back to Veritas MUN</a>
-    </div>
-
-    <form className="apply-card" onSubmit={submit} noValidate>
-      <div className="apply-head">
-        <div className="apply-status-open"><span className="apply-status-dot" aria-hidden="true"/>Volunteer Applications: Open</div>
-        <p className="apply-kicker">Volunteer Department</p>
-        <h1 className="apply-title">Apply to the Volunteer Department</h1>
-        <p className="apply-sub">The Volunteer Department application is officially open. Complete every question below in order; experiences require uploaded proof to be validated.</p>
-      </div>
-
-      <div className="f-grid">
-        <div className="field">
-          <label htmlFor="vol-full-name"><span className="vol-q-num">1.</span>Full Name<span className="req" aria-hidden="true">*</span></label>
-          <input id="vol-full-name" required value={draft.full_name} onChange={e=>setField('full_name')(e.target.value)} placeholder="Your full name" autoComplete="name"/>
-        </div>
-        <div className="field">
-          <label htmlFor="vol-email"><span className="vol-q-num">2.</span>Email Address<span className="req" aria-hidden="true">*</span></label>
-          <input id="vol-email" type="email" required value={draft.email} onChange={e=>setField('email')(e.target.value)} placeholder="you@example.com" autoComplete="email"/>
-        </div>
-      </div>
-
-      <div className="field">
-        <label htmlFor="vol-school"><span className="vol-q-num">3.</span>School Name (No abbreviations)<span className="req" aria-hidden="true">*</span></label>
-        <input id="vol-school" required value={draft.school} onChange={e=>setField('school')(e.target.value)} placeholder="Write your full school or university name"/>
-        {abbrWarning&&<div className="warn" role="status">Please write out your full school name without abbreviations.</div>}
-      </div>
-
-      <div className="f-grid">
-        <div className="field">
-          <label htmlFor="vol-phone"><span className="vol-q-num">4.</span>Phone Number<span className="req" aria-hidden="true">*</span></label>
-          <input id="vol-phone" type="tel" required value={draft.phone} onChange={e=>setField('phone')(e.target.value)} placeholder="05********" autoComplete="tel"/>
-        </div>
-        <div className="field">
-          <label htmlFor="vol-emergency"><span className="vol-q-num">5.</span>Emergency Contact Number<span className="req" aria-hidden="true">*</span></label>
-          <input id="vol-emergency" type="tel" required value={draft.emergency_contact} onChange={e=>setField('emergency_contact')(e.target.value)} placeholder="05******/Father"/>
-          <p className="hint">Include phone number and relationship (e.g. 05******/Father or 05******/Mother).</p>
-        </div>
-      </div>
-
-      <fieldset className="choice-group">
-        <legend><span className="vol-q-num">6.</span>Gender<span className="req" aria-hidden="true">*</span></legend>
-        <div className="choices">
-          {(['Male','Female'] as const).map(opt=>(
-            <label key={opt} className={'choice'+(draft.gender===opt?' is-on':'')}>
-              <input type="radio" name="vol_gender" value={opt} checked={draft.gender===opt} onChange={()=>setField('gender')(opt)}/>
-              <span>{opt}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="choice-group">
-        <legend><span className="vol-q-num">7.</span>Grade<span className="req" aria-hidden="true">*</span></legend>
-        <div className="choices">
-          {VOLUNTEER_GRADE_OPTIONS.map(opt=>(
-            <label key={opt.value} className={'choice'+(draft.grade===opt.value?' is-on':'')}>
-              <input type="radio" name="vol_grade" value={opt.value} checked={draft.grade===opt.value} onChange={()=>setField('grade')(opt.value)}/>
-              <span>{opt.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="field">
-        <label htmlFor="vol-experience"><span className="vol-q-num">8.</span>Kindly list your past experiences<span className="req" aria-hidden="true">*</span></label>
-        <p className="hint">Example: ICONMUN / Volunteer / BEST</p>
-        <textarea id="vol-experience" required value={draft.experience} onChange={e=>setField('experience')(e.target.value)} placeholder="ICONMUN / Volunteer / BEST" style={{minHeight:120}}/>
-      </div>
-
-      <div className="field">
-        <label htmlFor="vol-proof-input"><span className="vol-q-num">9.</span>Proof of Experiences<span className="req" aria-hidden="true">*</span></label>
-        <p className="hint">Experiences without proof will not be validated. Upload up to 10 supported files (JPG, PNG, WEBP, GIF, HEIC, PDF, DOC, DOCX). Maximum file size: 1 GB per file.</p>
-        <div
-          className={'dropzone'+(dragActive?' is-drag':'')}
-          onDragOver={e=>{e.preventDefault();setDragActive(true)}}
-          onDragLeave={()=>setDragActive(false)}
-          onDrop={e=>{e.preventDefault();setDragActive(false);addSelectedFiles(e.dataTransfer.files)}}
-        >
-          <input
-            ref={fileInputRef}
-            id="vol-proof-input"
-            type="file"
-            multiple
-            accept="image/*,.pdf,.doc,.docx"
-            style={{display:'none'}}
-            onChange={e=>{addSelectedFiles(e.target.files);e.target.value=''}}
-          />
-          <p style={{margin:'0 0 10px'}}>Drag and drop your certificates, badges, or proof screenshots here</p>
-          <button type="button" className="btn ghost" onClick={()=>fileInputRef.current?.click()}>Choose files ({files.length}/{MAX_VOLUNTEER_PROOF_FILES})</button>
-        </div>
-
-        {files.length>0&&<div className="proof-grid">
-          {files.map(item=>(
-            <div className="proof-item" key={item.id}>
-              {item.previewUrl
-                ?<img className="proof-thumb" src={item.previewUrl} alt={item.file.name}/>
-                :<div className="proof-doc">{item.file.name.split('.').pop()?.toUpperCase()||'DOC'}</div>}
-              <div className="proof-meta">
-                <strong>{item.file.name}</strong><br/>
-                <span style={{opacity:.72}}>{formatVolunteerFileSize(item.file.size)}</span>
-              </div>
-              <button type="button" className="btn red" style={{padding:'6px 10px',minHeight:36}} aria-label={'Remove '+item.file.name} onClick={()=>removeFile(item.id)}>Remove</button>
-            </div>
-          ))}
-        </div>}
-      </div>
-
-      {VOLUNTEER_QUESTIONS.map(q=>{
-        const val=draft[q.key];
-        const wc=countVolunteerWords(val);
-        const met=wc>=q.minWords;
-        return <div className="field" key={q.key}>
-          <div className="field-head">
-            <label htmlFor={'vol-'+q.key}><span className="vol-q-num">{q.number}.</span>{q.label}<span className="req" aria-hidden="true">*</span></label>
-            <span className={'word-count'+(met?' is-met':'')}>{wc} / {q.minWords} words minimum</span>
-          </div>
-          <textarea id={'vol-'+q.key} required value={val} onChange={e=>setField(q.key)(e.target.value)} placeholder={`Write at least ${q.minWords} words...`} style={{minHeight:126}}/>
-        </div>;
-      })}
-
-      <fieldset className="choice-group">
-        <legend><span className="vol-q-num">13.</span>Will you be able to attend all days?<span className="req" aria-hidden="true">*</span></legend>
-        <div className="choices">
-          {([{value:'yes',label:'Yes'},{value:'no',label:'No'}] as const).map(opt=>(
-            <label key={opt.value} className={'choice'+(draft.attend_all_days===opt.value?' is-on':'')}>
-              <input type="radio" name="vol_attend_all_days" value={opt.value} checked={draft.attend_all_days===opt.value} onChange={()=>setField('attend_all_days')(opt.value)}/>
-              <span>{opt.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="field">
-        <label htmlFor="vol-issues"><span className="vol-q-num">14.</span>Do you have any issues we should be aware of?</label>
-        <textarea id="vol-issues" value={draft.issues_note} onChange={e=>setField('issues_note')(e.target.value)} placeholder="If not, write N/A." style={{minHeight:90}}/>
-      </div>
-
-      <input name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={e=>setHoneypot(e.target.value)} style={{position:'absolute',left:'-9999px'}} aria-hidden="true"/>
-
-      {err&&<div className="err" role="alert">{err}</div>}
-      {busy&&<div role="status" style={{marginTop:12}}>
-        <div>{uploadStatus||'Submitting...'}</div>
-        <div className="progress-track"><div className="progress-fill" style={{width:uploadPct+'%'}}/></div>
-      </div>}
-
-      <div className="apply-actions">
-        <button type="button" className="btn ghost" disabled={busy} onClick={resetForm}>Clear form</button>
-        <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy?'Submitting...':'Submit Volunteer Application'}</button>
-      </div>
-    </form>
-  </div>;
-}
-
-function SecurityApply({onVolunteer,showOtherTrack=true}:any){
-  const [step,setStep]=useState<1|2|3|4>(1);
-  const [draft,setDraft]=useState<SecurityApplicationDraft>(EMPTY_SECURITY_DRAFT);
-  const [files,setFiles]=useState<LocalProofFile[]>([]);
-  const [honeypot,setHoneypot]=useState('');
-  const [dragActive,setDragActive]=useState(false);
-  const [err,setErr]=useState('');
-  const [busy,setBusy]=useState(false);
-  const [uploadStatus,setUploadStatus]=useState('');
-  const [uploadPct,setUploadPct]=useState(0);
-  const [done,setDone]=useState<{name:string;email:string;proofCount:number}|null>(null);
-  const fileInputRef=useRef<HTMLInputElement|null>(null);
-
-  useEffect(()=>{
-    document.title='Veritas MUN | Apply as Security';
-  },[]);
-
-  useEffect(()=>{
-    return()=>{files.forEach(item=>{if(item.previewUrl)URL.revokeObjectURL(item.previewUrl)})};
-  },[files]);
-
-  const setField=<K extends keyof SecurityApplicationDraft>(key:K)=>(value:SecurityApplicationDraft[K])=>{
-    setErr('');
-    setDraft(prev=>({...prev,[key]:value}));
-  };
-
-  const addSelectedFiles=(incomingList:FileList|File[]|null)=>{
-    if(!incomingList||incomingList.length===0)return;
-    setErr('');
-    const incoming=Array.from(incomingList);
-    const combined=[...files.map(x=>x.file),...incoming];
-    const check=validateProofFiles(combined);
-    if(!check.valid){
-      setErr(check.error||'Unsupported file selection.');
-      return;
-    }
-    const additions:LocalProofFile[]=incoming.map(file=>({
-      id:makeSubmissionId(),
-      file,
-      previewUrl:file.type.startsWith('image/')?URL.createObjectURL(file):null
-    }));
-    setFiles(prev=>[...prev,...additions]);
-  };
-
-  const removeFile=(id:string)=>{
-    setErr('');
-    setFiles(prev=>{
-      const target=prev.find(f=>f.id===id);
-      if(target?.previewUrl)URL.revokeObjectURL(target.previewUrl);
-      return prev.filter(f=>f.id!==id);
-    });
-  };
-
-  const goToStep=(next:1|2|3|4)=>{
-    setErr('');
-    if(next>step){
-      for(let s=step;s<next;s++){
-        const issue=validateSecurityStep(s as 1|2|3,draft,files.map(f=>f.file));
-        if(issue){setErr(issue);setStep(s as 1|2|3);return}
-      }
-    }
-    setStep(next);
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});
-  };
-
-  const resetDraft=()=>{
-    files.forEach(f=>{if(f.previewUrl)URL.revokeObjectURL(f.previewUrl)});
-    setFiles([]);
-    setDraft(EMPTY_SECURITY_DRAFT);
-    setStep(1);
-    setErr('');
-  };
-
-  const submit=async(e:any)=>{
-    e.preventDefault();
-    if(honeypot)return;
-    const rawFiles=files.map(f=>f.file);
-    const fullError=validateCompleteSecurityApplication(draft,rawFiles);
-    if(fullError){setErr(fullError);return}
-
-    setBusy(true);
-    setErr('');
-    setUploadPct(5);
-    setUploadStatus(`Uploading proof 1 of ${rawFiles.length}...`);
-
-    const uploadedMeta:SecurityProofMeta[]=[];
-    try{
-      const submissionId=makeSubmissionId();
-      for(let i=0;i<rawFiles.length;i++){
-        const f=rawFiles[i];
-        setUploadStatus(`Uploading proof ${i+1} of ${rawFiles.length}: ${f.name}`);
-        const storagePath=buildProofStoragePath(submissionId,i,f.name);
-        const {error:upErr}=await sb.storage.from(PROOFS_BUCKET).upload(storagePath,f,{
-          cacheControl:'3600',
-          upsert:false,
-          contentType:f.type||undefined
-        });
-        if(upErr){
-          throw new Error(`Could not upload "${f.name}": ${upErr.message}`);
-        }
-        uploadedMeta.push({
-          name:f.name,
-          path:storagePath,
-          size:f.size,
-          mimeType:f.type||'application/octet-stream'
-        });
-        setUploadPct(Math.round(((i+1)/rawFiles.length)*85));
-      }
-
-      setUploadStatus('Submitting Security Department application...');
-      setUploadPct(92);
-
-      const normalizedEmail=draft.email.trim().toLowerCase();
-      const {error:insErr}=await sb.from('applications').insert({
-        id:submissionId,
-        track:'Security',
-        full_name:draft.full_name.trim(),
-        email:normalizedEmail,
-        school:draft.school.trim(),
-        phone:draft.phone.trim(),
-        emergency_contact:draft.emergency_contact.trim(),
-        gender:draft.gender,
-        grade:draft.grade,
-        experience:draft.experience.trim(),
-        proof_urls:uploadedMeta,
-        why:draft.why.trim(),
-        role_understanding:draft.role_understanding.trim(),
-        fight_precautions:draft.fight_precautions.trim(),
-        rules_enforcement:draft.rules_enforcement.trim(),
-        attend_all_days:draft.attend_all_days==='yes',
-        issues_note:draft.issues_note.trim()
-      });
-
-      if(insErr){
-        if(insErr.code==='23505'){
-          throw new Error('An application with this email for the Security Department has already been submitted.');
-        }
-        throw new Error(insErr.message||'Unable to save your application.');
-      }
-
-      setUploadPct(100);
-      setDone({name:draft.full_name.trim(),email:normalizedEmail,proofCount:uploadedMeta.length});
-    }catch(ex:any){
-      if(uploadedMeta.length){
-        await sb.storage.from(PROOFS_BUCKET).remove(uploadedMeta.map(item=>item.path));
-      }
-      setErr(ex?.message||'Something went wrong while submitting. Please try again.');
-    }finally{
-      setBusy(false);
-      setUploadStatus('');
-    }
-  };
-
-  if(done){
-    return <div className="apply-shell">
-      <div className="apply-top">
-        <a className="brand-link" href="/">Veritas MUN</a>
-        {showOtherTrack&&<button type="button" className="back-link" onClick={onVolunteer}>Apply for Volunteers</button>}<a className="back-link" href="/">Return to homepage</a>
-      </div>
-      <div className="apply-card" style={{maxWidth:640}}>
-        <p className="apply-kicker">Application Received</p>
-        <h1 className="apply-title">Thank you, {done.name}.</h1>
-        <p className="apply-sub">Your Security Department application and {done.proofCount} proof {done.proofCount===1?'file':'files'} under <b>{done.email}</b> have been recorded for review by the Security Head and the Executive Board.</p>
-        <div className="toolbar" style={{marginTop:24}}>
-          <a className="btn" href="/">Back to Veritas MUN</a>
-        </div>
-      </div>
-    </div>;
-  }
-
-  const abbrWarning=isLikelySchoolAbbreviation(draft.school);
-
-  return <div className="apply-shell">
-    <div className="apply-top">
-      <a className="brand-link" href="/">Veritas MUN</a>
-      {showOtherTrack&&<button type="button" className="back-link" onClick={onVolunteer}>Apply for Volunteers</button>}<a className="back-link" href="/">&larr; Back to Veritas MUN</a>
-    </div>
-
-    <form className="apply-card" onSubmit={submit} noValidate>
-      <div className="apply-head">
-        <p className="apply-kicker">Security Department</p>
-        <h1 className="apply-title">Apply as Security</h1>
-        <p className="apply-sub">Complete all four sections below. Your submitted answers and proof documents are securely stored in Veritas's private application system for review by the Security Head and Secretariat.</p>
-      </div>
-
-      <div className="stepper" role="tablist" aria-label="Application steps">
-        {STEP_LABELS.map((item,idx)=>{
-          const num=(idx+1) as 1|2|3|4;
-          const cls=num===step?'is-current':num<step?'is-done':'';
-          return <button key={item.n} type="button" className={'step-btn '+cls} onClick={()=>goToStep(num)} aria-current={num===step?'step':undefined}>
-            <span className="sn">Step {item.n}</span>
-            <span className="sl">{item.title}</span>
-          </button>;
-        })}
-      </div>
-
-      {step===1&&<div className="step-panel">
-        <div className="f-grid">
-          <div className="field">
-            <label htmlFor="sec-full-name">Full name<span className="req" aria-hidden="true">*</span></label>
-            <input id="sec-full-name" required value={draft.full_name} onChange={e=>setField('full_name')(e.target.value)} placeholder="Your full name" autoComplete="name"/>
-          </div>
-          <div className="field">
-            <label htmlFor="sec-email">Email<span className="req" aria-hidden="true">*</span></label>
-            <input id="sec-email" type="email" required value={draft.email} onChange={e=>setField('email')(e.target.value)} placeholder="you@example.com" autoComplete="email"/>
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="sec-school">School Name (No abbreviations)<span className="req" aria-hidden="true">*</span></label>
-          <input id="sec-school" required value={draft.school} onChange={e=>setField('school')(e.target.value)} placeholder="Write your full school or university name"/>
-          {abbrWarning&&<div className="warn" role="status">Please write out your full school name without abbreviations (e.g., avoid short initials).</div>}
-        </div>
-
-        <div className="f-grid">
-          <div className="field">
-            <label htmlFor="sec-phone">Your Number<span className="req" aria-hidden="true">*</span></label>
-            <input id="sec-phone" type="tel" required value={draft.phone} onChange={e=>setField('phone')(e.target.value)} placeholder="ex: 05*****" autoComplete="tel"/>
-          </div>
-          <div className="field">
-            <label htmlFor="sec-emergency">Emergency Contact<span className="req" aria-hidden="true">*</span></label>
-            <input id="sec-emergency" required value={draft.emergency_contact} onChange={e=>setField('emergency_contact')(e.target.value)} placeholder="ex: 05*****/Mother"/>
-          </div>
-        </div>
-
-        <fieldset className="choice-group">
-          <legend>Gender<span className="req" aria-hidden="true">*</span></legend>
-          <div className="choices">
-            {(['Male','Female'] as const).map(opt=>(
-              <label key={opt} className={'choice'+(draft.gender===opt?' is-on':'')}>
-                <input type="radio" name="gender" value={opt} checked={draft.gender===opt} onChange={()=>setField('gender')(opt)}/>
-                <span>{opt}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="choice-group">
-          <legend>Grade<span className="req" aria-hidden="true">*</span></legend>
-          <div className="choices">
-            {GRADE_OPTIONS.map(opt=>(
-              <label key={opt} className={'choice'+(draft.grade===opt?' is-on':'')}>
-                <input type="radio" name="grade" value={opt} checked={draft.grade===opt} onChange={()=>setField('grade')(opt)}/>
-                <span>{opt}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>}
-
-      {step===2&&<div className="step-panel">
-        <div className="field">
-          <label htmlFor="sec-exp">Kindly list your previous experiences<span className="req" aria-hidden="true">*</span></label>
-          <p className="hint">ex: ICON MUN/Security/Best Security Member</p>
-          <textarea id="sec-exp" required value={draft.experience} onChange={e=>setField('experience')(e.target.value)} placeholder="ex: ICON MUN/Security/Best Security Member" style={{minHeight:130}}/>
-        </div>
-
-        <div className="field">
-          <label htmlFor="sec-proof-input">Proof of Experiences (Experience will not be counted without proof)<span className="req" aria-hidden="true">*</span></label>
-          <p className="hint">Upload up to 10 supported files. Max 100 MB per file. (Images: JPG, PNG, WEBP, HEIC; Documents: PDF, DOC, DOCX)</p>
-          <div
-            className={'dropzone'+(dragActive?' is-drag':'')}
-            onDragOver={e=>{e.preventDefault();setDragActive(true)}}
-            onDragLeave={()=>setDragActive(false)}
-            onDrop={e=>{e.preventDefault();setDragActive(false);addSelectedFiles(e.dataTransfer.files)}}
-          >
-            <input
-              ref={fileInputRef}
-              id="sec-proof-input"
-              type="file"
-              multiple
-              accept="image/*,.pdf,.doc,.docx"
-              style={{display:'none'}}
-              onChange={e=>{addSelectedFiles(e.target.files);e.target.value=''}}
-            />
-            <p style={{margin:'0 0 10px'}}>Drag and drop your certificates, badges, or proof screenshots here</p>
-            <button type="button" className="btn ghost" onClick={()=>fileInputRef.current?.click()}>Choose files ({files.length}/{MAX_PROOF_FILES})</button>
-          </div>
-
-          {files.length>0&&<div className="proof-grid">
-            {files.map(item=>(
-              <div className="proof-item" key={item.id}>
-                {item.previewUrl
-                  ?<img className="proof-thumb" src={item.previewUrl} alt={item.file.name}/>
-                  :<div className="proof-doc">{item.file.name.split('.').pop()?.toUpperCase()||'DOC'}</div>}
-                <div className="proof-meta">
-                  <strong>{item.file.name}</strong><br/>
-                  <span style={{opacity:.72}}>{formatFileSize(item.file.size)}</span>
-                </div>
-                <button type="button" className="btn red" style={{padding:'6px 10px',minHeight:36}} aria-label={'Remove '+item.file.name} onClick={()=>removeFile(item.id)}>Remove</button>
-              </div>
-            ))}
-          </div>}
-        </div>
-      </div>}
-
-      {step===3&&<div className="step-panel">
-        {SECURITY_QUESTIONS.map(q=>{
-          const val=draft[q.key];
-          const wc=countWords(val);
-          const met=wc>=q.targetWords;
-          return <div className="field" key={q.key}>
-            <div className="field-head">
-              <label htmlFor={'sec-'+q.key}>{q.label} ({q.targetWords} words)<span className="req" aria-hidden="true">*</span></label>
-              <span className={'word-count'+(met?' is-met':'')}>{wc} / {q.targetWords} words</span>
-            </div>
-            <textarea id={'sec-'+q.key} required value={val} onChange={e=>setField(q.key)(e.target.value)} placeholder="Write your response here..." style={{minHeight:118}}/>
-          </div>;
-        })}
-
-        <fieldset className="choice-group">
-          <legend>Will you be able to attend all days ?<span className="req" aria-hidden="true">*</span></legend>
-          <div className="choices">
-            {(['yes','no'] as const).map(opt=>(
-              <label key={opt} className={'choice'+(draft.attend_all_days===opt?' is-on':'')}>
-                <input type="radio" name="attend_all_days" value={opt} checked={draft.attend_all_days===opt} onChange={()=>setField('attend_all_days')(opt)}/>
-                <span style={{textTransform:'capitalize'}}>{opt}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="field">
-          <label htmlFor="sec-issues">Do you have any issues we should be aware of ? If not write N/A<span className="req" aria-hidden="true">*</span></label>
-          <textarea id="sec-issues" required value={draft.issues_note} onChange={e=>setField('issues_note')(e.target.value)} placeholder="Write N/A if there are no issues to report." style={{minHeight:90}}/>
-        </div>
-      </div>}
-
-      {step===4&&<div className="step-panel">
-        <div className="review-grid">
-          <div><span className="review-k">Full name</span><span className="review-v">{draft.full_name}</span></div>
-          <div><span className="review-k">Email</span><span className="review-v">{draft.email.trim().toLowerCase()}</span></div>
-          <div><span className="review-k">School Name</span><span className="review-v">{draft.school}</span></div>
-          <div><span className="review-k">Your Number</span><span className="review-v">{draft.phone}</span></div>
-          <div><span className="review-k">Emergency Contact</span><span className="review-v">{draft.emergency_contact}</span></div>
-          <div><span className="review-k">Gender &amp; Grade</span><span className="review-v">{draft.gender} · Grade {draft.grade}</span></div>
-          <div><span className="review-k">Attend all days?</span><span className="review-v" style={{textTransform:'capitalize'}}>{draft.attend_all_days}</span></div>
-          <div><span className="review-k">Proof files attached</span><span className="review-v">{files.length} file(s)</span></div>
-        </div>
-
-        <div className="review-row"><span className="review-k">Previous Experiences</span><span className="review-v">{draft.experience}</span></div>
-        {SECURITY_QUESTIONS.map(q=>(
-          <div className="review-row" key={q.key}>
-            <span className="review-k">{q.label} ({countWords(draft[q.key])} words)</span>
-            <span className="review-v">{draft[q.key]}</span>
-          </div>
-        ))}
-        <div className="review-row"><span className="review-k">Issues we should be aware of</span><span className="review-v">{draft.issues_note}</span></div>
-
-        <div className="toolbar" style={{marginTop:10}}>
-          <button type="button" className="btn ghost" onClick={()=>goToStep(1)}>Edit Details</button>
-          <button type="button" className="btn ghost" onClick={()=>goToStep(2)}>Edit Proof</button>
-          <button type="button" className="btn ghost" onClick={()=>goToStep(3)}>Edit Questions</button>
-        </div>
-      </div>}
-
-      <input name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={e=>setHoneypot(e.target.value)} style={{position:'absolute',left:'-9999px'}} aria-hidden="true"/>
-
-      {err&&<div className="err" role="alert">{err}</div>}
-      {busy&&<div role="status" style={{marginTop:12}}>
-        <div>{uploadStatus||'Submitting...'}</div>
-        <div className="progress-track"><div className="progress-fill" style={{width:uploadPct+'%'}}/></div>
-      </div>}
-
-      <div className="apply-actions">
-        <div className="toolbar" style={{margin:0}}>
-          {step>1?<button type="button" className="btn ghost" disabled={busy} onClick={()=>goToStep((step-1) as 1|2|3|4)}>Previous</button>:<button type="button" className="btn ghost" disabled={busy} onClick={resetDraft}>Clear draft</button>}
-        </div>
-        <div>
-          {step<4
-            ?<button type="button" className="btn" onClick={()=>goToStep((step+1) as 2|3|4)}>Continue</button>
-            :<button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy?'Submitting...':'Submit Application'}</button>}
-        </div>
-      </div>
-    </form>
-  </div>;
+  return <ApplicationForm
+    sb={sb}
+    config={activeConfig}
+    switchTracks={otherOpenTracks}
+    onSwitchTrack={switchTrack}
+  />;
 }
 
 function Account({me}:any){

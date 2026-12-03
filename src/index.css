@@ -30,6 +30,10 @@
     --vm-rule-dark: rgba(186, 177, 160, 0.22);
     --vm-rule-light: rgba(26, 18, 23, 0.18);
     --vm-gutter: clamp(16px, 4vw, 56px);
+    /* CHANGE VIDEO OPACITY: strong visibility (~0.65 on dark sections, ~0.30 on cream/taupe sections) */
+    --vm-video-opacity-dark: 0.65;
+    --vm-video-opacity-cream: 0.30;
+    --vm-video-opacity-taupe: 0.30;
   }
 
   html:not(.is-portal-route) {
@@ -50,12 +54,113 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  html.is-portal-route .vm-video-layer,
   html.is-portal-route .vm-nav,
   html.is-portal-route .vm-drawer,
   html.is-portal-route .vm-drawer-backdrop,
   html.is-portal-route .vm-progress,
   html.is-portal-route #site {
     display: none !important;
+  }
+
+  /* ===== FIXED SCROLL-DRIVEN VIDEO BACKGROUND ===== */
+  .vm-video-layer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: var(--vm-ink);
+    transform: translateZ(0);
+    will-change: transform;
+    contain: strict;
+  }
+
+  .vm-bg-video {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    pointer-events: none;
+    /* CHANGE VIDEO OPACITY: base layer opacity (also faded out before the footer via JS) */
+    opacity: 1;
+    /* Fade smoothly toward the left text column without clipping the centerpiece */
+    -webkit-mask-image: linear-gradient(to left, black 12%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.28) 84%, transparent 100%);
+    mask-image: linear-gradient(to left, black 12%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.28) 84%, transparent 100%);
+    transform: translateZ(0);
+    will-change: transform, opacity;
+    contain: strict;
+  }
+
+  @media (min-width: 768px) and (max-width: 1024px) {
+    .vm-video-layer {
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vm-bg-video {
+      position: relative;
+      inset: auto;
+      width: min(100%, calc(100vh * 16 / 9));
+      width: min(100%, calc(100dvh * 16 / 9));
+      height: calc(min(100vw, 100vh * 16 / 9) * 9 / 16);
+      height: calc(min(100vw, 100dvh * 16 / 9) * 9 / 16);
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      -webkit-mask-image: radial-gradient(
+        ellipse 52% 50% at 50% 50%,
+        #000 56%,
+        rgba(0, 0, 0, 0.68) 80%,
+        transparent 98%
+      );
+      mask-image: radial-gradient(
+        ellipse 52% 50% at 50% 50%,
+        #000 56%,
+        rgba(0, 0, 0, 0.68) 80%,
+        transparent 98%
+      );
+      contain: layout paint style;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .vm-video-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: block;
+    }
+
+    .vm-bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      object-fit: cover;
+      object-position: center center;
+      -webkit-mask-image: none;
+      mask-image: none;
+      contain: strict;
+    }
+  }
+
+  #site {
+    position: relative;
+    z-index: 1;
   }
 
   .vm-skip-link {
@@ -136,9 +241,7 @@
     right: 0;
     z-index: 60;
     height: 76px;
-    background: rgba(26, 18, 23, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(26, 18, 23, 0.96);
     border-bottom: 1px solid var(--vm-rule-dark);
     transition: background-color 0.25s ease, border-color 0.25s ease;
   }
@@ -536,17 +639,17 @@
   }
 
   .vm-section--ink {
-    background: var(--vm-ink);
+    background: rgba(26, 18, 23, calc(1 - var(--vm-video-opacity-dark)));
     color: var(--vm-cream);
   }
 
   .vm-section--cream {
-    background: var(--vm-cream);
+    background: rgba(237, 230, 214, calc(1 - var(--vm-video-opacity-cream)));
     color: var(--vm-ink);
   }
 
   .vm-section--taupe {
-    background: var(--vm-taupe);
+    background: rgba(186, 177, 160, calc(1 - var(--vm-video-opacity-taupe)));
     color: var(--vm-ink);
   }
 
@@ -629,6 +732,11 @@
     line-height: 1.4;
   }
 
+  .vm-section--ink .vm-section-heading,
+  .vm-section--ink .vm-section-kicker {
+    text-shadow: 0 2px 14px rgba(14, 9, 12, 0.88);
+  }
+
   .vm-section--ink .vm-section-kicker {
     color: var(--vm-taupe);
   }
@@ -691,15 +799,15 @@
   }
 
   .vm-btn-secondary {
-    background: transparent;
-    border: 1px solid rgba(237, 230, 214, 0.36);
+    background: rgba(26, 18, 23, 0.44);
+    border: 1px solid rgba(237, 230, 214, 0.42);
     color: var(--vm-cream);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .vm-btn-secondary:hover {
       border-color: var(--vm-cream);
-      background: rgba(237, 230, 214, 0.08);
+      background: rgba(26, 18, 23, 0.64);
     }
   }
 
@@ -718,7 +826,7 @@
 
   /* ===== HERO (NAMED AREAS FOR GENUINE CROSS-DEVICE RECOMPOSITION) ===== */
   .vm-hero {
-    background: var(--vm-ink);
+    background: rgba(26, 18, 23, calc(1 - var(--vm-video-opacity-dark)));
     color: var(--vm-cream);
     padding-top: calc(76px + clamp(28px, 4.5vw, 64px));
     padding-bottom: clamp(44px, 5.5vw, 76px);
@@ -823,16 +931,23 @@
     margin-top: clamp(22px, 3vw, 32px);
   }
 
-  /* Hero Globe + Restored Statue of Liberty Artwork Centerpiece */
+  .vm-hero-eyebrow,
+  .hero-title,
+  .hero-tag,
+  .vm-hero-summary,
+  .vm-hero-ledger {
+    text-shadow: 0 2px 14px rgba(14, 9, 12, 0.88);
+  }
+
+  /* Open Hero Canvas so the scroll-driven statue video is directly visible */
   .vm-hero-visual {
     grid-area: visual;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--vm-rule-dark);
-    background:
-      radial-gradient(circle at 50% 42%, rgba(79, 154, 87, 0.2) 0%, rgba(47, 107, 52, 0.1) 42%, rgba(26, 18, 23, 0.94) 76%);
+    border: 1px solid rgba(186, 177, 160, 0.16);
+    background: transparent;
     aspect-ratio: 1 / 1;
     max-width: 500px;
     width: 100%;
@@ -847,28 +962,8 @@
     }
   }
 
-  #globe {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    display: block;
-    cursor: grab;
-    touch-action: pan-y;
-  }
-
-  #globe:active {
-    cursor: grabbing;
-  }
-
   .vm-hero-statue-wrap {
-    position: absolute;
-    inset: 6% 12% 3% 12%;
-    z-index: 2;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    pointer-events: none;
+    display: none;
   }
 
   .vm-hero-statue {
@@ -1389,7 +1484,7 @@
   }
 
   .vm-info-card {
-    background: var(--vm-ink-elevated);
+    background: rgba(35, 25, 32, 0.94);
     border: 1px solid var(--vm-rule-dark);
     padding: clamp(20px, 3vw, 32px);
     display: flex;
@@ -1498,17 +1593,17 @@
   }
 
   .vm-section--cream .tba-stage {
-    background: var(--vm-cream-elevated);
+    background: rgba(245, 239, 227, 0.94);
     border-color: var(--vm-rule-light);
   }
 
   .vm-section--ink .tba-stage {
-    background: var(--vm-ink-elevated);
+    background: rgba(35, 25, 32, 0.94);
     border-color: var(--vm-rule-dark);
   }
 
   .vm-section--taupe .tba-stage {
-    background: var(--vm-cream);
+    background: rgba(237, 230, 214, 0.94);
     border-color: var(--vm-rule-light);
   }
 
@@ -2236,11 +2331,12 @@
     font-size: clamp(1.1rem, 1.45vw, 1.32rem);
     line-height: 1.65;
     color: var(--vm-cream-muted);
+    text-shadow: 0 2px 14px rgba(14, 9, 12, 0.88);
   }
 
   .vm-apply-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: clamp(16px, 2.4vw, 24px);
   }
 
@@ -2249,7 +2345,7 @@
   }
 
   .vm-apply-card {
-    background: var(--vm-ink-elevated);
+    background: rgba(35, 25, 32, 0.94);
     border: 1px solid var(--vm-rule-dark);
     padding: clamp(20px, 3.2vw, 38px);
     display: flex;
@@ -2878,7 +2974,7 @@
     padding: clamp(18px, 2.2vw, 24px) clamp(18px, 2.6vw, 30px);
     border: 1px solid var(--vm-rule-dark);
     border-left: 3px solid var(--vm-laurel);
-    background: linear-gradient(90deg, rgba(35, 25, 32, 0.96), rgba(35, 25, 32, 0.55));
+    background: linear-gradient(90deg, rgba(35, 25, 32, 0.96), rgba(35, 25, 32, 0.9));
     transition: transform 0.3s var(--vm-ease-out), border-color 0.3s ease, background-color 0.3s ease;
   }
 
@@ -2900,7 +2996,7 @@
     #schedule .vm-schedule-row:hover {
       transform: translateX(6px);
       border-left-color: var(--vm-bright);
-      background: linear-gradient(90deg, rgba(48, 35, 44, 0.98), rgba(35, 25, 32, 0.7));
+      background: linear-gradient(90deg, rgba(48, 35, 44, 0.98), rgba(35, 25, 32, 0.94));
     }
   }
 

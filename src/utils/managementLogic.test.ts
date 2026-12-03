@@ -32,7 +32,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   );
   assert.equal(regularAdminTabs.some(t => t.id === 'support_access'), false);
 
-  // Media Head does NOT see QR scanner or Security/Volunteer applications (matches UI/backend alignment)
+  // Media / Press Head sees Press applications, operations, and pass — NOT QR scanner
   const mediaHeadTabs = getAuthorizedManagementTabs({
     id: 'u3',
     role: 'head',
@@ -41,9 +41,20 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   });
   assert.equal(isQrScannerAuthorizedProfile({ id: 'u3', role: 'head', department: 'Media', active: true }), false);
   assert.equal(mediaHeadTabs.some(t => t.id === 'qr_scanner'), false);
-  assert.equal(mediaHeadTabs.some(t => t.id === 'applications'), false);
+  assert.equal(mediaHeadTabs.some(t => t.id === 'applications'), true);
   assert.equal(mediaHeadTabs.some(t => t.id === 'operations'), true);
   assert.equal(mediaHeadTabs.some(t => t.id === 'my_pass'), true);
+
+  // Non-recruiting department head (Design) does NOT see QR scanner or applications
+  const designHeadTabs = getAuthorizedManagementTabs({
+    id: 'u3b',
+    role: 'head',
+    department: 'Design',
+    active: true
+  });
+  assert.equal(designHeadTabs.some(t => t.id === 'qr_scanner'), false);
+  assert.equal(designHeadTabs.some(t => t.id === 'applications'), false);
+  assert.equal(designHeadTabs.some(t => t.id === 'operations'), true);
 
   // Security Head DOES see applications and QR scanner
   const secHeadTabs = getAuthorizedManagementTabs({

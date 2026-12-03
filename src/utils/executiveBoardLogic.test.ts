@@ -14,24 +14,24 @@ import {
   validateEbMemberInput
 } from './executiveBoardLogic';
 
-test('INITIAL_EB_STRUCTURE contains all 13 departments and all 37 unique entries verbatim', () => {
+test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 35 unique entries verbatim', () => {
   assert.equal(INITIAL_EB_STRUCTURE.length, 13);
   assert.equal(DEFAULT_EB_DEPARTMENTS.length, 13);
-  assert.equal(DEFAULT_EB_MEMBERS.length, 37);
+  assert.equal(DEFAULT_EB_MEMBERS.length, 35);
 
   const expectedOrder = [
     'Secretariat',
-    'Logistics',
-    'Media / Press',
-    'Security',
     'Senior Advisors',
-    'Volunteers',
+    'Logistics',
+    'Security',
+    'Media / Press',
     'Human Resources',
-    'Design',
+    'Volunteers',
     'IT',
+    'Design',
     'Marketing',
-    'Ceremonies',
     'DCC',
+    'Ceremonies',
     'PR'
   ];
   assert.deepEqual(
@@ -41,15 +41,17 @@ test('INITIAL_EB_STRUCTURE contains all 13 departments and all 37 unique entries
 
   // Verify every named member appears exactly once
   const nameKeys = DEFAULT_EB_MEMBERS.map((m) => m.full_name.trim().toLowerCase());
-  assert.equal(new Set(nameKeys).size, 37);
+  assert.equal(new Set(nameKeys).size, 35);
 
-  // Verify exact spelling & role details called out in prompt
+  // Verify exact spelling & role details
   const findMember = (name: string) => DEFAULT_EB_MEMBERS.find((m) => m.full_name === name);
   assert.equal(findMember('Laila Mohammad')?.role, 'Secretary General (SG)');
   assert.equal(findMember('Laya')?.role, 'Deputy Secretary General (DSG)');
   assert.equal(findMember('Zain Rawa sheda')?.role, 'Under-Secretary General (USG)');
   assert.equal(findMember('Ahmad El Amir')?.role, 'Logistics');
   assert.equal(findMember('Amal Houalla')?.role, 'Co-Female Head');
+  assert.equal(findMember('Mohamed eh nahas')?.role, 'Male head');
+  assert.equal(findMember('Jad yassin')?.role, 'Head');
   assert.equal(findMember('Ahmed Magdi')?.role, 'Co-Head');
   assert.equal(findMember('Lily Rabia')?.role, 'Head');
 });
@@ -100,24 +102,24 @@ test('normalizeEbMemberRows strips any accidental email, phone, or photo fields'
 });
 
 test('moveEbDepartmentOrder and moveEbMemberOrderInDepartment reorder cleanly', () => {
-  const reorderedDepts = moveEbDepartmentOrder(DEFAULT_EB_DEPARTMENTS, 'dept-logistics', 'up');
-  assert.equal(reorderedDepts[0].name, 'Logistics');
+  const reorderedDepts = moveEbDepartmentOrder(DEFAULT_EB_DEPARTMENTS, 'dept-senior-advisors', 'up');
+  assert.equal(reorderedDepts[0].name, 'Senior Advisors');
   assert.equal(reorderedDepts[1].name, 'Secretariat');
   assert.equal(reorderedDepts[0].sort_order, 0);
   assert.equal(reorderedDepts[1].sort_order, 1);
 
-  const reorderedMembers = moveEbMemberOrderInDepartment(DEFAULT_EB_MEMBERS, 'member-it-2', 'up');
+  const reorderedMembers = moveEbMemberOrderInDepartment(DEFAULT_EB_MEMBERS, 'member-it-3', 'up');
   const itMembers = reorderedMembers
     .filter((m) => m.department_id === 'dept-it')
     .sort((a, b) => a.sort_order - b.sort_order);
   assert.deepEqual(
     itMembers.map((m) => m.full_name),
-    ['Ahmed Magdi', 'Mohammed Magdi', 'Saleh Samaha']
+    ['Mohammed Magdi', 'Ahmed Magdi', 'Saleh Samaha']
   );
 });
 
 test('changeEbMemberDepartment moves member to new department and reindexes both departments', () => {
-  const moved = changeEbMemberDepartment(DEFAULT_EB_MEMBERS, 'member-it-2', 'dept-pr');
+  const moved = changeEbMemberDepartment(DEFAULT_EB_MEMBERS, 'member-it-3', 'dept-pr');
   const prMembers = moved
     .filter((m) => m.department_id === 'dept-pr')
     .sort((a, b) => a.sort_order - b.sort_order);
@@ -161,4 +163,40 @@ test('validation and normalization reject empty or invalid inputs', () => {
   );
 
   assert.equal(normalizeEbDepartmentRows([{ id: 'x', name: '  ' }]).length, 0);
+});
+
+test('groupEbByDepartment sorts members within each department by Head -> Co-Head -> Member', () => {
+  const depts = [{ id: 'd-test', name: 'Operations', sort_order: 0 }];
+  const mixedMembers = [
+    { id: 'm1', department_id: 'd-test', full_name: 'Zara Member', role: 'Member', sort_order: 0 },
+    { id: 'm2', department_id: 'd-test', full_name: 'Omar Co-Head', role: 'Co-Head', sort_order: 1 },
+    { id: 'm3', department_id: 'd-test', full_name: 'Nour Co-Female', role: 'Co-Female Head', sort_order: 2 },
+    { id: 'm4', department_id: 'd-test', full_name: 'Lina Head', role: 'Head', sort_order: 3 },
+    { id: 'm5', department_id: 'd-test', full_name: 'Karim Co-Male', role: 'Co-Male Head', sort_order: 4 }
+  ];
+
+  const grouped = groupEbByDepartment(depts, mixedMembers);
+  assert.equal(grouped.length, 1);
+  assert.deepEqual(
+    grouped[0].members.map((m) => m.full_name),
+    ['Lina Head', 'Omar Co-Head', 'Nour Co-Female', 'Karim Co-Male', 'Zara Member']
+  );
+
+  const defaultGrouped = groupEbByDepartment(DEFAULT_EB_DEPARTMENTS, DEFAULT_EB_MEMBERS);
+  const ceremonies = defaultGrouped.find((g) => g.department.name === 'Ceremonies');
+  assert.ok(ceremonies);
+  assert.deepEqual(
+    ceremonies.members.map((m) => m.role),
+    ['Head', 'Co-Head']
+  );
+  const itGroup = defaultGrouped.find((g) => g.department.name === 'IT');
+  assert.ok(itGroup);
+  assert.deepEqual(
+    itGroup.members.map((m) => m.role),
+    ['Head', 'Head', 'Co-Head']
+  );
+  const marketing = defaultGrouped.find((g) => g.department.name === 'Marketing');
+  assert.ok(marketing);
+  assert.equal(marketing.members[0].role, 'Head');
+  assert.equal(marketing.members[marketing.members.length - 1].role, 'Member');
 });

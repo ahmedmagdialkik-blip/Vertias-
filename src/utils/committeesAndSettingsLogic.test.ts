@@ -22,36 +22,46 @@ test('normalizeApplicationSettings applies defaults and respects independent tra
   const fallback = normalizeApplicationSettings(null);
   assert.equal(fallback.volunteer.open, true);
   assert.equal(fallback.security.open, true);
+  assert.equal(fallback.press.open, true);
   assert.equal(fallback.volunteer.visible, true);
   assert.equal(fallback.security.visible, true);
+  assert.equal(fallback.press.visible, true);
+  assert.equal(fallback.press.button_text, 'APPLY AS PRESS');
 
   const parsed = normalizeApplicationSettings({
     description: 'Join a Veritas MUN department team.',
     volunteer: { open: true, visible: true, button_text: 'Volunteer With Us' },
-    security: { open: false, visible: true, button_text: 'Security Team' }
+    security: { open: false, visible: true, button_text: 'Security Team' },
+    press: { open: true, visible: true, button_text: 'Apply as Press' }
   });
 
   assert.equal(parsed.description, 'Join a Veritas MUN department team.');
   assert.equal(parsed.volunteer.open, true);
   assert.equal(parsed.security.open, false);
+  assert.equal(parsed.press.open, true);
   assert.equal(formatTrackStatusLabel(parsed.volunteer.open), 'OPEN');
   assert.equal(formatTrackStatusLabel(parsed.security.open), 'CLOSED');
   assert.equal(isTrackCurrentlyOpen(parsed, 'Volunteers'), true);
   assert.equal(isTrackCurrentlyOpen(parsed, 'Security'), false);
+  assert.equal(isTrackCurrentlyOpen(parsed, 'Press'), true);
 });
 
 test('getVisiblePublicTracks omits hidden tracks and preserves independent open/closed labels', () => {
   const settings = normalizeApplicationSettings({
     description: 'Department recruitment status.',
     volunteer: { open: true, visible: true, button_text: 'Apply for Volunteers' },
-    security: { open: false, visible: false, button_text: 'Apply for Security' }
+    security: { open: false, visible: false, button_text: 'Apply for Security' },
+    press: { open: false, visible: true, button_text: 'APPLY AS PRESS' }
   });
 
   const visible = getVisiblePublicTracks(settings);
-  assert.equal(visible.length, 1);
+  assert.equal(visible.length, 2);
   assert.equal(visible[0].key, 'volunteer');
   assert.equal(visible[0].statusLabel, 'OPEN');
   assert.equal(visible[0].buttonText, 'Apply for Volunteers');
+  assert.equal(visible[1].key, 'press');
+  assert.equal(visible[1].title, 'Press Application');
+  assert.equal(visible[1].statusLabel, 'CLOSED');
 });
 
 test('validateApplicationSettings checks description and visible button labels', () => {
@@ -70,11 +80,19 @@ test('validateApplicationSettings checks description and visible button labels',
     }) || '',
     /Security button text/i
   );
+  assert.match(
+    validateApplicationSettings({
+      ...DEFAULT_APPLICATION_SETTINGS,
+      press: { open: true, visible: true, button_text: '   ' }
+    }) || '',
+    /Press button text/i
+  );
   // Hidden track can keep empty draft text without blocking
   assert.equal(
     validateApplicationSettings({
       ...DEFAULT_APPLICATION_SETTINGS,
-      security: { open: false, visible: false, button_text: '' }
+      security: { open: false, visible: false, button_text: '' },
+      press: { open: false, visible: false, button_text: '' }
     }),
     null
   );

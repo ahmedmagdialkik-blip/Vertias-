@@ -72,7 +72,7 @@ export interface AnnouncementRecordLike {
 export type ApplicationSortKey = 'newest' | 'oldest' | 'name' | 'status';
 
 export interface ApplicationFilterOptions {
-  track?: 'all' | 'Security' | 'Volunteers';
+  track?: 'all' | 'Security' | 'Volunteers' | 'Press';
   status?: 'all' | 'pending' | 'accepted' | 'rejected';
   availability?: 'all' | 'yes' | 'no';
   query?: string;
@@ -87,6 +87,7 @@ export interface ApplicationMetrics {
   recommendedAwaitingDecision: number;
   securityCount: number;
   volunteerCount: number;
+  pressCount: number;
 }
 
 export interface PortalNotificationItem {
@@ -219,6 +220,7 @@ export function computeApplicationMetrics(rows: readonly ApplicationRecordLike[]
   let recommendedAwaitingDecision = 0;
   let securityCount = 0;
   let volunteerCount = 0;
+  let pressCount = 0;
 
   for (const row of rows) {
     const st = (row.status || 'pending').toLowerCase();
@@ -233,6 +235,7 @@ export function computeApplicationMetrics(rows: readonly ApplicationRecordLike[]
 
     const tr = (row.track || 'Security').trim().toLowerCase();
     if (tr === 'volunteers') volunteerCount++;
+    else if (tr === 'press') pressCount++;
     else securityCount++;
   }
 
@@ -243,7 +246,8 @@ export function computeApplicationMetrics(rows: readonly ApplicationRecordLike[]
     rejected,
     recommendedAwaitingDecision,
     securityCount,
-    volunteerCount
+    volunteerCount,
+    pressCount
   };
 }
 
@@ -264,7 +268,9 @@ export function buildPortalNotifications(
     const targetSection: AdminSectionId = isAdmin
       ? track.toLowerCase() === 'volunteers'
         ? 'volunteer_applications'
-        : 'security_applications'
+        : track.toLowerCase() === 'press'
+          ? 'all_applications'
+          : 'security_applications'
       : defaultAppSection;
 
     if (isAdmin && (app.recommendation === 'accept' || app.recommendation === 'reject')) {

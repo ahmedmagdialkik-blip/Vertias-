@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, RefreshCw, Shield, Users } from 'lucide-react';
+import { Camera, Check, Eye, EyeOff, RefreshCw, Shield, Users } from 'lucide-react';
 import {
   DEFAULT_APPLICATION_SETTINGS,
   formatTrackStatusLabel,
@@ -64,6 +64,11 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
         open: Boolean(settings.security.open),
         visible: Boolean(settings.security.visible),
         button_text: settings.security.button_text.trim() || DEFAULT_APPLICATION_SETTINGS.security.button_text
+      },
+      press: {
+        open: Boolean(settings.press.open),
+        visible: Boolean(settings.press.visible),
+        button_text: settings.press.button_text.trim() || DEFAULT_APPLICATION_SETTINGS.press.button_text
       }
     };
 
@@ -83,7 +88,9 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
         volunteer_open: clean.volunteer.open,
         volunteer_visible: clean.volunteer.visible,
         security_open: clean.security.open,
-        security_visible: clean.security.visible
+        security_visible: clean.security.visible,
+        press_open: clean.press.open,
+        press_visible: clean.press.visible
       });
       setMsg('Application settings saved and published.');
     } finally {
@@ -93,6 +100,7 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
 
   const volunteerStatus = formatTrackStatusLabel(settings.volunteer.open);
   const securityStatus = formatTrackStatusLabel(settings.security.open);
+  const pressStatus = formatTrackStatusLabel(settings.press.open);
   const previewTracks = getVisiblePublicTracks(settings);
 
   return (
@@ -102,7 +110,7 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
           <p className="admin-kicker">WEBSITE / APPLICATIONS</p>
           <h1>Applications Management</h1>
           <p>
-            Independently open or close Volunteer and Security applications, customize button text and homepage copy, and control track visibility at the bottom of the website.
+            Independently open or close Volunteer, Security, and Press applications, customize button text and homepage copy, and control track visibility at the bottom of the website.
           </p>
         </div>
         <button type="button" className="btn ghost" onClick={() => void loadSettings()}>
@@ -138,6 +146,21 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
             </span>
             <span style={{ fontSize: 12, color: '#61575A' }}>
               {settings.security.visible ? 'Visible on homepage' : 'Hidden on homepage'}
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <span className="admin-stat-label">Press Applications</span>
+            <Camera className="admin-stat-icon" size={17} />
+          </div>
+          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className={settings.press.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
+              {pressStatus}
+            </span>
+            <span style={{ fontSize: 12, color: '#61575A' }}>
+              {settings.press.visible ? 'Visible on homepage' : 'Hidden on homepage'}
             </span>
           </div>
         </div>
@@ -331,6 +354,83 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
                     <EyeOff size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
                   )}
                   Show Security application on public website
+                </span>
+              </label>
+            </section>
+
+            <section className="admin-panel" aria-label="Press application controls">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <div>
+                  <p className="admin-kicker" style={{ marginBottom: 4 }}>PRESS TRACK</p>
+                  <h2 style={{ margin: 0, fontSize: 19 }}>Press Applications</h2>
+                </div>
+                <span className={settings.press.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
+                  {pressStatus}
+                </span>
+              </div>
+
+              <div className="toolbar" style={{ marginTop: 0 }}>
+                <button
+                  type="button"
+                  className={settings.press.open ? 'btn' : 'btn ghost'}
+                  aria-pressed={settings.press.open}
+                  onClick={() =>
+                    setSettings(prev => ({
+                      ...prev,
+                      press: { ...prev.press, open: true }
+                    }))
+                  }
+                >
+                  Open Press
+                </button>
+                <button
+                  type="button"
+                  className={!settings.press.open ? 'btn red' : 'btn ghost'}
+                  aria-pressed={!settings.press.open}
+                  onClick={() =>
+                    setSettings(prev => ({
+                      ...prev,
+                      press: { ...prev.press, open: false }
+                    }))
+                  }
+                >
+                  Close Press
+                </button>
+              </div>
+
+              <div className="field">
+                <label htmlFor="press-button-text">Press button text</label>
+                <input
+                  id="press-button-text"
+                  value={settings.press.button_text}
+                  onChange={e =>
+                    setSettings(prev => ({
+                      ...prev,
+                      press: { ...prev.press, button_text: e.target.value }
+                    }))
+                  }
+                  placeholder="APPLY AS PRESS"
+                />
+              </div>
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={settings.press.visible}
+                  onChange={e =>
+                    setSettings(prev => ({
+                      ...prev,
+                      press: { ...prev.press, visible: e.target.checked }
+                    }))
+                  }
+                />
+                <span>
+                  {settings.press.visible ? (
+                    <Eye size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                  ) : (
+                    <EyeOff size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                  )}
+                  Show Press application on public website
                 </span>
               </label>
             </section>

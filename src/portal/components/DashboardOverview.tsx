@@ -238,7 +238,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                             onNavigate(
                               (app.track || '').toLowerCase() === 'volunteers'
                                 ? 'volunteer_applications'
-                                : 'security_applications',
+                                : (app.track || '').toLowerCase() === 'press'
+                                  ? 'all_applications'
+                                  : 'security_applications',
                               app.id
                             )
                           }

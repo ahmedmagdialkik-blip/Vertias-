@@ -28,10 +28,7 @@ import {
   computeHeroLetterLift,
   computeScrollProgress,
   computeStatueTilt,
-  decodeTopoJsonLandRings,
-  generateFibonacciSphereLatLon,
-  projectSpherePoint,
-  type TopoJsonTopology
+  resolveResponsiveBgVideoSrc
 } from './utils/veritasLogic';
 
 export interface PublicScheduleDayRow {
@@ -125,385 +122,237 @@ function createTbaStage(subtitle: string, note: string): HTMLElement {
   return stage;
 }
 
-function initHeroGlobe(): { setPaused: (paused: boolean) => void } {
-  const maybeCanvas = document.getElementById('globe') as HTMLCanvasElement | null;
-  if (!maybeCanvas) {
+function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
+  const maybeVideo = document.getElementById('bgVideo') as HTMLVideoElement | null;
+  if (!maybeVideo) {
     return { setPaused: () => {} };
   }
-  const maybeCtx = maybeCanvas.getContext('2d');
-  if (!maybeCtx) {
-    return { setPaused: () => {} };
-  }
-  const canvas: HTMLCanvasElement = maybeCanvas;
-  const ctx: CanvasRenderingContext2D = maybeCtx;
+  const video: HTMLVideoElement = maybeVideo;
+
+  // CHANGE SMOOTHING: ~0.08 lerp smoothing inside requestAnimationFrame
+  const LERP_FACTOR = 0.08;
+  const MIN_TIME_DELTA_SEC = 0.03;
+  // CHANGE VIDEO FILE NAMES: fallback URLs if data attributes are absent
+  const DEFAULT_DESKTOP_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed.mp4';
+  const DEFAULT_MOBILE_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_09ee262b_cd34ed3a.mp4';
+
+  const desktopSrc = video.dataset.desktopSrc || video.getAttribute('src') || DEFAULT_DESKTOP_VIDEO;
+  const mobileSrc = video.dataset.mobileSrc || DEFAULT_MOBILE_VIDEO;
+
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.pause();
 
   const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const phoneVideoQuery = window.matchMedia('(max-width: 767px)');
+  const footerEl = document.querySelector<HTMLElement>('.site-footer');
+  const isEffectDisabled = () => reduceMotionQuery.matches;
+
   let paused = document.documentElement.classList.contains('is-portal-route');
+  let activeSrc = '';
+  let metadataReady = false;
+  let duration = 0;
+  let targetTime = 0;
+  let smoothedTime = 0;
+  let lastAppliedTime = -1;
+  let targetFooterFade = 1;
+  let smoothedFade = 1;
+  let lastAppliedFade = 1;
   let rafId = 0;
 
-  interface LandPoint {
-    lat: number;
-    lon: number;
-    seed: number;
-  }
-
-  const DIPLOMATIC_NODES: ReadonlyArray<{ lat: number; lon: number }> = [
-    { lat: 31.95, lon: 35.93 }, // Amman
-    { lat: 46.2, lon: 6.14 },   // Geneva
-    { lat: 40.71, lon: -74.0 }, // New York
-    { lat: 35.68, lon: 139.69 },// Tokyo
-    { lat: -1.29, lon: 36.82 }, // Nairobi
-    { lat: 48.86, lon: 2.35 },  // Paris
-    { lat: 28.61, lon: 77.21 }, // New Delhi
-    { lat: -15.79, lon: -47.88 }// Brasilia
-  ];
-
-  const ARC_PAIRS: ReadonlyArray<[number, number]> = [
-    [0, 1],
-    [0, 2],
-    [0, 4],
-    [1, 5],
-    [1, 6],
-    [2, 7],
-    [3, 6],
-    [4, 7]
-  ];
-
-  function buildFallbackLand(): LandPoint[] {
-    const samples = generateFibonacciSphereLatLon(4200);
-    const out: LandPoint[] = [];
-    for (let i = 0; i < samples.length; i++) {
-      const { lat, lon } = samples[i];
-      const inLand =
-        (lon > -130 && lon < -55 && lat > 14 && lat < 68) ||
-        (lon > -80 && lon < -35 && lat > -50 && lat < 12) ||
-        (lon > -12 && lon < 52 && lat > -34 && lat < 64) ||
-        (lon > 52 && lon < 144 && lat > 6 && lat < 68) ||
-        (lon > 113 && lon < 153 && lat > -39 && lat < -12);
-      if (inLand) {
-        out.push({ lat, lon, seed: (i * 0.6180339) % 1 });
-      }
-    }
-    return out;
-  }
-
-  function rasterizeTopo(topology: TopoJsonTopology): LandPoint[] {
-    const polygons = decodeTopoJsonLandRings(topology);
-    const W = 540;
-    const H = 270;
-    const mc = document.createElement('canvas');
-    mc.width = W;
-    mc.height = H;
-    const mctx = mc.getContext('2d');
-    if (!mctx) return buildFallbackLand();
-
-    mctx.fillStyle = '#000';
-    mctx.fillRect(0, 0, W, H);
-    mctx.fillStyle = '#fff';
-
-    const lonToX = (lon: number) => ((lon + 180) / 360) * W;
-    const latToY = (lat: number) => ((90 - lat) / 180) * H;
-
-    for (const poly of polygons) {
-      mctx.beginPath();
-      for (const ring of poly) {
-        if (ring.length < 3) continue;
-        const unwrapped: Array<[number, number]> = [[ring[0][0], ring[0][1]]];
-        for (let i = 1; i < ring.length; i++) {
-          let lon = ring[i][0];
-          const prev = unwrapped[i - 1][0];
-          while (lon - prev > 180) lon -= 360;
-          while (lon - prev < -180) lon += 360;
-          unwrapped.push([lon, ring[i][1]]);
-        }
-        const span = Math.abs(unwrapped[unwrapped.length - 1][0] - unwrapped[0][0]);
-        if (span > 200) {
-          mctx.moveTo(lonToX(unwrapped[0][0]), latToY(unwrapped[0][1]));
-          for (let i = 1; i < unwrapped.length; i++) {
-            mctx.lineTo(lonToX(unwrapped[i][0]), latToY(unwrapped[i][1]));
-          }
-          mctx.lineTo(lonToX(unwrapped[unwrapped.length - 1][0]), H);
-          mctx.lineTo(lonToX(unwrapped[0][0]), H);
-          mctx.closePath();
-        } else {
-          for (const shift of [-W, 0, W]) {
-            mctx.moveTo(lonToX(unwrapped[0][0]) + shift, latToY(unwrapped[0][1]));
-            for (let i = 1; i < unwrapped.length; i++) {
-              mctx.lineTo(lonToX(unwrapped[i][0]) + shift, latToY(unwrapped[i][1]));
-            }
-            mctx.closePath();
-          }
-        }
-      }
-      mctx.fill('evenodd');
-    }
-
-    const imgData = mctx.getImageData(0, 0, W, H).data;
-    const samples = generateFibonacciSphereLatLon(5200);
-    const out: LandPoint[] = [];
-    for (let i = 0; i < samples.length; i++) {
-      const { lat, lon } = samples[i];
-      const px = Math.min(W - 1, Math.max(0, Math.floor(((lon + 180) / 360) * W)));
-      const py = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-      if (imgData[(py * W + px) * 4] > 127) {
-        out.push({ lat, lon, seed: (i * 0.6180339) % 1 });
-      }
-    }
-    return out.length > 0 ? out : buildFallbackLand();
-  }
-
-  let landPoints: LandPoint[] = buildFallbackLand();
-
-  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json')
-    .then(res => (res.ok ? res.json() : Promise.reject(new Error('atlas load failed'))))
-    .then((topo: TopoJsonTopology) => {
-      landPoints = rasterizeTopo(topo);
-      drawFrame(performance.now());
-    })
-    .catch(() => {
-      // Fallback already populated
-    });
-
-  let rotY = -0.55;
-  let tiltX = 0.24;
-  let dragging = false;
-  let dragPointerId: number | null = null;
-  let lastX = 0;
-  let lastY = 0;
-  let velY = 0;
-
-  let width = 360;
-  let height = 360;
-
-  function resizeCanvas() {
-    const parent = canvas.parentElement;
-    if (!parent) return;
-    const rect = parent.getBoundingClientRect();
-    width = Math.max(220, Math.floor(rect.width));
-    height = Math.max(220, Math.floor(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas, { passive: true });
-  if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
-    const ro = new ResizeObserver(() => resizeCanvas());
-    ro.observe(canvas.parentElement);
-  }
-
-  canvas.addEventListener('pointerdown', e => {
-    dragging = true;
-    dragPointerId = e.pointerId;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    velY = 0;
-    try {
-      canvas.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore capture failure
-    }
-  });
-
-  canvas.addEventListener('pointermove', e => {
-    if (!dragging || e.pointerId !== dragPointerId) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    rotY += dx * 0.0065;
-    tiltX = Math.max(-0.55, Math.min(0.65, tiltX + dy * 0.0045));
-    velY = dx * 0.0065;
-  });
-
-  const endDrag = () => {
-    dragging = false;
-    dragPointerId = null;
+  const computeTargetTime = (): number => {
+    if (!metadataReady || duration <= 0) return 0;
+    const progress = computeScrollProgress(
+      window.scrollY,
+      document.documentElement.scrollHeight,
+      window.innerHeight
+    );
+    return progress * duration;
   };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
 
-  function drawFrame(now: number) {
-    ctx.clearRect(0, 0, width, height);
-    const cx = width / 2;
-    const cy = height / 2;
-    const radius = Math.min(width, height) * 0.37;
+  const computeFooterFade = (): number => {
+    if (!footerEl) return 1;
+    const vh = Math.max(1, window.innerHeight);
+    const footerTop = footerEl.getBoundingClientRect().top;
+    // Fade out completely before the footer enters the bottom of the viewport
+    const fadeStart = vh * 1.15;
+    const fadeEnd = vh * 0.92;
+    if (footerTop >= fadeStart) return 1;
+    if (footerTop <= fadeEnd) return 0;
+    return (footerTop - fadeEnd) / (fadeStart - fadeEnd);
+  };
 
-    // Subtle atmospheric outer ring
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.07, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(186, 177, 160, 0.16)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(79, 154, 87, 0.32)';
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    // Longitude meridians
-    for (let lon = -180; lon < 180; lon += 30) {
-      ctx.beginPath();
-      let penDown = false;
-      for (let lat = -84; lat <= 84; lat += 6) {
-        const pt = projectSpherePoint(lat, lon, rotY, tiltX, radius);
-        if (pt.z >= -radius * 0.05) {
-          const sx = cx + pt.x;
-          const sy = cy - pt.y;
-          if (!penDown) {
-            ctx.moveTo(sx, sy);
-            penDown = true;
-          } else {
-            ctx.lineTo(sx, sy);
-          }
-        } else {
-          penDown = false;
-        }
-      }
-      ctx.strokeStyle = 'rgba(186, 177, 160, 0.12)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-    }
-
-    // Latitude parallels (equator accented)
-    for (let lat = -60; lat <= 60; lat += 30) {
-      ctx.beginPath();
-      let penDown = false;
-      for (let lon = -180; lon <= 180; lon += 6) {
-        const pt = projectSpherePoint(lat, lon, rotY, tiltX, radius);
-        if (pt.z >= -radius * 0.05) {
-          const sx = cx + pt.x;
-          const sy = cy - pt.y;
-          if (!penDown) {
-            ctx.moveTo(sx, sy);
-            penDown = true;
-          } else {
-            ctx.lineTo(sx, sy);
-          }
-        } else {
-          penDown = false;
-        }
-      }
-      ctx.strokeStyle = lat === 0 ? 'rgba(79, 154, 87, 0.34)' : 'rgba(186, 177, 160, 0.12)';
-      ctx.lineWidth = lat === 0 ? 1.15 : 0.8;
-      ctx.stroke();
-    }
-
-    // Landmass dot matrix (subtle balance behind Statue of Liberty centerpiece)
-    for (let i = 0; i < landPoints.length; i++) {
-      const lp = landPoints[i];
-      const pt = projectSpherePoint(lp.lat, lp.lon, rotY, tiltX, radius);
-      const depth = pt.z / radius;
-      if (depth < -0.15) continue;
-      const sx = cx + pt.x;
-      const sy = cy - pt.y;
-      const frontFactor = Math.max(0, Math.min(1, (depth + 0.15) / 1.15));
-      const isGreen = lp.seed > 0.62;
-      const alpha = isGreen ? 0.2 + frontFactor * 0.56 : 0.12 + frontFactor * 0.4;
-      ctx.fillStyle = isGreen
-        ? `rgba(79, 154, 87, ${alpha.toFixed(3)})`
-        : `rgba(237, 230, 214, ${alpha.toFixed(3)})`;
-      const dotSize = frontFactor > 0.6 ? 1.85 : 1.3;
-      ctx.fillRect(sx - dotSize * 0.5, sy - dotSize * 0.5, dotSize, dotSize);
-    }
-
-    // Great-circle diplomatic arcs
-    const pulsePhase = (now * 0.00055) % 1;
-    for (let aIdx = 0; aIdx < ARC_PAIRS.length; aIdx++) {
-      const [ia, ib] = ARC_PAIRS[aIdx];
-      const a = DIPLOMATIC_NODES[ia];
-      const b = DIPLOMATIC_NODES[ib];
-      const pa = projectSpherePoint(a.lat, a.lon, rotY, tiltX, 1);
-      const pb = projectSpherePoint(b.lat, b.lon, rotY, tiltX, 1);
-      if (pa.z < -0.25 && pb.z < -0.25) continue;
-
-      ctx.beginPath();
-      const steps = 22;
-      for (let s = 0; s <= steps; s++) {
-        const u = s / steps;
-        const vx = pa.x + (pb.x - pa.x) * u;
-        const vy = pa.y + (pb.y - pa.y) * u;
-        const vz = pa.z + (pb.z - pa.z) * u;
-        const len = Math.hypot(vx, vy, vz) || 1;
-        const lift = 1 + Math.sin(u * Math.PI) * 0.16;
-        const sx = cx + (vx / len) * radius * lift;
-        const sy = cy - (vy / len) * radius * lift;
-        if (s === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
-      }
-      ctx.strokeStyle = 'rgba(79, 154, 87, 0.48)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-
-      // Highlight moving diplomatic courier pulse along active arcs
-      const u = (pulsePhase + aIdx * 0.17) % 1;
-      const vx = pa.x + (pb.x - pa.x) * u;
-      const vy = pa.y + (pb.y - pa.y) * u;
-      const vz = pa.z + (pb.z - pa.z) * u;
-      const len = Math.hypot(vx, vy, vz) || 1;
-      const lift = 1 + Math.sin(u * Math.PI) * 0.16;
-      if (vz / len > -0.1) {
-        const sx = cx + (vx / len) * radius * lift;
-        const sy = cy - (vy / len) * radius * lift;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
-        ctx.fillStyle = '#EDE6D6';
-        ctx.fill();
-      }
-    }
-
-    // Diplomatic city beacons on visible hemisphere
-    for (const node of DIPLOMATIC_NODES) {
-      const pt = projectSpherePoint(node.lat, node.lon, rotY, tiltX, radius);
-      if (pt.z < 0.12 * radius) continue;
-      const sx = cx + pt.x;
-      const sy = cy - pt.y;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(79, 154, 87, 0.35)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
-      ctx.fillStyle = '#EDE6D6';
-      ctx.fill();
-    }
-  }
-
-  let lastFrame = performance.now();
-  function tick(now: number) {
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
-    lastFrame = now;
-
-    if (!paused && !reduceMotionQuery.matches && !dragging) {
-      rotY += (0.13 + velY) * dt;
-      velY *= Math.exp(-4 * dt);
-    }
-
-    drawFrame(now);
-    if (!paused && !reduceMotionQuery.matches) {
-      rafId = requestAnimationFrame(tick);
-    } else {
+  const stopRaf = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
       rafId = 0;
     }
+  };
+
+  const scheduleFrame = () => {
+    if (document.hidden || paused || !metadataReady || rafId) return;
+    rafId = requestAnimationFrame(tick);
+  };
+
+  const tick = () => {
+    rafId = 0;
+    if (document.hidden || paused || !metadataReady) return;
+
+    const disabled = isEffectDisabled();
+
+    // Smooth footer fade-out on all viewports
+    const fadeDiff = targetFooterFade - smoothedFade;
+    if (Math.abs(fadeDiff) < 0.005 || disabled) {
+      smoothedFade = targetFooterFade;
+    } else {
+      smoothedFade += fadeDiff * LERP_FACTOR;
+    }
+    if (Math.abs(smoothedFade - lastAppliedFade) > 0.01) {
+      video.style.opacity = smoothedFade.toFixed(3);
+      lastAppliedFade = smoothedFade;
+    }
+
+    if (disabled) {
+      video.pause();
+      // Show a single still frame when reduced motion is preferred
+      if (!video.seeking && lastAppliedTime < 0) {
+        const stillTime = Math.min(Math.max(0, duration - 0.001), 0.001);
+        video.currentTime = stillTime;
+        lastAppliedTime = stillTime;
+      }
+      return;
+    }
+
+    const timeDiff = targetTime - smoothedTime;
+    if (Math.abs(timeDiff) < 0.001) {
+      smoothedTime = targetTime;
+    } else {
+      smoothedTime += timeDiff * LERP_FACTOR;
+    }
+
+    const maxSeek = Math.max(0, duration - 0.001);
+    const clampedTime = Math.min(maxSeek, Math.max(0, smoothedTime));
+
+    if (!video.seeking && Math.abs(clampedTime - lastAppliedTime) > MIN_TIME_DELTA_SEC) {
+      video.currentTime = clampedTime;
+      lastAppliedTime = clampedTime;
+    }
+
+    const timeNeedsMore = Math.abs(targetTime - smoothedTime) >= 0.001;
+    const fadeNeedsMore = Math.abs(targetFooterFade - smoothedFade) >= 0.005;
+    const seekPending = video.seeking && Math.abs(clampedTime - lastAppliedTime) > MIN_TIME_DELTA_SEC;
+
+    if (timeNeedsMore || fadeNeedsMore || seekPending) {
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  const onMetadataReady = () => {
+    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+    metadataReady = true;
+    duration = video.duration;
+    lastAppliedTime = -1;
+    video.pause();
+    targetFooterFade = computeFooterFade();
+    smoothedFade = targetFooterFade;
+    if (!isEffectDisabled()) {
+      targetTime = computeTargetTime();
+      smoothedTime = targetTime;
+    } else {
+      targetTime = 0.001;
+      smoothedTime = 0.001;
+    }
+    scheduleFrame();
+  };
+
+  const syncVideoSource = (): boolean => {
+    const desiredSrc = resolveResponsiveBgVideoSrc(phoneVideoQuery.matches, desktopSrc, mobileSrc);
+    if (activeSrc === desiredSrc) {
+      return false;
+    }
+    activeSrc = desiredSrc;
+    metadataReady = false;
+    duration = 0;
+    lastAppliedTime = -1;
+    stopRaf();
+    video.pause();
+
+    if (video.getAttribute('src') !== desiredSrc) {
+      video.setAttribute('src', desiredSrc);
+      video.load();
+    } else if (video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
+      onMetadataReady();
+    }
+    return true;
+  };
+
+  const onScrollOrResize = () => {
+    if (syncVideoSource()) return;
+    if (document.hidden || paused || !metadataReady) return;
+    targetFooterFade = computeFooterFade();
+    if (!isEffectDisabled()) {
+      targetTime = computeTargetTime();
+    }
+    scheduleFrame();
+  };
+
+  video.addEventListener('loadedmetadata', onMetadataReady);
+  syncVideoSource();
+
+  video.addEventListener('play', () => {
+    video.pause();
+  });
+
+  window.addEventListener('scroll', onScrollOrResize, { passive: true });
+  window.addEventListener('resize', onScrollOrResize, { passive: true });
+
+  if (typeof phoneVideoQuery.addEventListener === 'function') {
+    phoneVideoQuery.addEventListener('change', () => {
+      syncVideoSource();
+    });
   }
 
-  drawFrame(performance.now());
-  if (!paused && !reduceMotionQuery.matches) {
-    rafId = requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopRaf();
+    } else if (!paused && metadataReady) {
+      targetFooterFade = computeFooterFade();
+      if (!isEffectDisabled()) {
+        targetTime = computeTargetTime();
+      }
+      scheduleFrame();
+    }
+  });
+
+  const onEnvironmentChange = () => {
+    if (!metadataReady || paused) return;
+    targetFooterFade = computeFooterFade();
+    if (isEffectDisabled()) {
+      stopRaf();
+      video.pause();
+    } else {
+      targetTime = computeTargetTime();
+    }
+    scheduleFrame();
+  };
+
+  if (typeof reduceMotionQuery.addEventListener === 'function') {
+    reduceMotionQuery.addEventListener('change', onEnvironmentChange);
   }
 
   return {
     setPaused: (nextPaused: boolean) => {
       paused = nextPaused;
-      if (!paused && !reduceMotionQuery.matches && !rafId) {
-        lastFrame = performance.now();
-        rafId = requestAnimationFrame(tick);
-      } else if (paused && rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
+      if (paused) {
+        stopRaf();
+        video.pause();
+      } else if (metadataReady) {
+        targetFooterFade = computeFooterFade();
+        if (!isEffectDisabled()) {
+          targetTime = computeTargetTime();
+        }
+        scheduleFrame();
       }
     }
   };
@@ -1498,7 +1347,7 @@ function renderApplications(rawSettings?: ApplicationSettings) {
   const settings = normalizeApplicationSettings(rawSettings ?? DEFAULT_APPLICATION_SETTINGS);
 
   const tracks: Array<{
-    key: 'volunteer' | 'security';
+    key: 'volunteer' | 'security' | 'press';
     title: string;
     note: string;
     href: string;
@@ -1525,6 +1374,17 @@ function renderApplications(rawSettings?: ApplicationSettings) {
       href: '/apply?track=security',
       open: settings.security.open,
       buttonText: settings.security.button_text
+    });
+  }
+
+  if (settings.press.visible) {
+    tracks.push({
+      key: 'press',
+      title: 'Press Application',
+      note: 'Capture conference photography, video coverage, and editorial dispatches across every council session.',
+      href: '/apply?track=press',
+      open: settings.press.open,
+      buttonText: settings.press.button_text
     });
   }
 
@@ -1663,7 +1523,7 @@ function initSectionReveal() {
 }
 
 export function initPublicSite() {
-  const globeCtrl = initHeroGlobe();
+  const bgVideoCtrl = initScrollBackgroundVideo();
   initHeroStatueTilt();
   initHeroLetterLift();
   initMarquee();
@@ -1712,7 +1572,7 @@ export function initPublicSite() {
 
   window.__veritasSetPortalMode = (isPortal: boolean) => {
     document.documentElement.classList.toggle('is-portal-route', isPortal);
-    globeCtrl.setPaused(isPortal);
+    bgVideoCtrl.setPaused(isPortal);
   };
 }
 

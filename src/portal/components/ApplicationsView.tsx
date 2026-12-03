@@ -50,7 +50,7 @@ interface ApplicationsViewProps {
   applications: PortalApplication[];
   loading: boolean;
   error: string;
-  fixedTrack?: 'Security' | 'Volunteers';
+  fixedTrack?: 'Security' | 'Volunteers' | 'Press';
   globalSearch?: string;
   initialSelectedId?: string | null;
   onClearInitialSelected?: () => void;
@@ -78,7 +78,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'accepted' | 'rejected'>('pending');
-  const [trackFilter, setTrackFilter] = useState<'all' | 'Security' | 'Volunteers'>(fixedTrack ?? 'all');
+  const [trackFilter, setTrackFilter] = useState<'all' | 'Security' | 'Volunteers' | 'Press'>(fixedTrack ?? 'all');
   const [availFilter, setAvailFilter] = useState<'all' | 'yes' | 'no'>('all');
   const [sortBy, setSortBy] = useState<ApplicationSortKey>('newest');
 
@@ -240,7 +240,9 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
       ? 'Security Department Applications'
       : fixedTrack === 'Volunteers'
         ? 'Volunteer Department Applications'
-        : 'All Applications';
+        : fixedTrack === 'Press'
+          ? 'Press & Media Applications'
+          : 'All Applications';
 
   return (
     <div className="space-y-5 v-animate-in">
@@ -302,12 +304,13 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
           <select
             aria-label="Filter by department track"
             value={trackFilter}
-            onChange={e => setTrackFilter(e.target.value as 'all' | 'Security' | 'Volunteers')}
+            onChange={e => setTrackFilter(e.target.value as 'all' | 'Security' | 'Volunteers' | 'Press')}
             className="v-input w-auto min-w-[145px]"
           >
             <option value="all">All Teams</option>
             <option value="Security">Security</option>
             <option value="Volunteers">Volunteers</option>
+            <option value="Press">Press</option>
           </select>
         )}
 
@@ -405,7 +408,11 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     <td className="px-4 py-3">
                       <p className="text-[#1A1217] max-w-[210px] truncate">{app.school || '—'}</p>
                       <p className="text-xs text-[#1A1217]/60">
-                        {app.grade ? `Grade ${app.grade}` : '—'}
+                        {app.grade
+                          ? /grade|university/i.test(String(app.grade))
+                            ? app.grade
+                            : `Grade ${app.grade}`
+                          : '—'}
                         {app.gender ? ` · ${app.gender}` : ''}
                       </p>
                     </td>
@@ -546,9 +553,19 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#1A1217]/55">Gender &amp; Grade</span>
                   <span className="text-sm font-medium text-[#1A1217]">
                     {selectedApp.gender || '—'}
-                    {selectedApp.grade ? ` · Grade ${selectedApp.grade}` : ''}
+                    {selectedApp.grade
+                      ? ` · ${/grade|university/i.test(String(selectedApp.grade)) ? selectedApp.grade : `Grade ${selectedApp.grade}`}`
+                      : ''}
                   </span>
                 </div>
+                {Boolean(selectedApp.birth_date || selectedApp.extra_answers?.birth_date) && (
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#1A1217]/55">Birth Date</span>
+                    <span className="text-sm font-medium tabular-nums text-[#1A1217]">
+                      {String(selectedApp.birth_date || selectedApp.extra_answers?.birth_date)}
+                    </span>
+                  </div>
+                )}
                 <div>
                   <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#1A1217]/55">Attend All Days?</span>
                   <span
@@ -559,6 +576,25 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     {selectedApp.attend_all_days === false ? 'No (Partial availability)' : 'Yes (All days)'}
                   </span>
                 </div>
+                {(typeof selectedApp.attend_orientation === 'boolean' ||
+                  typeof selectedApp.extra_answers?.attend_orientation === 'boolean') && (
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#1A1217]/55">
+                      Attend Orientation?
+                    </span>
+                    <span
+                      className={`text-sm font-semibold ${
+                        (selectedApp.attend_orientation ?? selectedApp.extra_answers?.attend_orientation) === false
+                          ? 'text-[#8A2B2B]'
+                          : 'text-[#2F6B34]'
+                      }`}
+                    >
+                      {(selectedApp.attend_orientation ?? selectedApp.extra_answers?.attend_orientation) === false
+                        ? 'No'
+                        : 'Yes'}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Experience */}
@@ -637,53 +673,131 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                 )}
               </section>
 
-              {/* Long-form Security Questions */}
-              <section className="space-y-4 rounded-[2px] border border-[#1A1217]/14 bg-[#FAF6EE] p-4">
-                <div>
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
-                    Why Security? ({countWords(selectedApp.why)} words)
-                  </span>
-                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
-                    {selectedApp.why || '—'}
-                  </p>
-                </div>
+              {/* Long-form Track Questions */}
+              {(() => {
+                const isPress = /^press/i.test(String(selectedApp.track || ''));
+                const isVol = /^volunteer/i.test(String(selectedApp.track || ''));
+                const equipmentVal = selectedApp.equipment ?? selectedApp.extra_answers?.equipment;
+                const uploadAccessVal = selectedApp.upload_access ?? selectedApp.extra_answers?.upload_access;
+                const mediaTeamWhy = selectedApp.extra_answers?.media_team_why || selectedApp.role_understanding;
+                const medicalVal = selectedApp.medical_concerns ?? selectedApp.extra_answers?.medical_concerns;
 
-                <div className="border-t border-[#1A1217]/10 pt-3.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
-                    Role of Security at a MUN Conference ({countWords(selectedApp.role_understanding)} words)
-                  </span>
-                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
-                    {selectedApp.role_understanding || '—'}
-                  </p>
-                </div>
+                return (
+                  <section className="space-y-4 rounded-[2px] border border-[#1A1217]/14 bg-[#FAF6EE] p-4">
+                    <div>
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                        {isPress
+                          ? 'Why Should We Choose You Over Others?'
+                          : isVol
+                            ? 'Why Volunteer Department?'
+                            : 'Why Security?'}{' '}
+                        ({countWords(selectedApp.why)} words)
+                      </span>
+                      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                        {selectedApp.why || '—'}
+                      </p>
+                    </div>
 
-                <div className="border-t border-[#1A1217]/10 pt-3.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
-                    Delegate Fight Precautions ({countWords(selectedApp.fight_precautions)} words)
-                  </span>
-                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
-                    {selectedApp.fight_precautions || '—'}
-                  </p>
-                </div>
+                    {isPress && Boolean(equipmentVal) && (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          Camera &amp; Equipment
+                        </span>
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                          {String(equipmentVal)}
+                        </p>
+                      </div>
+                    )}
 
-                <div className="border-t border-[#1A1217]/10 pt-3.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
-                    Ensuring Rules Enforcement ({countWords(selectedApp.rules_enforcement)} words)
-                  </span>
-                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
-                    {selectedApp.rules_enforcement || '—'}
-                  </p>
-                </div>
+                    {isPress && typeof uploadAccessVal === 'boolean' && (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          Shared Drive Upload Device / Adapter Access
+                        </span>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[#1A1217]">
+                          {uploadAccessVal ? 'Yes' : 'No'}
+                        </p>
+                      </div>
+                    )}
 
-                <div className="border-t border-[#1A1217]/10 pt-3.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
-                    Issues Reported
-                  </span>
-                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
-                    {selectedApp.issues_note || 'N/A'}
-                  </p>
-                </div>
-              </section>
+                    {isPress ? (
+                      mediaTeamWhy && (
+                        <div className="border-t border-[#1A1217]/10 pt-3.5">
+                          <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                            Why Join This Media Team? ({countWords(String(mediaTeamWhy))} words)
+                          </span>
+                          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                            {String(mediaTeamWhy)}
+                          </p>
+                        </div>
+                      )
+                    ) : (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          {isVol ? 'Role of a Volunteer at MUN' : 'Role of Security at a MUN Conference'} (
+                          {countWords(selectedApp.role_understanding)} words)
+                        </span>
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                          {selectedApp.role_understanding || '—'}
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedApp.wandering_action && (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          Action When Another Volunteer Wanders ({countWords(selectedApp.wandering_action)} words)
+                        </span>
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                          {selectedApp.wandering_action}
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedApp.fight_precautions && (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          Delegate Fight Precautions ({countWords(selectedApp.fight_precautions)} words)
+                        </span>
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                          {selectedApp.fight_precautions}
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedApp.rules_enforcement && (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          Ensuring Rules Enforcement ({countWords(selectedApp.rules_enforcement)} words)
+                        </span>
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                          {selectedApp.rules_enforcement}
+                        </p>
+                      </div>
+                    )}
+
+                    {Boolean(medicalVal && medicalVal !== 'N/A') && (
+                      <div className="border-t border-[#1A1217]/10 pt-3.5">
+                        <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                          Medical Concerns
+                        </span>
+                        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                          {String(medicalVal)}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="border-t border-[#1A1217]/10 pt-3.5">
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                        Issues &amp; Additional Notes
+                      </span>
+                      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1217]">
+                        {selectedApp.issues_note || 'N/A'}
+                      </p>
+                    </div>
+                  </section>
+                );
+              })()}
 
               {/* Existing Notes */}
               {(selectedApp.recommendation_note || selectedApp.decision_note) && (

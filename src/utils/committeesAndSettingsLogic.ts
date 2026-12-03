@@ -26,11 +26,12 @@ export interface ApplicationSettings {
   description: string;
   volunteer: TrackApplicationSetting;
   security: TrackApplicationSetting;
+  press: TrackApplicationSetting;
 }
 
 export interface PublicTrackView {
-  key: 'volunteer' | 'security';
-  trackValue: 'Volunteers' | 'Security';
+  key: 'volunteer' | 'security' | 'press';
+  trackValue: 'Volunteers' | 'Security' | 'Press';
   title: string;
   href: string;
   buttonText: string;
@@ -50,6 +51,11 @@ export const DEFAULT_APPLICATION_SETTINGS: ApplicationSettings = {
     open: true,
     visible: true,
     button_text: 'Apply as Security'
+  },
+  press: {
+    open: true,
+    visible: true,
+    button_text: 'APPLY AS PRESS'
   }
 };
 
@@ -207,7 +213,8 @@ export function normalizeApplicationSettings(raw: unknown): ApplicationSettings 
     return {
       description: DEFAULT_APPLICATION_SETTINGS.description,
       volunteer: { ...DEFAULT_APPLICATION_SETTINGS.volunteer },
-      security: { ...DEFAULT_APPLICATION_SETTINGS.security }
+      security: { ...DEFAULT_APPLICATION_SETTINGS.security },
+      press: { ...DEFAULT_APPLICATION_SETTINGS.press }
     };
   }
   const obj = raw as Record<string, unknown>;
@@ -219,7 +226,8 @@ export function normalizeApplicationSettings(raw: unknown): ApplicationSettings 
   return {
     description,
     volunteer: normalizeTrackSetting(obj.volunteer, DEFAULT_APPLICATION_SETTINGS.volunteer),
-    security: normalizeTrackSetting(obj.security, DEFAULT_APPLICATION_SETTINGS.security)
+    security: normalizeTrackSetting(obj.security, DEFAULT_APPLICATION_SETTINGS.security),
+    press: normalizeTrackSetting(obj.press, DEFAULT_APPLICATION_SETTINGS.press)
   };
 }
 
@@ -233,6 +241,9 @@ export function validateApplicationSettings(settings: ApplicationSettings): stri
   if (settings.security.visible && !settings.security.button_text.trim()) {
     return 'Security button text cannot be empty while the Security track is visible.';
   }
+  if (settings.press.visible && !settings.press.button_text.trim()) {
+    return 'Press button text cannot be empty while the Press track is visible.';
+  }
   return null;
 }
 
@@ -242,9 +253,11 @@ export function formatTrackStatusLabel(open: boolean): 'OPEN' | 'CLOSED' {
 
 export function isTrackCurrentlyOpen(
   settings: ApplicationSettings,
-  track: 'Volunteers' | 'Security'
+  track: 'Volunteers' | 'Security' | 'Press'
 ): boolean {
-  return track === 'Volunteers' ? settings.volunteer.open : settings.security.open;
+  if (track === 'Volunteers') return settings.volunteer.open;
+  if (track === 'Security') return settings.security.open;
+  return settings.press.open;
 }
 
 export function getVisiblePublicTracks(settings: ApplicationSettings): PublicTrackView[] {
@@ -269,6 +282,17 @@ export function getVisiblePublicTracks(settings: ApplicationSettings): PublicTra
       buttonText: settings.security.button_text,
       open: settings.security.open,
       statusLabel: formatTrackStatusLabel(settings.security.open)
+    });
+  }
+  if (settings.press.visible) {
+    tracks.push({
+      key: 'press',
+      trackValue: 'Press',
+      title: 'Press Application',
+      href: '/apply?track=press',
+      buttonText: settings.press.button_text,
+      open: settings.press.open,
+      statusLabel: formatTrackStatusLabel(settings.press.open)
     });
   }
   return tracks;

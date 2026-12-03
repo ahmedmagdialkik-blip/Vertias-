@@ -44,8 +44,15 @@ export interface PortalApplication {
   role_understanding: string;
   fight_precautions: string;
   rules_enforcement: string;
+  wandering_action?: string | null;
   attend_all_days: boolean;
+  attend_orientation?: boolean | null;
+  birth_date?: string | null;
+  equipment?: string | null;
+  upload_access?: boolean | null;
+  medical_concerns?: string | null;
   issues_note: string;
+  extra_answers?: Record<string, unknown> | null;
   status: 'pending' | 'accepted' | 'rejected';
   recommendation: 'accept' | 'reject' | null;
   recommendation_note: string;

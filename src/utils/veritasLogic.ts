@@ -13,12 +13,6 @@ export interface ValidationResult {
   errors: Partial<Record<keyof ConferenceFormInput, string>>;
 }
 
-export interface SpherePoint {
-  x: number;
-  y: number;
-  z: number;
-}
-
 export function validateConferenceForm(input: ConferenceFormInput): ValidationResult {
   const errors: Partial<Record<keyof ConferenceFormInput, string>> = {};
   const name = input.fullName.trim();
@@ -54,45 +48,6 @@ export function validateConferenceForm(input: ConferenceFormInput): ValidationRe
   };
 }
 
-export function projectSpherePoint(
-  latDeg: number,
-  lonDeg: number,
-  rotationY: number,
-  tiltX: number,
-  radius: number
-): SpherePoint {
-  const lat = (latDeg * Math.PI) / 180;
-  const lon = (lonDeg * Math.PI) / 180 + rotationY;
-
-  const cosLat = Math.cos(lat);
-  const x0 = radius * cosLat * Math.sin(lon);
-  const y0 = radius * Math.sin(lat);
-  const z0 = radius * cosLat * Math.cos(lon);
-
-  const cosTilt = Math.cos(tiltX);
-  const sinTilt = Math.sin(tiltX);
-  const y = y0 * cosTilt - z0 * sinTilt;
-  const z = y0 * sinTilt + z0 * cosTilt;
-
-  return { x: x0, y, z };
-}
-
-export function stepGlobeVelocity(
-  currentBoost: number,
-  scrollDelta: number,
-  dtSeconds: number
-): { nextBoost: number; angularSpeed: number } {
-  const baseSpeed = 0.14;
-  const clampedDelta = Math.min(Math.abs(scrollDelta), 260);
-  const injectedBoost = Math.min(0.65, currentBoost + clampedDelta * 0.0022);
-  const decay = Math.exp(-3.2 * Math.max(0, dtSeconds));
-  const nextBoost = injectedBoost * decay;
-  return {
-    nextBoost: nextBoost < 0.001 ? 0 : nextBoost,
-    angularSpeed: baseSpeed + nextBoost,
-  };
-}
-
 export function resolveInitialMode(
   search: string,
   prefersReducedMotion: boolean
@@ -117,6 +72,19 @@ export function computeScrollProgress(
     return 0;
   }
   return Math.min(1, Math.max(0, scrollY / maxScroll));
+}
+
+export function resolveResponsiveBgVideoSrc(
+  isPhoneViewport: boolean,
+  desktopSrc: string,
+  mobileSrc?: string
+): string {
+  const cleanMobile = (mobileSrc || '').trim();
+  const cleanDesktop = (desktopSrc || '').trim();
+  if (isPhoneViewport && cleanMobile) {
+    return cleanMobile;
+  }
+  return cleanDesktop || cleanMobile;
 }
 
 export function computeCardTilt(
@@ -152,34 +120,6 @@ export function resolveNavbarVisibility(
     return 'visible';
   }
   return 'visible';
-}
-
-export function computeGlobeMagnetOffset(
-  px: number,
-  py: number,
-  cursorX: number,
-  cursorY: number,
-  radius: number,
-  strength: number,
-  maxPull = 22
-): { x: number; y: number; glow: number } {
-  if (strength <= 0 || radius <= 0 || maxPull <= 0) {
-    return { x: px, y: py, glow: 0 };
-  }
-  const dx = cursorX - px;
-  const dy = cursorY - py;
-  const dist = Math.hypot(dx, dy);
-  if (dist >= radius || dist < 1e-4) {
-    return { x: px, y: py, glow: dist < 1e-4 ? Math.min(1, strength) : 0 };
-  }
-  const falloff = 1 - dist / radius;
-  const eased = falloff * falloff * Math.min(1, strength);
-  const pull = eased * maxPull;
-  return {
-    x: px + (dx / dist) * pull,
-    y: py + (dy / dist) * pull,
-    glow: Number(eased.toFixed(4)),
-  };
 }
 
 export function computeMagneticButtonOffset(
@@ -251,232 +191,7 @@ export function shouldRevealOnScroll(
   return top < viewportHeight * thresholdRatio && bottom > 0;
 }
 
-export function latLonToCartesian(
-  latDeg: number,
-  lonDeg: number,
-  radius = 1
-): SpherePoint {
-  const lat = (latDeg * Math.PI) / 180;
-  const lon = (lonDeg * Math.PI) / 180;
-  const cosLat = Math.cos(lat);
-  return {
-    x: radius * cosLat * Math.sin(lon),
-    y: radius * Math.sin(lat),
-    z: radius * cosLat * Math.cos(lon),
-  };
-}
-
-export function generateFibonacciSphereLatLon(
-  samples: number
-): Array<{ lat: number; lon: number; x: number; y: number; z: number }> {
-  const count = Math.max(0, Math.floor(samples));
-  const out: Array<{ lat: number; lon: number; x: number; y: number; z: number }> = [];
-  if (count === 0) return out;
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < count; i++) {
-    const y = count === 1 ? 0 : 1 - (i / (count - 1)) * 2;
-    const r = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = goldenAngle * i;
-    const x = Math.cos(theta) * r;
-    const z = Math.sin(theta) * r;
-    const lat = (Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI;
-    const lon = (Math.atan2(x, z) * 180) / Math.PI;
-    out.push({ lat, lon, x, y, z });
-  }
-  return out;
-}
-
-export interface TopoJsonTopology {
-  type: 'Topology';
-  transform?: { scale: [number, number]; translate: [number, number] };
-  arcs: number[][][];
-  objects: Record<string, TopoGeometry>;
-}
-
-export interface TopoGeometry {
-  type: string;
-  geometries?: TopoGeometry[];
-  arcs?: unknown;
-}
-
-export function decodeTopoJsonLandRings(topology: TopoJsonTopology): number[][][][] {
-  const scale = topology.transform?.scale ?? [1, 1];
-  const translate = topology.transform?.translate ?? [0, 0];
-  const decodedArcs = topology.arcs.map((arc) => {
-    let x = 0;
-    let y = 0;
-    return arc.map((pt) => {
-      x += pt[0];
-      y += pt[1];
-      return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
-    });
-  });
-
-  const buildRing = (indices: number[]): number[][] => {
-    const pts: number[][] = [];
-    for (const idx of indices) {
-      const rev = idx < 0;
-      const raw = decodedArcs[rev ? ~idx : idx];
-      if (!raw || raw.length === 0) continue;
-      const start = rev ? raw.length - 1 : 0;
-      const step = rev ? -1 : 1;
-      for (let i = 0; i < raw.length; i++) {
-        if (pts.length > 0 && i === 0) continue;
-        pts.push(raw[start + i * step]);
-      }
-    }
-    return pts;
-  };
-
-  const polygons: number[][][][] = [];
-  const walk = (geom: TopoGeometry | undefined) => {
-    if (!geom) return;
-    if (geom.type === 'GeometryCollection' && Array.isArray(geom.geometries)) {
-      geom.geometries.forEach(walk);
-    } else if (geom.type === 'Polygon' && Array.isArray(geom.arcs)) {
-      polygons.push((geom.arcs as number[][]).map(buildRing));
-    } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.arcs)) {
-      (geom.arcs as number[][][]).forEach((poly) => polygons.push(poly.map(buildRing)));
-    }
-  };
-  walk(topology.objects.land ?? Object.values(topology.objects)[0]);
-  return polygons;
-}
-
-export interface CinematicBeatState {
-  phase: 'point' | 'expand' | 'arcs' | 'impact' | 'title' | 'handoff' | 'done';
-  pointAlpha: number;
-  globeExpand: number;
-  wavePos: number;
-  arcsVisible: number;
-  arcsConverge: number;
-  impactShock: number;
-  shakeIntensity: number;
-  flashAlpha: number;
-  logoScale: number;
-  logoAlpha: number;
-  laurelPercent: number;
-  lettersCount: number;
-  handoffProgress: number;
-}
-
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-const easeOutCubic = (t: number): number => 1 - Math.pow(1 - clamp01(t), 3);
-
-export function computeCinematicBeatState(elapsedSec: number): CinematicBeatState {
-  const t = Math.max(0, elapsedSec);
-  const phase: CinematicBeatState['phase'] =
-    t < 1.5
-      ? 'point'
-      : t < 3.5
-        ? 'expand'
-        : t < 5.5
-          ? 'arcs'
-          : t < 6.5
-            ? 'impact'
-            : t < 8.0
-              ? 'title'
-              : t < 9.35
-                ? 'handoff'
-                : 'done';
-
-  const pointAlpha =
-    t < 1.5
-      ? easeOutCubic(t / 0.65)
-      : t < 2.15
-        ? 1 - clamp01((t - 1.5) / 0.65)
-        : 0;
-
-  const globeExpand = t < 1.5 ? 0 : easeOutCubic((t - 1.5) / 0.9);
-  const wavePos = t < 1.6 ? -1.4 : -1.4 + clamp01((t - 1.6) / 1.85) * 2.8;
-  const arcsVisible = t < 3.5 ? 0 : t < 5.5 ? clamp01((t - 3.5) / 1.8) : 1;
-  const arcsConverge = t < 5.15 ? 0 : clamp01((t - 5.15) / 0.35);
-  const impactShock = t < 5.5 ? 0 : t < 6.35 ? clamp01((t - 5.5) / 0.85) : 0;
-  const shakeIntensity = t >= 5.5 && t < 5.65 ? 1 - (t - 5.5) / 0.15 : 0;
-  const flashAlpha = t >= 5.5 && t < 5.82 ? (1 - (t - 5.5) / 0.32) * 0.52 : 0;
-
-  const logoReveal = t < 5.5 ? 0 : easeOutCubic((t - 5.5) / 0.55);
-  const logoAlpha = t < 5.5 ? 0 : clamp01((t - 5.5) / 0.35);
-  const logoScale = 0.64 + logoReveal * 0.36;
-  const laurelPercent = t < 5.55 ? 0 : easeOutCubic((t - 5.55) / 0.9) * 118;
-
-  const lettersCount = t < 6.5 ? 0 : Math.min(10, Math.floor((t - 6.5) / 0.095) + 1);
-  const handoffProgress = t < 8.0 ? 0 : clamp01((t - 8.0) / 1.35);
-
-  return {
-    phase,
-    pointAlpha,
-    globeExpand,
-    wavePos,
-    arcsVisible,
-    arcsConverge,
-    impactShock,
-    shakeIntensity,
-    flashAlpha,
-    logoScale,
-    logoAlpha,
-    laurelPercent,
-    lettersCount,
-    handoffProgress,
-  };
-}
-
-export interface GlobeJourneyStop {
-  id: string;
-  region: string;
-  latDeg: number;
-  lonDeg: number;
-  posXDesktop: number;
-  posYDesktop: number;
-  scaleDesktop: number;
-}
-
-export const GLOBE_JOURNEY_STOPS: readonly GlobeJourneyStop[] = [
-  { id: 'top', region: 'New York', latDeg: 38, lonDeg: -74, posXDesktop: 1.38, posYDesktop: -0.02, scaleDesktop: 1.54 },
-  { id: 'secretariat', region: 'Geneva', latDeg: 44, lonDeg: 6, posXDesktop: 1.48, posYDesktop: 0.02, scaleDesktop: 1.38 },
-  { id: 'about', region: 'Amman', latDeg: 24, lonDeg: 36, posXDesktop: 1.42, posYDesktop: -0.02, scaleDesktop: 1.44 },
-  { id: 'committees', region: 'New Delhi', latDeg: 18, lonDeg: 86, posXDesktop: 1.40, posYDesktop: 0.0, scaleDesktop: 1.46 },
-  { id: 'schedule', region: 'Tokyo', latDeg: 35, lonDeg: 139, posXDesktop: 1.44, posYDesktop: -0.02, scaleDesktop: 1.44 },
-  { id: 'faq', region: 'Sydney', latDeg: -26, lonDeg: 151, posXDesktop: 1.48, posYDesktop: 0.03, scaleDesktop: 1.40 },
-  { id: 'apply', region: 'Brasilia', latDeg: -16, lonDeg: 305, posXDesktop: 1.40, posYDesktop: -0.02, scaleDesktop: 1.48 },
-];
-
-export interface InterpolatedGlobePose {
-  rotY: number;
-  tiltX: number;
-  posX: number;
-  posY: number;
-  scale: number;
-}
-
-export function interpolateGlobeJourney(
-  stops: readonly GlobeJourneyStop[],
-  progress: number
-): InterpolatedGlobePose {
-  if (stops.length === 0) {
-    return { rotY: -0.65, tiltX: -0.22, posX: 1.42, posY: 0, scale: 1.44 };
-  }
-  const clamped = Math.min(1, Math.max(0, progress));
-  const scaled = clamped * (stops.length - 1);
-  const idx = Math.min(stops.length - 1, Math.floor(scaled));
-  const nextIdx = Math.min(stops.length - 1, idx + 1);
-  const localT = scaled - idx;
-  const smoothT = localT * localT * (3 - 2 * localT);
-
-  const a = stops[idx];
-  const b = stops[nextIdx];
-
-  const lon = a.lonDeg + (b.lonDeg - a.lonDeg) * smoothT;
-  const lat = a.latDeg + (b.latDeg - a.latDeg) * smoothT;
-
-  return {
-    rotY: (-lon * Math.PI) / 180,
-    tiltX: (lat * Math.PI) / 180 * 0.58,
-    posX: a.posXDesktop + (b.posXDesktop - a.posXDesktop) * smoothT,
-    posY: a.posYDesktop + (b.posYDesktop - a.posYDesktop) * smoothT,
-    scale: a.scaleDesktop + (b.scaleDesktop - a.scaleDesktop) * smoothT,
-  };
-}
 
 export function computeHeroLetterLift(
   letterCenterX: number,

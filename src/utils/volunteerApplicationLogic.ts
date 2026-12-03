@@ -112,10 +112,11 @@ export const EMPTY_VOLUNTEER_DRAFT: VolunteerApplicationDraft = {
   issues_note: ''
 };
 
-export function resolveApplyTrack(search: string): 'Volunteers' | 'Security' {
+export function resolveApplyTrack(search: string): 'Volunteers' | 'Security' | 'Press' {
   const params = new URLSearchParams(search || '');
   const raw = (params.get('track') || params.get('department') || '').trim().toLowerCase();
   if (raw === 'security') return 'Security';
+  if (raw === 'press' || raw === 'media' || raw === 'media-press') return 'Press';
   if (raw === 'volunteer' || raw === 'volunteers') return 'Volunteers';
   return 'Volunteers';
 }
