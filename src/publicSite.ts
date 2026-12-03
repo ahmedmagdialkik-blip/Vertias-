@@ -136,7 +136,7 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   const MIN_TIME_DELTA_SEC = 0.016;
   // CHANGE VIDEO FILE NAMES: fallback URLs if data attributes are absent
   const DEFAULT_DESKTOP_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed_scrub.mp4';
-  const DEFAULT_MOBILE_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_09ee262b_cd34ed3a_scrub.mp4';
+  const DEFAULT_MOBILE_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_819c889c_6518446a_scrub.mp4';
 
   const desktopSrc = video.dataset.desktopSrc || video.getAttribute('src') || DEFAULT_DESKTOP_VIDEO;
   const mobileSrc = video.dataset.mobileSrc || DEFAULT_MOBILE_VIDEO;
