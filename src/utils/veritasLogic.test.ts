@@ -5,6 +5,8 @@ import {
   resolveInitialMode,
   computeScrollProgress,
   resolveResponsiveBgVideoSrc,
+  resolveBgVideoPlaybackMode,
+  shouldApplyScrubSeek,
   computeCardTilt,
   resolveNavbarVisibility,
   computeMagneticButtonOffset,
@@ -94,6 +96,21 @@ test('resolveResponsiveBgVideoSrc picks vertical mobile video on phones and wide
   assert.equal(resolveResponsiveBgVideoSrc(true, desktop, mobile), mobile);
   assert.equal(resolveResponsiveBgVideoSrc(false, desktop, mobile), desktop);
   assert.equal(resolveResponsiveBgVideoSrc(true, desktop, ''), desktop);
+});
+
+test('resolveBgVideoPlaybackMode uses scroll-scrub on phones and tablet/desktop, and reduced-motion when preferred', () => {
+  assert.equal(resolveBgVideoPlaybackMode(true, false), 'scroll-scrub');
+  assert.equal(resolveBgVideoPlaybackMode(false, false), 'scroll-scrub');
+  assert.equal(resolveBgVideoPlaybackMode(true, true), 'reduced-motion');
+  assert.equal(resolveBgVideoPlaybackMode(false, true), 'reduced-motion');
+});
+
+test('shouldApplyScrubSeek gates seeks on readyState, active seeking, initial frame, and delta threshold', () => {
+  assert.equal(shouldApplyScrubSeek(true, 4, 1.5, 0.5, 0.016), false);
+  assert.equal(shouldApplyScrubSeek(false, 0, 1.5, 0.5, 0.016), false);
+  assert.equal(shouldApplyScrubSeek(false, 1, 0, -1, 0.016), true);
+  assert.equal(shouldApplyScrubSeek(false, 4, 0.505, 0.5, 0.016), false);
+  assert.equal(shouldApplyScrubSeek(false, 4, 0.55, 0.5, 0.016), true);
 });
 
 test('computeCardTilt respects 6deg limit and reduced motion', () => {

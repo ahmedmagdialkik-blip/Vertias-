@@ -140,6 +140,7 @@
       height: 100%;
       height: 100dvh;
       display: block;
+      contain: layout paint style;
     }
 
     .vm-bg-video {
@@ -154,7 +155,8 @@
       object-position: center center;
       -webkit-mask-image: none;
       mask-image: none;
-      contain: strict;
+      will-change: opacity;
+      contain: layout paint style;
     }
   }
 

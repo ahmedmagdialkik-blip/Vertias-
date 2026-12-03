@@ -87,6 +87,34 @@ export function resolveResponsiveBgVideoSrc(
   return cleanDesktop || cleanMobile;
 }
 
+export type BgVideoPlaybackMode = 'scroll-scrub' | 'reduced-motion';
+
+export function resolveBgVideoPlaybackMode(
+  _isPhoneViewport: boolean,
+  prefersReducedMotion: boolean
+): BgVideoPlaybackMode {
+  if (prefersReducedMotion) {
+    return 'reduced-motion';
+  }
+  return 'scroll-scrub';
+}
+
+export function shouldApplyScrubSeek(
+  isSeeking: boolean,
+  readyState: number,
+  clampedTime: number,
+  lastAppliedTime: number,
+  minDeltaSec: number
+): boolean {
+  if (isSeeking || readyState < 1) {
+    return false;
+  }
+  if (lastAppliedTime < 0) {
+    return true;
+  }
+  return Math.abs(clampedTime - lastAppliedTime) > minDeltaSec;
+}
+
 export function computeCardTilt(
   normX: number,
   normY: number,

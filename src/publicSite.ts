@@ -28,7 +28,9 @@ import {
   computeHeroLetterLift,
   computeScrollProgress,
   computeStatueTilt,
-  resolveResponsiveBgVideoSrc
+  resolveBgVideoPlaybackMode,
+  resolveResponsiveBgVideoSrc,
+  shouldApplyScrubSeek
 } from './utils/veritasLogic';
 
 export interface PublicScheduleDayRow {
@@ -131,27 +133,36 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
 
   // CHANGE SMOOTHING: ~0.08 lerp smoothing inside requestAnimationFrame
   const LERP_FACTOR = 0.08;
-  const MIN_TIME_DELTA_SEC = 0.03;
+  const MIN_TIME_DELTA_SEC = 0.016;
   // CHANGE VIDEO FILE NAMES: fallback URLs if data attributes are absent
-  const DEFAULT_DESKTOP_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed.mp4';
-  const DEFAULT_MOBILE_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_09ee262b_cd34ed3a.mp4';
+  const DEFAULT_DESKTOP_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed_scrub.mp4';
+  const DEFAULT_MOBILE_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_09ee262b_cd34ed3a_scrub.mp4';
 
   const desktopSrc = video.dataset.desktopSrc || video.getAttribute('src') || DEFAULT_DESKTOP_VIDEO;
   const mobileSrc = video.dataset.mobileSrc || DEFAULT_MOBILE_VIDEO;
 
   video.muted = true;
+  video.defaultMuted = true;
   video.playsInline = true;
+  video.loop = false;
+  video.autoplay = false;
+  video.removeAttribute('loop');
+  video.removeAttribute('autoplay');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
   video.preload = 'auto';
   video.pause();
 
   const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const phoneVideoQuery = window.matchMedia('(max-width: 767px)');
   const footerEl = document.querySelector<HTMLElement>('.site-footer');
-  const isEffectDisabled = () => reduceMotionQuery.matches;
+  const getMode = () => resolveBgVideoPlaybackMode(phoneVideoQuery.matches, reduceMotionQuery.matches);
 
   let paused = document.documentElement.classList.contains('is-portal-route');
   let activeSrc = '';
   let metadataReady = false;
+  let decoderPrimed = false;
+  let isPriming = false;
   let duration = 0;
   let targetTime = 0;
   let smoothedTime = 0;
@@ -195,15 +206,44 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     rafId = requestAnimationFrame(tick);
   };
 
+  const primeMobileDecoder = () => {
+    if (decoderPrimed || isPriming || paused || document.hidden) return;
+    if (getMode() === 'reduced-motion') return;
+    if (typeof video.play !== 'function') {
+      decoderPrimed = true;
+      return;
+    }
+    isPriming = true;
+    const playPromise = video.play();
+    const finishPrime = () => {
+      isPriming = false;
+      decoderPrimed = true;
+      video.pause();
+      if (metadataReady) {
+        targetTime = computeTargetTime();
+        smoothedTime = targetTime;
+        lastAppliedTime = -1;
+        scheduleFrame();
+      }
+    };
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(finishPrime).catch(() => {
+        isPriming = false;
+      });
+    } else {
+      finishPrime();
+    }
+  };
+
   const tick = () => {
     rafId = 0;
     if (document.hidden || paused || !metadataReady) return;
 
-    const disabled = isEffectDisabled();
+    const mode = getMode();
 
     // Smooth footer fade-out on all viewports
     const fadeDiff = targetFooterFade - smoothedFade;
-    if (Math.abs(fadeDiff) < 0.005 || disabled) {
+    if (Math.abs(fadeDiff) < 0.005 || mode === 'reduced-motion') {
       smoothedFade = targetFooterFade;
     } else {
       smoothedFade += fadeDiff * LERP_FACTOR;
@@ -213,7 +253,9 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
       lastAppliedFade = smoothedFade;
     }
 
-    if (disabled) {
+    const fadeNeedsMore = Math.abs(targetFooterFade - smoothedFade) >= 0.005;
+
+    if (mode === 'reduced-motion') {
       video.pause();
       // Show a single still frame when reduced motion is preferred
       if (!video.seeking && lastAppliedTime < 0) {
@@ -222,6 +264,10 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
         lastAppliedTime = stillTime;
       }
       return;
+    }
+
+    if (!isPriming && !video.paused) {
+      video.pause();
     }
 
     const timeDiff = targetTime - smoothedTime;
@@ -234,14 +280,13 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     const maxSeek = Math.max(0, duration - 0.001);
     const clampedTime = Math.min(maxSeek, Math.max(0, smoothedTime));
 
-    if (!video.seeking && Math.abs(clampedTime - lastAppliedTime) > MIN_TIME_DELTA_SEC) {
+    if (shouldApplyScrubSeek(video.seeking, video.readyState, clampedTime, lastAppliedTime, MIN_TIME_DELTA_SEC)) {
       video.currentTime = clampedTime;
       lastAppliedTime = clampedTime;
     }
 
     const timeNeedsMore = Math.abs(targetTime - smoothedTime) >= 0.001;
-    const fadeNeedsMore = Math.abs(targetFooterFade - smoothedFade) >= 0.005;
-    const seekPending = video.seeking && Math.abs(clampedTime - lastAppliedTime) > MIN_TIME_DELTA_SEC;
+    const seekPending = Math.abs(clampedTime - lastAppliedTime) > MIN_TIME_DELTA_SEC;
 
     if (timeNeedsMore || fadeNeedsMore || seekPending) {
       rafId = requestAnimationFrame(tick);
@@ -256,9 +301,15 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     video.pause();
     targetFooterFade = computeFooterFade();
     smoothedFade = targetFooterFade;
-    if (!isEffectDisabled()) {
+    video.style.opacity = smoothedFade.toFixed(3);
+    lastAppliedFade = smoothedFade;
+
+    if (getMode() === 'scroll-scrub') {
       targetTime = computeTargetTime();
       smoothedTime = targetTime;
+      if (phoneVideoQuery.matches) {
+        primeMobileDecoder();
+      }
     } else {
       targetTime = 0.001;
       smoothedTime = 0.001;
@@ -273,6 +324,8 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     }
     activeSrc = desiredSrc;
     metadataReady = false;
+    decoderPrimed = false;
+    isPriming = false;
     duration = 0;
     lastAppliedTime = -1;
     stopRaf();
@@ -289,23 +342,42 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
 
   const onScrollOrResize = () => {
     if (syncVideoSource()) return;
-    if (document.hidden || paused || !metadataReady) return;
+    if (document.hidden || paused) return;
+    if (phoneVideoQuery.matches && !decoderPrimed) {
+      primeMobileDecoder();
+    }
+    if (!metadataReady) return;
     targetFooterFade = computeFooterFade();
-    if (!isEffectDisabled()) {
+    if (getMode() === 'scroll-scrub') {
       targetTime = computeTargetTime();
     }
     scheduleFrame();
   };
 
+  const onGesturePrime = () => {
+    if (phoneVideoQuery.matches && !decoderPrimed && !paused && !document.hidden) {
+      primeMobileDecoder();
+    }
+  };
+
   video.addEventListener('loadedmetadata', onMetadataReady);
+  video.addEventListener('seeked', () => {
+    if (!document.hidden && !paused && metadataReady) {
+      scheduleFrame();
+    }
+  });
   syncVideoSource();
 
   video.addEventListener('play', () => {
-    video.pause();
+    if (!isPriming) {
+      video.pause();
+    }
   });
 
   window.addEventListener('scroll', onScrollOrResize, { passive: true });
   window.addEventListener('resize', onScrollOrResize, { passive: true });
+  window.addEventListener('touchstart', onGesturePrime, { passive: true });
+  window.addEventListener('pointerdown', onGesturePrime, { passive: true });
 
   if (typeof phoneVideoQuery.addEventListener === 'function') {
     phoneVideoQuery.addEventListener('change', () => {
@@ -316,9 +388,10 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopRaf();
+      video.pause();
     } else if (!paused && metadataReady) {
       targetFooterFade = computeFooterFade();
-      if (!isEffectDisabled()) {
+      if (getMode() === 'scroll-scrub') {
         targetTime = computeTargetTime();
       }
       scheduleFrame();
@@ -328,7 +401,7 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   const onEnvironmentChange = () => {
     if (!metadataReady || paused) return;
     targetFooterFade = computeFooterFade();
-    if (isEffectDisabled()) {
+    if (getMode() === 'reduced-motion') {
       stopRaf();
       video.pause();
     } else {
@@ -349,8 +422,11 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
         video.pause();
       } else if (metadataReady) {
         targetFooterFade = computeFooterFade();
-        if (!isEffectDisabled()) {
+        if (getMode() === 'scroll-scrub') {
           targetTime = computeTargetTime();
+          if (phoneVideoQuery.matches && !decoderPrimed) {
+            primeMobileDecoder();
+          }
         }
         scheduleFrame();
       }
