@@ -425,6 +425,47 @@ export function clampEmberCap(desiredCount: number, isMobile: boolean): number {
   return Math.max(0, Math.min(cap, Math.round(desiredCount)));
 }
 
+export interface PointerParallaxState {
+  nx: number;
+  ny: number;
+  xPct: number;
+  yPct: number;
+}
 
+export function computeNormalizedPointer(
+  clientX: number,
+  clientY: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  reducedMotion = false
+): PointerParallaxState {
+  if (reducedMotion || viewportWidth <= 0 || viewportHeight <= 0) {
+    return { nx: 0, ny: 0, xPct: 50, yPct: 38 };
+  }
+  const u = clamp01(clientX / viewportWidth);
+  const v = clamp01(clientY / viewportHeight);
+  return {
+    nx: Number(((u - 0.5) * 2).toFixed(4)),
+    ny: Number(((v - 0.5) * 2).toFixed(4)),
+    xPct: Number((u * 100).toFixed(2)),
+    yPct: Number((v * 100).toFixed(2)),
+  };
+}
 
-
+export function computeExperienceGlobeFocus(
+  targetLon: number,
+  currentFocusLon: number,
+  stepRatio: number,
+  reducedMotion = false
+): number {
+  if (reducedMotion) {
+    return -targetLon;
+  }
+  const desired = -targetLon;
+  const twoPi = Math.PI * 2;
+  let delta = (desired - currentFocusLon) % twoPi;
+  if (delta > Math.PI) delta -= twoPi;
+  if (delta < -Math.PI) delta += twoPi;
+  const t = clamp01(stepRatio);
+  return Number((currentFocusLon + delta * t).toFixed(5));
+}

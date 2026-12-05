@@ -126,7 +126,8 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
       { full_name: 'Mohammed El Nahas', role: 'Member' },
       { full_name: 'Ahmed Tamer El Sayed', role: 'Member' },
       { full_name: 'Rital Marwan Dahdal', role: 'Member' },
-      { full_name: 'Mostafa Mahmoud Abdou', role: 'Member' }
+      { full_name: 'Mostafa Mahmoud Abdou', role: 'Member' },
+      { full_name: 'Ariana Ali', role: 'Member' }
     ]
   },
   {

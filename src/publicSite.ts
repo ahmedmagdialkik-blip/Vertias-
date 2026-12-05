@@ -25,12 +25,16 @@ import {
   type EbMemberRecord
 } from './utils/executiveBoardLogic';
 import {
-  computeHeroLetterLift,
+  computeExperienceGlobeFocus,
+  computeMagneticButtonOffset,
+  computeNormalizedPointer,
+  computeScrollBackgroundState,
   computeScrollProgress,
   computeStatueTilt,
   resolveBgVideoPlaybackMode,
   resolveInitialMode,
   resolveResponsiveBgVideoSrc,
+  SCROLL_BG_PALETTE,
   shouldApplyScrubSeek
 } from './utils/veritasLogic';
 
@@ -190,17 +194,30 @@ function initOriginalBackdropAndIntro(): {
   const ctx = canvas ? canvas.getContext('2d') : null;
   const leavesHost = document.getElementById('leaves');
   const introEl = document.getElementById('veritasIntro');
+  const atmosphereEl = document.getElementById('introAtmosphere') as HTMLElement | null;
   const stageEl = document.getElementById('introStage') as HTMLElement | null;
   const leftLaurel = document.getElementById('introLeftLaurel') as HTMLElement | null;
   const rightLaurel = document.getElementById('introRightLaurel') as HTMLElement | null;
+  const statueWrap = document.getElementById('introStatueWrap') as HTMLElement | null;
+  const torchGlow = document.getElementById('introTorchGlow') as HTMLElement | null;
   const centerStatue = document.getElementById('introCenterStatue') as HTMLElement | null;
+  const sheenEl = document.getElementById('introSheen') as HTMLElement | null;
   const ringOuter = document.getElementById('introRingOuter') as SVGCircleElement | null;
   const ringInner = document.getElementById('introRingInner') as SVGCircleElement | null;
-  const captionEl = document.getElementById('introWordmark');
-  const skipBtn = document.getElementById('skipIntroBtn') as HTMLButtonElement | null;
-  const enterBtn = document.getElementById('enterSiteBtn') as HTMLButtonElement | null;
+  const archLinesGroup = document.getElementById('introArchLines') as SVGGElement | null;
+  const archShapes = archLinesGroup
+    ? Array.from(archLinesGroup.querySelectorAll<SVGGeometryElement>('.vm-intro-arch-line'))
+    : [];
+  const archLengths = archShapes.map(shape => {
+    try {
+      const len = typeof shape.getTotalLength === 'function' ? shape.getTotalLength() : 580;
+      return Number.isFinite(len) && len > 0 ? len : 580;
+    } catch {
+      return 580;
+    }
+  });
+  const captionEl = document.getElementById('introWordmark') as HTMLElement | null;
   const replayBtn = document.getElementById('replayIntroBtn') as HTMLButtonElement | null;
-  const navLogoTarget = document.getElementById('navLogoTarget');
   const siteEl = document.getElementById('site');
   const navEl = document.getElementById('nav');
 
@@ -240,27 +257,27 @@ function initOriginalBackdropAndIntro(): {
     const vh = window.innerHeight || 800;
 
     for (let i = 0; i < count; i++) {
-      const w = (phoneQuery.matches ? 22 : 26) + Math.random() * (phoneQuery.matches ? 28 : 42);
+      const w = (phoneQuery.matches ? 16 : 18) + Math.random() * (phoneQuery.matches ? 12 : 18);
       const d = Math.random();
       const el = document.createElement('div');
       el.className = 'leaf';
-      el.innerHTML = `<svg width="${w.toFixed(1)}" height="${(w * 0.45).toFixed(1)}" viewBox="0 0 60 27" aria-hidden="true"><path d="M2 14C14 1 40 0 58 13 40 27 14 27 2 14Z" fill="#2F6B34"/><path d="M4 14H56" stroke="#BAB1A0" stroke-width="1" opacity=".62"/></svg>`;
+      el.innerHTML = `<svg width="${w.toFixed(1)}" height="${(w * 0.45).toFixed(1)}" viewBox="0 0 60 27" aria-hidden="true"><path d="M2 14C14 1 40 0 58 13 40 27 14 27 2 14Z" fill="#2F6B34"/><path d="M4 14H56" stroke="#BAB1A0" stroke-width="1" opacity=".52"/></svg>`;
       if (!phoneQuery.matches && d > 0.25) {
-        el.style.filter = `blur(${(d * 1.9).toFixed(2)}px)`;
+        el.style.filter = `blur(${(d * 1.6).toFixed(2)}px)`;
       }
       leavesHost.appendChild(el);
-      const baseOp = 0.2 + d * 0.34;
+      const baseOp = 0.11 + d * 0.16;
       leaves.push({
         el,
         d,
         x: Math.random() * vw,
         y: Math.random() * vh,
-        sp: 11 + Math.random() * 17,
+        sp: 9 + Math.random() * 13,
         ph: Math.random() * Math.PI * 2,
-        am: 26 + Math.random() * 44,
+        am: 20 + Math.random() * 34,
         rt: Math.random() * 360,
-        rs: (Math.random() - 0.5) * 14,
-        sc: 0.6 + d * 0.65,
+        rs: (Math.random() - 0.5) * 11,
+        sc: 0.58 + d * 0.48,
         opacity: 0,
         targetOpacity: baseOp
       });
@@ -272,14 +289,14 @@ function initOriginalBackdropAndIntro(): {
   const globeState = {
     x: 0.5,
     y: 0.5,
-    R: 0.27,
+    R: 0.275,
     a: 0.22,
     rot: 0,
     boost: 0,
     free: true,
     Rpx: Math.max(window.innerWidth || 1280, window.innerHeight || 800) * 0.58,
     arcDraw: 1,
-    inkMix: 0 // 0 = cream stroke (dark surface), 1 = ink stroke (light surface / intro)
+    inkMix: 0 // 0 = cream stroke (dark surface & intro), 1 = ink stroke (light surface)
   };
 
   let mouseX = 0;
@@ -293,12 +310,12 @@ function initOriginalBackdropAndIntro(): {
   let bgRafId = 0;
   let lastFrameTime = performance.now();
   let surfaceCheckAccum = 0;
-  let targetInkMix = 1;
+  let targetInkMix = 0;
 
   const surfaceSections = Array.from(document.querySelectorAll<HTMLElement>('[data-surface]'));
 
   const detectCenterSurface = (): number => {
-    if (introActive) return 1;
+    if (introActive && !introLeaving) return 0;
     const probeY = (window.innerHeight || 800) * 0.5;
     for (const sec of surfaceSections) {
       if (sec.hidden) continue;
@@ -330,7 +347,7 @@ function initOriginalBackdropAndIntro(): {
       const w = stageEl.getBoundingClientRect().width;
       if (w > 20) return w;
     }
-    return Math.min(window.innerWidth || 1280, window.innerHeight || 800) * 0.76;
+    return Math.min(window.innerWidth || 1280, window.innerHeight || 800) * 0.74;
   };
 
   const drawGlobe = () => {
@@ -391,7 +408,7 @@ function initOriginalBackdropAndIntro(): {
       drawCurve(t => project(-Math.PI / 2 + t * Math.PI, lon), 48);
     }
 
-    // Crisp outer horizon ring drawing progressively in Step 1
+    // Crisp outer horizon ring drawing progressively
     if (globeState.arcDraw > 0.02) {
       ctx.strokeStyle = `rgba(${r},${g},${b},${(0.36 * globeState.a).toFixed(3)})`;
       ctx.lineWidth = 1.2;
@@ -418,7 +435,7 @@ function initOriginalBackdropAndIntro(): {
       const px = l.x + swayX;
       const py = l.y + swayY;
       l.el.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) rotate(${l.rt.toFixed(1)}deg) scale(${l.sc.toFixed(2)})`;
-      const desiredOp = introActive && !introLeaving ? 0 : l.targetOpacity;
+      const desiredOp = introActive && !introLeaving ? l.targetOpacity * 0.45 : l.targetOpacity;
       l.opacity += (desiredOp - l.opacity) * (freezeMotion ? 1 : Math.min(1, dt * 3));
       l.el.style.opacity = l.opacity.toFixed(3);
     });
@@ -455,7 +472,7 @@ function initOriginalBackdropAndIntro(): {
     }
     globeState.inkMix += (targetInkMix - globeState.inkMix) * Math.min(1, dt * 5);
 
-    globeState.rot += (0.21 * dt + globeState.boost * 0.35);
+    globeState.rot += 0.21 * dt + globeState.boost * 0.35;
     globeState.boost *= 0.93;
     drawGlobe();
     renderLeavesStaticOrStep(dt, now, reduceMotionQuery.matches);
@@ -469,7 +486,7 @@ function initOriginalBackdropAndIntro(): {
     bgRafId = requestAnimationFrame(tickBackground);
   };
 
-  // --- Intro Sequence Helpers ---
+  // --- Shared Cinematic Intro Sequence Helpers ---
   const clearIntroTimers = () => {
     if (introRafId) {
       cancelAnimationFrame(introRafId);
@@ -482,27 +499,58 @@ function initOriginalBackdropAndIntro(): {
   };
 
   const resetIntroVisuals = () => {
+    if (atmosphereEl) {
+      atmosphereEl.style.opacity = '0';
+      atmosphereEl.style.transform = 'scale(0.84)';
+    }
     if (leftLaurel) leftLaurel.style.setProperty('--p', '0%');
     if (rightLaurel) rightLaurel.style.setProperty('--p', '0%');
+    if (statueWrap) {
+      statueWrap.style.opacity = '1';
+      statueWrap.style.transform = 'scale(1)';
+    }
+    if (torchGlow) {
+      torchGlow.style.opacity = '0';
+      torchGlow.style.transform = 'scale(0.65)';
+    }
     if (centerStatue) {
       centerStatue.style.opacity = '0';
-      centerStatue.style.clipPath = 'circle(0% at 50% 52%)';
-      centerStatue.style.transform = 'scale(0.93)';
+      centerStatue.style.clipPath = 'inset(100% 0% 0% 0%)';
+      centerStatue.style.transform = 'scale(0.95)';
+    }
+    if (sheenEl) {
+      sheenEl.style.opacity = '0';
+      sheenEl.style.setProperty('--sheen-x', '-120');
     }
     if (ringOuter) {
-      ringOuter.style.strokeDashoffset = '680';
+      ringOuter.style.strokeDashoffset = '742';
       ringOuter.style.opacity = '1';
     }
     if (ringInner) {
-      ringInner.style.strokeDashoffset = '642';
+      ringInner.style.strokeDashoffset = '692';
       ringInner.style.opacity = '1';
     }
+    if (archLinesGroup) {
+      archLinesGroup.style.opacity = '0';
+    }
+    archShapes.forEach((shape, idx) => {
+      const len = archLengths[idx] || 580;
+      shape.style.strokeDasharray = len.toFixed(1);
+      shape.style.strokeDashoffset = len.toFixed(1);
+    });
     if (stageEl) {
-      stageEl.style.transform = 'translate3d(0px,0px,0) scale(1)';
+      stageEl.style.transform = 'translate3d(0px,0px,0) scale(0.97)';
       stageEl.style.opacity = '1';
     }
-    captionEl?.classList.remove('is-visible');
-    introEl?.classList.remove('is-leaving');
+    if (captionEl) {
+      captionEl.style.opacity = '';
+      captionEl.style.transform = '';
+      captionEl.classList.remove('is-visible');
+    }
+    if (introEl) {
+      introEl.style.opacity = '1';
+      introEl.classList.remove('is-leaving');
+    }
   };
 
   const finishIntroToSite = (immediate = false) => {
@@ -512,21 +560,24 @@ function initOriginalBackdropAndIntro(): {
     clearIntroTimers();
 
     document.documentElement.classList.remove('vm-intro-pending');
-    if (siteEl) {
-      siteEl.style.visibility = 'visible';
-      siteEl.style.opacity = '1';
-    }
-    if (navEl) {
-      navEl.style.visibility = 'visible';
-      navEl.style.opacity = '1';
-    }
 
     if (immediate || reduceMotionQuery.matches) {
       introActive = false;
       introLeaving = false;
       document.documentElement.classList.remove('vm-intro-active');
       document.body.classList.add('site-ready');
-      if (introEl) introEl.hidden = true;
+      if (siteEl) {
+        siteEl.style.visibility = 'visible';
+        siteEl.style.opacity = '1';
+      }
+      if (navEl) {
+        navEl.style.visibility = 'visible';
+        navEl.style.opacity = '1';
+      }
+      if (introEl) {
+        introEl.hidden = true;
+        introEl.style.opacity = '';
+      }
       resetIntroVisuals();
       globeState.free = true;
       globeState.x = 0.5;
@@ -536,49 +587,68 @@ function initOriginalBackdropAndIntro(): {
       globeState.arcDraw = 1;
       globeState.inkMix = detectCenterSurface();
       startBgLoop();
+      if (lastRunWasManualReplay && replayBtn && document.body.contains(replayBtn)) {
+        replayBtn.focus({ preventScroll: true });
+      }
+      lastRunWasManualReplay = false;
       window.dispatchEvent(new Event('intro:complete'));
       return;
     }
 
-    // Continuous handoff animation: emblem shrinks cleanly toward nav crest while globe expands to viewport backdrop
-    const stageRect = stageEl?.getBoundingClientRect();
-    const targetRect = navLogoTarget?.getBoundingClientRect();
-    const dx =
-      stageRect && targetRect
-        ? targetRect.left + targetRect.width / 2 - (stageRect.left + stageRect.width / 2)
-        : 0;
-    const dy =
-      stageRect && targetRect
-        ? targetRect.top + targetRect.height / 2 - (stageRect.top + stageRect.height / 2)
-        : 0;
-    const sc =
-      stageRect && targetRect && stageRect.width > 0
-        ? Math.max(0.06, targetRect.width / stageRect.width)
-        : 0.08;
-
+    // Unified 60fps cross-fade handoff: emblem expands slightly, backdrop dissolves, hero glides in
     const startRpx = getStageSize() * globeState.R;
     const endRpx = Math.max(window.innerWidth || 1280, window.innerHeight || 800) * 0.56;
     const startA = globeState.a;
     const startY = globeState.y;
     const startTime = performance.now();
-    const handoffDur = 1150;
+    const handoffDur = 1250;
+    let heroTriggered = false;
 
     globeState.free = true;
     introEl?.classList.add('is-leaving');
-    captionEl?.classList.remove('is-visible');
+    if (siteEl) {
+      siteEl.style.visibility = 'visible';
+      siteEl.style.opacity = '0';
+    }
+    if (navEl) {
+      navEl.style.visibility = 'visible';
+      navEl.style.opacity = '0';
+    }
 
     const stepHandoff = (now: number) => {
       const p = Math.min(1, (now - startTime) / handoffDur);
       const e = ease.io(p);
+      const fadeOutOverlay = ease.io(Math.min(1, Math.max(0, (p - 0.14) / 0.86)));
+      const fadeInSite = ease.out(Math.min(1, Math.max(0, (p - 0.22) / 0.72)));
 
       if (stageEl) {
-        stageEl.style.transform = `translate3d(${(dx * e).toFixed(1)}px,${(dy * e).toFixed(1)}px,0) scale(${(1 + (sc - 1) * e).toFixed(4)})`;
-        stageEl.style.opacity = String(Math.max(0, 1 - Math.max(0, (p - 0.35) / 0.65)));
+        stageEl.style.transform = `translate3d(0px,0px,0) scale(${(1 + 0.14 * e).toFixed(4)})`;
+        stageEl.style.opacity = (1 - ease.out(Math.min(1, p / 0.85))).toFixed(3);
       }
+      if (captionEl) {
+        const capFade = ease.out(Math.min(1, p / 0.6));
+        captionEl.style.opacity = (1 - capFade).toFixed(3);
+        captionEl.style.transform = `translateY(${(-10 * capFade).toFixed(1)}px)`;
+      }
+      if (introEl) {
+        introEl.style.opacity = (1 - fadeOutOverlay).toFixed(3);
+      }
+      if (siteEl) {
+        siteEl.style.opacity = fadeInSite.toFixed(3);
+      }
+      if (navEl) {
+        navEl.style.opacity = fadeInSite.toFixed(3);
+      }
+
+      if (!heroTriggered && p >= 0.42) {
+        heroTriggered = true;
+        window.dispatchEvent(new Event('intro:complete'));
+      }
+
       globeState.Rpx = startRpx + (endRpx - startRpx) * e;
       globeState.y = startY + (0.5 - startY) * e;
       globeState.a = startA + (0.2 - startA) * e;
-      globeState.inkMix = 1 + (detectCenterSurface() - 1) * e;
+      globeState.inkMix = detectCenterSurface() * e;
 
       if (p < 1) {
         introRafId = requestAnimationFrame(stepHandoff);
@@ -587,136 +657,199 @@ function initOriginalBackdropAndIntro(): {
         introLeaving = false;
         document.documentElement.classList.remove('vm-intro-active');
         document.body.classList.add('site-ready');
-        if (introEl) introEl.hidden = true;
+        if (siteEl) siteEl.style.opacity = '';
+        if (navEl) navEl.style.opacity = '';
+        if (introEl) {
+          introEl.hidden = true;
+          introEl.style.opacity = '';
+        }
         resetIntroVisuals();
-        window.dispatchEvent(new Event('intro:complete'));
+        if (lastRunWasManualReplay && replayBtn && document.body.contains(replayBtn)) {
+          replayBtn.focus({ preventScroll: true });
+        }
+        lastRunWasManualReplay = false;
       }
     };
 
     introRafId = requestAnimationFrame(stepHandoff);
   };
 
+  let lastRunWasManualReplay = false;
+
   const runIntroSequence = (isManualReplay = false) => {
+    lastRunWasManualReplay = isManualReplay;
     if (portalPaused || !introEl) {
       finishIntroToSite(true);
       return;
     }
 
     clearIntroTimers();
-    resetIntroVisuals();
-
     introActive = true;
     introLeaving = false;
     document.documentElement.classList.remove('vm-intro-pending');
     document.documentElement.classList.add('vm-intro-active');
     introEl.hidden = false;
+    resetIntroVisuals();
+    // Force reflow so wordmark / caption transitions reset cleanly across repeated replays
+    void introEl.offsetWidth;
 
     const mobileStage = phoneQuery.matches;
     globeState.free = false;
     globeState.x = 0.5;
-    globeState.y = mobileStage ? 0.42 : 0.46;
-    globeState.R = 0.27;
-    globeState.inkMix = 1;
+    globeState.y = mobileStage ? 0.41 : 0.44;
+    globeState.R = 0.275;
+    globeState.a = 0;
+    globeState.arcDraw = 0;
+    globeState.inkMix = 0;
+    targetInkMix = 0;
 
-    // If reduced motion is enabled and user triggers manual Replay Intro, show the clean emblem ceremony without intense sweeps
+    // Reduced-motion ceremony for manual Replay Intro (auto-exits without requiring a click)
     if (reduceMotionQuery.matches && isManualReplay) {
-      globeState.a = 0.48;
+      if (atmosphereEl) {
+        atmosphereEl.style.opacity = '1';
+        atmosphereEl.style.transform = 'scale(1)';
+      }
+      globeState.a = 0.45;
       globeState.arcDraw = 1;
       if (ringOuter) ringOuter.style.strokeDashoffset = '0';
       if (ringInner) ringInner.style.strokeDashoffset = '0';
+      if (archLinesGroup) archLinesGroup.style.opacity = '0.75';
+      archShapes.forEach(shape => {
+        shape.style.strokeDashoffset = '0';
+      });
       if (leftLaurel) leftLaurel.style.setProperty('--p', '118%');
       if (rightLaurel) rightLaurel.style.setProperty('--p', '118%');
+      if (torchGlow) {
+        torchGlow.style.opacity = '0.55';
+        torchGlow.style.transform = 'scale(1)';
+      }
       if (centerStatue) {
         centerStatue.style.opacity = '1';
-        centerStatue.style.clipPath = 'circle(75% at 50% 52%)';
+        centerStatue.style.clipPath = 'inset(0% 0% 0% 0%)';
         centerStatue.style.transform = 'scale(1)';
       }
       captionEl?.classList.add('is-visible');
       drawGlobe();
-      enterBtn?.focus();
+      autoAdvanceTimer = window.setTimeout(() => {
+        finishIntroToSite(true);
+      }, 2200);
       return;
     }
 
     startBgLoop();
 
     const startTime = performance.now();
-    // 6-step timeline matching original veritas-intro (~5.4s formation -> caption -> enter/auto-handoff):
-    // 0.0–1.3s: Circular globe outline draws itself & wireframe fades in
-    // 0.6–2.9s: Two green laurel branches grow smoothly upward
-    // 1.8–3.9s: Original Statue of Liberty & crest reveal cleanly from center
-    // 3.6–4.4s: Complete emblem locks + VERITAS MUN wordmark & CTA appear
-    // ~6.2s: Auto-transitions into the homepage unless user clicks Enter or Skip first
+    // 6.85s Choreography ("The Emblem Comes to Life") + 1.25s cross-fade handoff (~8.1s total):
+    // 0.0–1.4s: Atmospheric lighting blooms + outer circular outline draws itself
+    // 0.8–2.8s: Inner ring, fine architectural lines & 3D meridian globe wireframe draw
+    // 2.05–4.3s: Twin green laurel branches grow symmetrically from opposite sides
+    // 3.5–5.3s: Original cream Statue of Liberty artwork rises through smooth vertical mask + torch glow
+    // 5.0–6.2s: Restrained specular highlight sweeps once across completed emblem
+    // 5.4–6.85s: VERITAS MUN wordmark reveals smoothly while stage gently breathes, then auto-crossfades
     const stepIntro = (now: number) => {
       if (!introActive || introLeaving) return;
       const t = (now - startTime) / 1000;
 
-      // 1. Circular globe outline + wireframe draw
-      const pGlobeDraw = Math.min(1, Math.max(0, t / 1.35));
-      const eGlobeDraw = ease.io(pGlobeDraw);
-      globeState.arcDraw = eGlobeDraw;
-      globeState.a =
-        t < 3.1
-          ? 0.88 * ease.sine(Math.min(1, t / 1.4))
-          : 0.88 - 0.44 * ease.sine(Math.min(1, (t - 3.1) / 1.4));
+      // Subtle continuous breath on the whole emblem stage
+      if (stageEl) {
+        const pStage = ease.out(Math.min(1, t / 6.85));
+        stageEl.style.transform = `translate3d(0px,0px,0) scale(${(0.97 + 0.03 * pStage).toFixed(4)})`;
+      }
 
+      // Stage 1: Atmospheric lighting & outer ring outline
+      if (atmosphereEl) {
+        const pAtm = ease.out(Math.min(1, t / 1.4));
+        atmosphereEl.style.opacity = pAtm.toFixed(3);
+        atmosphereEl.style.transform = `scale(${(0.84 + 0.16 * pAtm).toFixed(4)})`;
+      }
       if (ringOuter) {
-        ringOuter.style.strokeDashoffset = (680 * (1 - eGlobeDraw)).toFixed(1);
-      }
-      if (ringInner) {
-        const pInner = ease.io(Math.min(1, Math.max(0, (t - 0.12) / 1.35)));
-        ringInner.style.strokeDashoffset = (642 * (1 - pInner)).toFixed(1);
+        const pOuter = ease.io(Math.min(1, Math.max(0, (t - 0.15) / 1.5)));
+        ringOuter.style.strokeDashoffset = (742 * (1 - pOuter)).toFixed(1);
       }
 
-      // 2. Twin green laurel branches growing upward
-      if (leftLaurel) {
-        const pLeft = ease.io(Math.min(1, Math.max(0, (t - 0.55) / 2.25)));
+      // Stage 2: Globe wireframe, inner ring, and fine architectural coordinates
+      const pGlobeDraw = ease.io(Math.min(1, Math.max(0, (t - 0.8) / 1.9)));
+      globeState.arcDraw = pGlobeDraw;
+      globeState.a =
+        t < 0.75
+          ? 0
+          : t < 4.5
+            ? 0.68 * ease.sine(Math.min(1, (t - 0.75) / 1.5))
+            : 0.68 - 0.26 * ease.sine(Math.min(1, (t - 4.5) / 1.4));
+
+      if (ringInner) {
+        const pInner = ease.io(Math.min(1, Math.max(0, (t - 0.85) / 1.45)));
+        ringInner.style.strokeDashoffset = (692 * (1 - pInner)).toFixed(1);
+      }
+      if (archLinesGroup && t >= 1.1) {
+        const pArch = ease.io(Math.min(1, (t - 1.1) / 1.6));
+        archLinesGroup.style.opacity = (0.82 * Math.min(1, pArch * 1.4)).toFixed(3);
+        archShapes.forEach((shape, idx) => {
+          const len = archLengths[idx] || 580;
+          shape.style.strokeDashoffset = (len * (1 - pArch)).toFixed(1);
+        });
+      }
+
+      // Stage 3: Twin green laurel branches grow symmetrically
+      if (leftLaurel && t >= 2.05) {
+        const pLeft = ease.io(Math.min(1, (t - 2.05) / 2.2));
         leftLaurel.style.setProperty('--p', `${(pLeft * 118).toFixed(1)}%`);
       }
-      if (rightLaurel) {
-        const pRight = ease.io(Math.min(1, Math.max(0, (t - 0.75) / 2.25)));
+      if (rightLaurel && t >= 2.2) {
+        const pRight = ease.io(Math.min(1, (t - 2.2) / 2.2));
         rightLaurel.style.setProperty('--p', `${(pRight * 118).toFixed(1)}%`);
       }
 
-      // 3 & 4. Statue of Liberty artwork & complete emblem reveal
-      if (centerStatue && t >= 1.75) {
-        const pCenterOp = ease.lin(Math.min(1, (t - 1.75) / 1.0));
-        const pCenterClip = ease.io(Math.min(1, (t - 1.75) / 2.0));
-        const pCenterScale = ease.out(Math.min(1, (t - 1.75) / 2.3));
-        centerStatue.style.opacity = pCenterOp.toFixed(3);
-        centerStatue.style.clipPath = `circle(${(pCenterClip * 75).toFixed(1)}% at 50% 52%)`;
-        centerStatue.style.transform = `scale(${(0.93 + 0.07 * pCenterScale).toFixed(4)})`;
+      // Stage 4: Original Statue of Liberty artwork emerges via smooth masking + torch radiance
+      if (centerStatue && t >= 3.5) {
+        const pStatueMask = ease.io(Math.min(1, (t - 3.5) / 1.8));
+        const pStatueOp = ease.out(Math.min(1, (t - 3.5) / 1.1));
+        const topInset = Math.max(0, 100 * (1 - pStatueMask));
+        centerStatue.style.opacity = pStatueOp.toFixed(3);
+        centerStatue.style.clipPath = `inset(${topInset.toFixed(1)}% 0% 0% 0%)`;
+        centerStatue.style.transform = `scale(${(0.95 + 0.05 * pStatueMask).toFixed(4)})`;
+      }
+      if (torchGlow && t >= 4.2) {
+        const pTorch = ease.sine(Math.min(1, (t - 4.2) / 1.2));
+        const pulse = t > 5.4 ? 0.56 + 0.08 * Math.sin((t - 5.4) * 2.6) : 0.64 * pTorch;
+        torchGlow.style.opacity = pulse.toFixed(3);
+        torchGlow.style.transform = `scale(${(0.65 + 0.35 * pTorch).toFixed(3)})`;
       }
 
-      // 5. VERITAS MUN wordmark & Enter CTA appear
-      if (t >= 3.6 && captionEl && !captionEl.classList.contains('is-visible')) {
+      // Stage 5: Restrained highlight sweep across completed emblem
+      if (sheenEl && t >= 5.05 && t <= 6.35) {
+        const pSheen = (t - 5.05) / 1.25;
+        const clamped = Math.min(1, Math.max(0, pSheen));
+        const bell = Math.sin(clamped * Math.PI);
+        sheenEl.style.opacity = (0.85 * bell).toFixed(3);
+        sheenEl.style.setProperty('--sheen-x', (-115 + 230 * ease.io(clamped)).toFixed(1));
+      } else if (sheenEl && t > 6.35) {
+        sheenEl.style.opacity = '0';
+      }
+
+      // Stage 6: VERITAS MUN wordmark reveals smoothly (no button gate)
+      if (t >= 5.35 && captionEl && !captionEl.classList.contains('is-visible')) {
         captionEl.classList.add('is-visible');
       }
 
-      if (t < 4.5) {
+      if (t < 6.85) {
         introRafId = requestAnimationFrame(stepIntro);
       } else {
-        // Complete formation
-        if (!autoAdvanceTimer) {
-          autoAdvanceTimer = window.setTimeout(() => {
-            finishIntroToSite(false);
-          }, 1900);
-        }
+        finishIntroToSite(false);
       }
     };
 
     introRafId = requestAnimationFrame(stepIntro);
   };
 
-  // Event listeners for controls & environment
-  skipBtn?.addEventListener('click', () => finishIntroToSite(false));
-  enterBtn?.addEventListener('click', () => finishIntroToSite(false));
+  // Shared controller wiring for automatic play & repeated manual Replay Intro
   replayBtn?.addEventListener('click', () => {
     runIntroSequence(true);
   });
 
   window.addEventListener('keydown', e => {
     if (!introActive) return;
-    if (e.key === 'Escape' || e.key === 'Enter') {
+    if (e.key === 'Escape') {
       finishIntroToSite(false);
     }
   });
@@ -774,7 +907,7 @@ function initOriginalBackdropAndIntro(): {
       if (document.fonts && typeof document.fonts.ready?.then === 'function') {
         Promise.race([
           document.fonts.ready,
-          new Promise(resolve => window.setTimeout(resolve, 1200))
+          new Promise(resolve => window.setTimeout(resolve, 250))
         ]).then(startIntro);
       } else {
         startIntro();
@@ -792,8 +925,15 @@ function initOriginalBackdropAndIntro(): {
         clearIntroTimers();
         stopBgLoop();
         introActive = false;
+        introLeaving = false;
+        lastRunWasManualReplay = false;
         document.documentElement.classList.remove('vm-intro-pending', 'vm-intro-active');
-        if (introEl) introEl.hidden = true;
+        if (siteEl) siteEl.style.opacity = '';
+        if (navEl) navEl.style.opacity = '';
+        if (introEl) {
+          introEl.hidden = true;
+          introEl.style.opacity = '';
+        }
       } else {
         if (skipIntro) {
           finishIntroToSite(true);
@@ -1113,42 +1253,153 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   };
 }
 
-function initHeroLetterLift() {
-  const heroTitle = document.querySelector('.hero-title') as HTMLElement | null;
+function initAmbientLightingAndHeroChoreography() {
+  const rootStyle = document.documentElement.style;
+  const heroSection = document.getElementById('top');
+  const heroVisual = document.getElementById('heroVisual');
   const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (!heroTitle || !finePointer.matches || reduceMotion.matches) return;
 
-  const clearLift = () => {
-    heroTitle.querySelectorAll<HTMLElement>('.hero-char').forEach(ch => {
-      ch.style.setProperty('--liftY', '0px');
-      ch.classList.remove('is-lifted');
+  const markHeroEntered = () => {
+    if (!heroSection) return;
+    heroSection.classList.add('is-hero-entered');
+    heroSection.querySelectorAll<HTMLElement>('.hero-char').forEach((ch, idx) => {
+      ch.style.transitionDelay = reduceMotion.matches ? '0ms' : `${Math.min(420, idx * 36)}ms`;
     });
+    window.setTimeout(() => {
+      heroSection.querySelectorAll<HTMLElement>('.hero-char').forEach(ch => {
+        ch.style.transitionDelay = '0ms';
+      });
+    }, 850);
   };
 
-  heroTitle.addEventListener(
+  if (
+    (!document.documentElement.classList.contains('vm-intro-pending') &&
+      !document.documentElement.classList.contains('vm-intro-active')) ||
+    reduceMotion.matches
+  ) {
+    markHeroEntered();
+  }
+  window.addEventListener('intro:complete', markHeroEntered);
+
+  // Subtle smoothed cursor-responsive lighting & foreground/background hero parallax
+  let targetNx = 0;
+  let targetNy = 0;
+  let targetXPct = 50;
+  let targetYPct = 38;
+  let curNx = 0;
+  let curNy = 0;
+  let curXPct = 50;
+  let curYPct = 38;
+  let rafId = 0;
+
+  const applyVars = () => {
+    rootStyle.setProperty('--mx', `${curXPct.toFixed(2)}%`);
+    rootStyle.setProperty('--my', `${curYPct.toFixed(2)}%`);
+    rootStyle.setProperty('--hero-px', `${(-curNx * 6).toFixed(2)}px`);
+    rootStyle.setProperty('--hero-py', `${(-curNy * 4).toFixed(2)}px`);
+    rootStyle.setProperty('--statue-px', `${(curNx * 10).toFixed(2)}px`);
+    rootStyle.setProperty('--statue-py', `${(curNy * 8).toFixed(2)}px`);
+    if (heroVisual) {
+      heroVisual.style.setProperty('--hero-aura-x', `${(50 + curNx * 14).toFixed(1)}%`);
+      heroVisual.style.setProperty('--hero-aura-y', `${(44 + curNy * 12).toFixed(1)}%`);
+    }
+  };
+
+  const stepAmbient = () => {
+    rafId = 0;
+    if (reduceMotion.matches || document.documentElement.classList.contains('is-portal-route')) return;
+    const ease = 0.12;
+    curNx += (targetNx - curNx) * ease;
+    curNy += (targetNy - curNy) * ease;
+    curXPct += (targetXPct - curXPct) * ease;
+    curYPct += (targetYPct - curYPct) * ease;
+    applyVars();
+
+    if (
+      Math.abs(targetNx - curNx) > 0.002 ||
+      Math.abs(targetNy - curNy) > 0.002 ||
+      Math.abs(targetXPct - curXPct) > 0.05 ||
+      Math.abs(targetYPct - curYPct) > 0.05
+    ) {
+      rafId = requestAnimationFrame(stepAmbient);
+    }
+  };
+
+  const kickAmbient = () => {
+    if (!rafId && finePointer.matches && !reduceMotion.matches && !document.hidden) {
+      rafId = requestAnimationFrame(stepAmbient);
+    }
+  };
+
+  window.addEventListener(
     'pointermove',
     e => {
-      if (e.pointerType === 'touch' || reduceMotion.matches) return;
-      heroTitle.querySelectorAll<HTMLElement>('.hero-char').forEach(ch => {
-        const rect = ch.getBoundingClientRect();
-        const res = computeHeroLetterLift(
-          rect.left + rect.width / 2,
-          rect.top + rect.height / 2,
-          e.clientX,
-          e.clientY,
-          120,
-          10,
-          false
-        );
-        ch.style.setProperty('--liftY', `${res.liftY}px`);
-        ch.classList.toggle('is-lifted', res.glow > 0.25);
-      });
+      if (!finePointer.matches || reduceMotion.matches || e.pointerType === 'touch') return;
+      const ptr = computeNormalizedPointer(
+        e.clientX,
+        e.clientY,
+        window.innerWidth || 1280,
+        window.innerHeight || 800,
+        reduceMotion.matches
+      );
+      targetNx = ptr.nx;
+      targetNy = ptr.ny;
+      targetXPct = ptr.xPct;
+      targetYPct = ptr.yPct;
+      kickAmbient();
     },
     { passive: true }
   );
 
-  heroTitle.addEventListener('pointerleave', clearLift);
+  document.addEventListener('mouseleave', () => {
+    targetNx = 0;
+    targetNy = 0;
+    targetXPct = 50;
+    targetYPct = 38;
+    kickAmbient();
+  });
+}
+
+function initMagneticButtons() {
+  const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (!finePointer.matches || reduceMotion.matches) return;
+
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLElement>('.vm-magnetic, .vm-btn-primary, .vm-btn-secondary, .vm-nav-cta')
+  );
+
+  buttons.forEach(btn => {
+    if (btn.dataset.magneticBound === '1') return;
+    btn.dataset.magneticBound = '1';
+
+    btn.addEventListener('pointermove', e => {
+      if (!finePointer.matches || reduceMotion.matches || e.pointerType === 'touch') return;
+      if ((btn as HTMLButtonElement).disabled) return;
+      const rect = btn.getBoundingClientRect();
+      const offset = computeMagneticButtonOffset(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+        rect.width,
+        rect.height,
+        e.clientX,
+        e.clientY,
+        4,
+        14,
+        reduceMotion.matches
+      );
+      btn.style.setProperty('--mag-x', `${offset.x}px`);
+      btn.style.setProperty('--mag-y', `${offset.y}px`);
+    });
+
+    const reset = () => {
+      btn.style.setProperty('--mag-x', '0px');
+      btn.style.setProperty('--mag-y', '0px');
+    };
+    btn.addEventListener('pointerleave', reset);
+    btn.addEventListener('blur', reset);
+  });
 }
 
 function initHeroStatueTilt() {
@@ -1175,7 +1426,7 @@ function initHeroStatueTilt() {
         rect.top + rect.height / 2,
         rect.width / 2,
         rect.height / 2,
-        6,
+        3.5,
         reduceMotion.matches
       );
       statue.style.setProperty('--statueTiltX', `${tiltX}deg`);
@@ -1268,18 +1519,33 @@ function initNavigationAndProgress() {
     });
   });
 
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', e => {
-      const href = anchor.getAttribute('href');
-      if (!href || href === '#') return;
-      const target = document.querySelector<HTMLElement>(href);
-      if (!target) return;
-      e.preventDefault();
-      setDrawerOpen(false);
-      target.classList.add('is-visible');
-      target.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  document.addEventListener('click', e => {
+    const targetNode = e.target as HTMLElement | null;
+    const anchor = targetNode?.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href');
+    if (!href || href === '#') return;
+    const target = document.querySelector<HTMLElement>(href);
+    if (!target) return;
+    e.preventDefault();
+    setDrawerOpen(false);
+    target.classList.add('is-visible');
+    target.querySelectorAll<HTMLElement>('.vm-eb-dept-folio').forEach(folio => {
+      folio.classList.add('is-dept-visible');
     });
+    target.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
   });
+
+  const storyTicks = Array.from(document.querySelectorAll<HTMLAnchorElement>('#storyRail .vm-story-tick[data-story-section]'));
+  const storySections = storyTicks
+    .map(tick => {
+      const secId = tick.dataset.storySection;
+      const sec = secId ? document.getElementById(secId) : null;
+      return sec ? { tick, sec } : null;
+    })
+    .filter((entry): entry is { tick: HTMLAnchorElement; sec: HTMLElement } => Boolean(entry));
+
+  const surfaceSections = Array.from(document.querySelectorAll<HTMLElement>('[data-surface]'));
 
   const sections = navLinks
     .map(link => {
@@ -1300,22 +1566,69 @@ function initNavigationAndProgress() {
       progressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
     }
 
-    const probeY = window.innerHeight * 0.34;
-    let active: { link: HTMLAnchorElement; sec: HTMLElement } | null = null;
+    // Smooth surface contrast & atmospheric mood transition across dark ink <-> cream <-> taupe sections
+    if (surfaceSections.length > 0) {
+      const focalY = window.scrollY + window.innerHeight * 0.48;
+      const anchors = surfaceSections
+        .filter(sec => !sec.hidden)
+        .map(sec => {
+          const rect = sec.getBoundingClientRect();
+          const centerY = window.scrollY + rect.top + rect.height * 0.5;
+          const s = sec.dataset.surface;
+          const rgb =
+            s === 'cream'
+              ? SCROLL_BG_PALETTE.cream
+              : s === 'taupe'
+                ? SCROLL_BG_PALETTE.taupe
+                : SCROLL_BG_PALETTE.ink;
+          return { centerY, rgb };
+        })
+        .sort((a, b) => a.centerY - b.centerY);
+
+      const bgState = computeScrollBackgroundState(focalY, anchors);
+      document.body.classList.toggle('is-light-surface', !bgState.isDark);
+      document.documentElement.style.setProperty(
+        '--ambient-alpha',
+        bgState.isDark ? '0.14' : '0.07'
+      );
+      document.documentElement.style.setProperty(
+        '--ambient-wash',
+        `rgba(${bgState.rgb[0]}, ${bgState.rgb[1]}, ${bgState.rgb[2]}, ${bgState.isDark ? '0.16' : '0.09'})`
+      );
+    }
+
+    const probeY = window.innerHeight * 0.36;
+    let activeNav: { link: HTMLAnchorElement; sec: HTMLElement } | null = null;
     if (window.scrollY > 90) {
       for (const entry of sections) {
         if (entry.sec.hidden) continue;
         const rect = entry.sec.getBoundingClientRect();
         if (rect.top <= probeY && rect.bottom > 80) {
-          active = entry;
+          activeNav = entry;
         }
       }
     }
     sections.forEach(entry => {
-      const isActive = entry === active;
+      const isActive = entry === activeNav;
       entry.link.classList.toggle('is-active', isActive);
       if (isActive) entry.link.setAttribute('aria-current', 'location');
       else entry.link.removeAttribute('aria-current');
+    });
+
+    // Update desktop floating Story Rail chapter highlight
+    let activeStory = storySections[0] || null;
+    for (const entry of storySections) {
+      if (entry.sec.hidden) continue;
+      const rect = entry.sec.getBoundingClientRect();
+      if (rect.top <= probeY && rect.bottom > 80) {
+        activeStory = entry;
+      }
+    }
+    storySections.forEach(entry => {
+      const isActive = entry === activeStory;
+      entry.tick.classList.toggle('is-active', isActive);
+      if (isActive) entry.tick.setAttribute('aria-current', 'location');
+      else entry.tick.removeAttribute('aria-current');
     });
   };
 
@@ -1363,122 +1676,176 @@ function renderAbout(about?: AboutContent) {
   });
 }
 
-function buildSecretariatFigure(card: TeamCardRow, className: string): HTMLElement {
-  const fig = document.createElement('figure');
-  fig.className = className;
-
-  const img = document.createElement('img');
-  const cleanUrl = safeHref(card.photo_url);
-  if (cleanUrl) {
-    img.src = cleanUrl;
-  } else {
-    fig.classList.add('is-missing');
-  }
-  img.alt = card.full_name ? `${card.full_name}${card.title ? ` — ${card.title}` : ''}` : 'Secretariat officer';
-  img.loading = 'lazy';
-  img.referrerPolicy = 'no-referrer';
-  img.addEventListener('error', () => fig.classList.add('is-missing'));
-
-  const fallback = document.createElement('span');
-  fallback.className = 'secretariat-photo-fallback';
-  fallback.textContent = card.full_name || 'Secretariat Portrait';
-
-  fig.appendChild(img);
-  fig.appendChild(fallback);
-  return fig;
-}
-
 function renderSecretariat(cards?: TeamCardRow[]) {
   const host = document.getElementById('secretariatGrid');
-  if (!host || !Array.isArray(cards) || cards.length === 0) return;
+  if (!host) return;
+
+  const DEFAULT_PHOTOS = {
+    sg: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_9.00.13_AM__1__294445e1.jpeg',
+    deputy: '/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg',
+    usg: '/assets/aistudio/WhatsApp_Image_2026-11-03_at_9.48.11_AM__2__b371837c.jpeg'
+  };
+
+  const fallbackOfficers = [
+    {
+      num: '02',
+      name: 'Laya',
+      role: 'Deputy Secretary General',
+      variant: 'deputy',
+      photoUrl: DEFAULT_PHOTOS.deputy
+    },
+    {
+      num: '01',
+      name: 'Laila Mohammad',
+      role: 'Secretary General',
+      variant: 'sg',
+      photoUrl: DEFAULT_PHOTOS.sg
+    },
+    {
+      num: '03',
+      name: 'Zain Rawa sheda',
+      role: 'Under-Secretary General',
+      variant: 'usg',
+      photoUrl: DEFAULT_PHOTOS.usg
+    }
+  ];
+
+  const officers = Array.isArray(cards) && cards.length > 0
+    ? (() => {
+        const normalizeRole = (r?: string) => (r || '').toLowerCase();
+        const sg = cards.find(c => normalizeRole(c.title).includes('secretary general') && !normalizeRole(c.title).includes('deputy') && !normalizeRole(c.title).includes('under')) || cards[0];
+        const dsg = cards.find(c => normalizeRole(c.title).includes('deputy')) || cards[1];
+        const usg = cards.find(c => normalizeRole(c.title).includes('under')) || cards[2];
+        const ordered: Array<{ num: string; name: string; role: string; variant: string; photoUrl: string }> = [];
+        if (dsg) {
+          ordered.push({
+            num: '02',
+            name: dsg.full_name || 'Laya',
+            role: dsg.title || 'Deputy Secretary General',
+            variant: 'deputy',
+            photoUrl: safeHref(dsg.photo_url) || DEFAULT_PHOTOS.deputy
+          });
+        }
+        if (sg) {
+          ordered.push({
+            num: '01',
+            name: sg.full_name || 'Laila Mohammad',
+            role: sg.title || 'Secretary General',
+            variant: 'sg',
+            photoUrl: safeHref(sg.photo_url) || DEFAULT_PHOTOS.sg
+          });
+        }
+        if (usg) {
+          ordered.push({
+            num: '03',
+            name: usg.full_name || 'Zain Rawa sheda',
+            role: usg.title || 'Under-Secretary General',
+            variant: 'usg',
+            photoUrl: safeHref(usg.photo_url) || DEFAULT_PHOTOS.usg
+          });
+        }
+        return ordered.length >= 3 ? ordered : fallbackOfficers;
+      })()
+    : fallbackOfficers;
+
+  host.className = 'vm-sec-trio';
   host.textContent = '';
 
-  const [leadCard, ...restCards] = cards;
+  const memberArticles: HTMLElement[] = [];
 
-  // Lead Asymmetric Photograph-and-Text Plate
-  const lead = document.createElement('article');
-  lead.className = 'vm-sec-lead';
+  officers.forEach(officer => {
+    const article = document.createElement('article');
+    article.className = `vm-sec-member vm-sec-member--${officer.variant}`;
+    article.tabIndex = 0;
+    article.setAttribute('role', 'button');
+    article.setAttribute('aria-pressed', 'false');
+    article.setAttribute('aria-label', `${officer.name}, ${officer.role}`);
 
-  lead.appendChild(buildSecretariatFigure(leadCard, 'vm-sec-plate'));
+    const top = document.createElement('div');
+    top.className = 'vm-sec-member-top';
 
-  const leadText = document.createElement('div');
-  leadText.className = 'vm-sec-lead-text';
+    const num = document.createElement('span');
+    num.className = 'vm-sec-num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = officer.num;
 
-  const figBar = document.createElement('div');
-  figBar.className = 'vm-sec-figure-bar';
-  const ord = document.createElement('span');
-  ord.className = 'vm-sec-ordinal';
-  ord.textContent = 'Plate 01';
-  const rule = document.createElement('span');
-  rule.className = 'vm-sec-rule';
-  rule.setAttribute('aria-hidden', 'true');
-  figBar.appendChild(ord);
-  figBar.appendChild(rule);
+    const sep = document.createElement('span');
+    sep.className = 'vm-sec-sep';
+    sep.setAttribute('aria-hidden', 'true');
 
-  const leadName = document.createElement('h3');
-  leadName.className = 'vm-sec-lead-name';
-  leadName.textContent = leadCard.full_name || '';
+    top.appendChild(num);
+    top.appendChild(sep);
 
-  const leadRole = document.createElement('p');
-  leadRole.className = 'vm-sec-lead-role';
-  leadRole.textContent = leadCard.title || '';
+    if (officer.variant === 'sg') {
+      const rank = document.createElement('span');
+      rank.className = 'vm-sec-rank';
+      rank.textContent = 'Head of Secretariat';
+      top.appendChild(rank);
+    }
 
-  const leadQuote = document.createElement('p');
-  leadQuote.className = 'vm-sec-lead-quote';
-  leadQuote.textContent = '“Principled administration, academic integrity, and disciplined execution across every chamber.”';
+    article.appendChild(top);
 
-  const leadCap = document.createElement('p');
-  leadCap.className = 'vm-sec-lead-caption';
-  leadCap.textContent =
-    'Oversees conference standards, executive directorate coordination, and parliamentary impartiality for every delegate delegation.';
+    const safePhoto = safeHref(officer.photoUrl);
+    if (safePhoto) {
+      const frame = document.createElement('figure');
+      frame.className = 'vm-sec-portrait-frame vm-reveal-mask';
 
-  leadText.appendChild(figBar);
-  leadText.appendChild(leadName);
-  leadText.appendChild(leadRole);
-  leadText.appendChild(leadQuote);
-  leadText.appendChild(leadCap);
-  lead.appendChild(leadText);
-  host.appendChild(lead);
+      const img = document.createElement('img');
+      img.className = 'vm-sec-portrait';
+      img.src = safePhoto;
+      img.alt = `${officer.name} — ${officer.role}`;
+      img.loading = 'lazy';
+      img.addEventListener('error', () => {
+        frame.classList.add('is-missing');
+      });
 
-  if (restCards.length > 0) {
-    const diptych = document.createElement('div');
-    diptych.className = 'vm-sec-diptych';
+      frame.appendChild(img);
+      article.appendChild(frame);
+    }
 
-    restCards.forEach((card, idx) => {
-      const article = document.createElement('article');
-      const isElevated = idx % 2 === 0;
-      article.className = `vm-sec-portrait ${isElevated ? 'vm-sec-portrait--elevated' : 'vm-sec-portrait--offset'}`;
+    const meta = document.createElement('div');
+    meta.className = 'vm-sec-member-meta';
 
-      const fig = buildSecretariatFigure(
-        card,
-        `vm-sec-plate ${isElevated ? 'vm-sec-plate--tall' : 'vm-sec-plate--portrait'}`
-      );
-      article.appendChild(fig);
+    const nameEl = document.createElement('h3');
+    nameEl.className = 'vm-sec-member-name';
+    nameEl.textContent = officer.name;
 
-      const cap = document.createElement('div');
-      cap.className = 'vm-sec-caption';
+    const roleEl = document.createElement('p');
+    roleEl.className = 'vm-sec-member-role';
+    roleEl.textContent = officer.role;
 
-      const plateOrd = document.createElement('span');
-      plateOrd.className = 'vm-sec-ordinal';
-      plateOrd.textContent = `Plate ${String(idx + 2).padStart(2, '0')}`;
+    const roleBar = document.createElement('span');
+    roleBar.className = 'vm-sec-role-bar';
+    roleBar.setAttribute('aria-hidden', 'true');
 
-      const name = document.createElement('h3');
-      name.className = 'vm-sec-name';
-      name.textContent = card.full_name || '';
+    meta.appendChild(nameEl);
+    meta.appendChild(roleEl);
+    meta.appendChild(roleBar);
+    article.appendChild(meta);
 
-      const role = document.createElement('p');
-      role.className = 'vm-sec-role';
-      role.textContent = card.title || '';
+    const toggleFocus = () => {
+      const next = !article.classList.contains('is-focused');
+      memberArticles.forEach(el => {
+        el.classList.remove('is-focused');
+        el.setAttribute('aria-pressed', 'false');
+      });
+      if (next) {
+        article.classList.add('is-focused');
+        article.setAttribute('aria-pressed', 'true');
+      }
+    };
 
-      cap.appendChild(plateOrd);
-      cap.appendChild(name);
-      cap.appendChild(role);
-      article.appendChild(cap);
-      diptych.appendChild(article);
+    article.addEventListener('click', toggleFocus);
+    article.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleFocus();
+      }
     });
 
-    host.appendChild(diptych);
-  }
+    memberArticles.push(article);
+    host.appendChild(article);
+  });
 }
 
 function renderConferenceInfo(
@@ -1494,18 +1861,35 @@ function renderConferenceInfo(
     Array.isArray(registerSec.items) &&
     registerSec.items.length > 0;
 
+  host.className = 'vm-dossier-grid';
   host.textContent = '';
 
-  const appendRow = (indexText: string, title: string, body: string, metaText: string, linkUrl?: string, linkLabel?: string) => {
-    const row = document.createElement('article');
-    row.className = 'vm-dossier-row';
+  const appendCol = (
+    numText: string,
+    kickerText: string,
+    title: string,
+    body: string,
+    metaText: string,
+    linkUrl?: string,
+    linkLabel?: string
+  ) => {
+    const col = document.createElement('article');
+    col.className = 'vm-dossier-col';
 
-    const idxCol = document.createElement('div');
-    idxCol.className = 'vm-dossier-row-idx';
-    idxCol.textContent = indexText;
+    const top = document.createElement('div');
+    top.className = 'vm-dossier-col-top';
 
-    const mainCol = document.createElement('div');
-    mainCol.className = 'vm-dossier-row-main';
+    const num = document.createElement('span');
+    num.className = 'vm-dossier-num';
+    num.setAttribute('aria-hidden', 'true');
+    num.textContent = numText;
+
+    const kicker = document.createElement('span');
+    kicker.className = 'vm-dossier-kicker';
+    kicker.textContent = kickerText;
+
+    top.appendChild(num);
+    top.appendChild(kicker);
 
     const h3 = document.createElement('h3');
     h3.className = 'vm-dossier-row-title';
@@ -1532,17 +1916,16 @@ function renderConferenceInfo(
       meta.textContent = metaText;
     }
 
-    mainCol.appendChild(h3);
-    mainCol.appendChild(p);
-    mainCol.appendChild(meta);
-
-    row.appendChild(idxCol);
-    row.appendChild(mainCol);
-    host.appendChild(row);
+    col.appendChild(top);
+    col.appendChild(h3);
+    col.appendChild(p);
+    col.appendChild(meta);
+    host.appendChild(col);
   };
 
-  appendRow(
-    'Protocol 01',
+  appendCol(
+    '01',
+    'Protocol',
     'Parliamentary Format & Debate',
     'Delegates convene across structured General Assemblies, specialized bodies, and fast-moving crisis councils guided by Veritas Rules of Procedure, formal position papers, and collaborative resolution drafting.',
     'In-Person Diplomatic Sessions'
@@ -1550,8 +1933,9 @@ function renderConferenceInfo(
 
   if (hasPublishedInfo && registerSec) {
     registerSec.items.forEach((item, idx) => {
-      appendRow(
-        `Dispatch ${String(idx + 2).padStart(2, '0')}`,
+      appendCol(
+        String(idx + 2).padStart(2, '0'),
+        'Dispatch',
         item.title || 'Conference Bulletin',
         item.details || '',
         'Official Conference Notice',
@@ -1564,28 +1948,34 @@ function renderConferenceInfo(
       registerSec && registerSec.tbaSubtitle && registerSec.tbaSubtitle !== 'To be announced.'
         ? registerSec.tbaSubtitle
         : 'Official conference dates, host venue rooms, and delegate handbook materials will be published prior to opening ceremonies.';
-    appendRow(
-      'Logistics 02',
-      'Dates, Venue & Delegate Registration',
+    appendCol(
+      '02',
+      'Logistics',
+      'Dates, Venue & Registration',
       subtitle,
       'Venue & Dates: To Be Announced'
     );
   }
 
+  const dispatchNum = hasPublishedInfo && registerSec
+    ? String(registerSec.items.length + 2).padStart(2, '0')
+    : '03';
   const email = settings?.contact_email?.trim() || '';
   if (email) {
-    appendRow(
-      'Dispatch 03',
-      'Secretariat Inquiries & Team Portal',
+    appendCol(
+      dispatchNum,
+      'Dispatch',
+      'Secretariat & Team Portal',
       `For delegation inquiries, institutional partnerships, or advisor coordination, reach the Secretariat directly at ${email}.`,
       email,
       `mailto:${email}`,
       email
     );
   } else {
-    appendRow(
-      'Dispatch 03',
-      'Secretariat Inquiries & Team Portal',
+    appendCol(
+      dispatchNum,
+      'Dispatch',
+      'Secretariat & Team Portal',
       'Department leads and Executive Board members may sign in to manage conference operations, schedules, and applications.',
       'Access Team Portal',
       '/login',
@@ -1607,6 +1997,75 @@ function renderCommittees(
         .filter(item => item && item.enabled !== false && String(item.name || '').trim().length > 0)
         .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
     : null;
+
+  const appendCommitteeNav = (container: HTMLElement) => {
+    const navBar = document.createElement('div');
+    navBar.className = 'vm-comm-actions';
+
+    const infoLink = document.createElement('a');
+    infoLink.className = 'vm-editorial-link vm-editorial-link--light';
+    infoLink.href = '#conference-info';
+    infoLink.innerHTML = '<span>Conference Information</span><span class="vm-btn-arrow" aria-hidden="true">&#8594;</span>';
+
+    const ebLink = document.createElement('a');
+    ebLink.className = 'vm-editorial-link vm-editorial-link--light';
+    ebLink.href = '#executive-board';
+    ebLink.innerHTML = '<span>Executive Board Directory</span><span class="vm-btn-arrow" aria-hidden="true">&#8594;</span>';
+
+    navBar.appendChild(infoLink);
+    navBar.appendChild(ebLink);
+    container.appendChild(navBar);
+  };
+
+  const attachExpandableBrief = (
+    card: HTMLElement,
+    hostCol: HTMLElement,
+    briefLines: string[],
+    defaultOpen = false
+  ) => {
+    if (briefLines.length === 0) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vm-comm-toggle';
+    btn.setAttribute('aria-expanded', String(defaultOpen));
+
+    const label = document.createElement('span');
+    label.textContent = defaultOpen ? 'Hide Council Brief' : 'Council Brief';
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = defaultOpen ? '−' : '+';
+    btn.appendChild(label);
+    btn.appendChild(icon);
+
+    const panel = document.createElement('div');
+    panel.className = 'vm-comm-panel';
+    const inner = document.createElement('div');
+    inner.className = 'vm-comm-panel-inner';
+
+    briefLines.forEach(line => {
+      const p = document.createElement('p');
+      p.className = 'vm-comm-topics';
+      p.textContent = line;
+      inner.appendChild(p);
+    });
+    panel.appendChild(inner);
+
+    if (defaultOpen) {
+      card.classList.add('is-expanded');
+    }
+
+    btn.addEventListener('click', () => {
+      const nextOpen = !card.classList.contains('is-expanded');
+      card.classList.toggle('is-expanded', nextOpen);
+      btn.setAttribute('aria-expanded', String(nextOpen));
+      label.textContent = nextOpen ? 'Hide Council Brief' : 'Council Brief';
+      icon.textContent = nextOpen ? '−' : '+';
+    });
+
+    hostCol.appendChild(btn);
+    hostCol.appendChild(panel);
+  };
 
   const renderEditorialList = (items: CommitteeRecord[]) => {
     const wrap = document.createElement('div');
@@ -1663,12 +2122,22 @@ function renderCommittees(
       featMeta.appendChild(p);
     }
 
+    const featBrief: string[] = [];
     if (Array.isArray(featured.topics) && featured.topics.length > 0) {
-      const topics = document.createElement('p');
-      topics.className = 'vm-comm-topics';
-      topics.textContent = `Agenda: ${featured.topics.join(' · ')}`;
-      featMeta.appendChild(topics);
+      featBrief.push(`Agenda: ${featured.topics.join(' · ')}`);
     }
+    const featDais = [
+      featured.chair_name ? `Chair: ${featured.chair_name}` : '',
+      featured.vice_chair_name ? `Vice Chair: ${featured.vice_chair_name}` : '',
+      featured.capacity ? `Delegations: ${featured.capacity}` : ''
+    ].filter(Boolean);
+    if (featDais.length > 0) {
+      featBrief.push(featDais.join(' · '));
+    }
+    if (featBrief.length === 0) {
+      featBrief.push('Rules of Procedure & Study Guide distributed upon committee release.');
+    }
+    attachExpandableBrief(featEl, featMeta, featBrief, true);
 
     featEl.appendChild(featHead);
     featEl.appendChild(featMeta);
@@ -1714,12 +2183,23 @@ function renderCommittees(
           p.textContent = desc;
           bodyCol.appendChild(p);
         }
+
+        const rowBrief: string[] = [];
         if (Array.isArray(item.topics) && item.topics.length > 0) {
-          const topics = document.createElement('p');
-          topics.className = 'vm-comm-topics';
-          topics.textContent = `Agenda: ${item.topics.join(' · ')}`;
-          bodyCol.appendChild(topics);
+          rowBrief.push(`Agenda: ${item.topics.join(' · ')}`);
         }
+        const rowDais = [
+          item.chair_name ? `Chair: ${item.chair_name}` : '',
+          item.vice_chair_name ? `Vice Chair: ${item.vice_chair_name}` : '',
+          item.capacity ? `Delegations: ${item.capacity}` : ''
+        ].filter(Boolean);
+        if (rowDais.length > 0) {
+          rowBrief.push(rowDais.join(' · '));
+        }
+        if (rowBrief.length === 0) {
+          rowBrief.push('Portfolio guide and parliamentary schedule assigned prior to opening gavel.');
+        }
+        attachExpandableBrief(row, bodyCol, rowBrief, false);
 
         const rowLogo = safeHref(item.image_url);
         if (rowLogo) {
@@ -1741,19 +2221,85 @@ function renderCommittees(
       wrap.appendChild(ledger);
     }
 
+    appendCommitteeNav(wrap);
     body.appendChild(wrap);
+  };
+
+  const renderTbaWithInteractiveChambers = () => {
+    body.appendChild(
+      createEditorialTba(
+        'Councils Pending',
+        fallbackSec?.tbaSubtitle || 'Councils & Study Guides Forthcoming',
+        'Committee portfolios, chamber allocations, and background guides are currently under final editorial review and will be published upon Secretariat release.',
+        'committees'
+      )
+    );
+
+    const chamberTracks = [
+      {
+        meta: 'Assembly Chamber · Parliamentary Debate',
+        name: 'General Assemblies',
+        desc: 'Broad diplomatic chambers focused on multilateral treaty negotiation, moderated caucus speeches, and resolution drafting.',
+        brief: 'Requires formal position papers and collaborative bloc amendments under standard Veritas Rules of Procedure.'
+      },
+      {
+        meta: 'Specialized Organ · Policy Focus',
+        name: 'Specialized Agencies',
+        desc: 'Focused bodies examining technical legal, economic, and humanitarian mandates with targeted policy deliverables.',
+        brief: 'Emphasizes treaty citations, structured working papers, and detailed clause-by-clause diplomatic consensus.'
+      },
+      {
+        meta: 'Fast-Paced Chamber · Crisis Directives',
+        name: 'Crisis Councils',
+        desc: 'Dynamic chambers balancing public floor debate with real-time crisis updates and written directive responses.',
+        brief: 'Delegates coordinate rapid strategic directives alongside formal cabinet deliberations throughout each session.'
+      }
+    ];
+
+    const ledger = document.createElement('div');
+    ledger.className = 'vm-comm-ledger';
+
+    chamberTracks.forEach((track, idx) => {
+      const row = document.createElement('article');
+      row.className = 'vm-comm-row';
+
+      const num = document.createElement('span');
+      num.className = 'vm-comm-row-num';
+      num.textContent = String(idx + 1).padStart(2, '0');
+
+      const titleCol = document.createElement('div');
+      titleCol.className = 'vm-comm-row-title-col';
+      const metaP = document.createElement('p');
+      metaP.className = 'vm-comm-meta';
+      metaP.textContent = track.meta;
+      const title = document.createElement('h3');
+      title.className = 'vm-comm-row-title';
+      title.textContent = track.name;
+      titleCol.appendChild(metaP);
+      titleCol.appendChild(title);
+
+      const bodyCol = document.createElement('div');
+      bodyCol.className = 'vm-comm-row-body-col';
+      const desc = document.createElement('p');
+      desc.className = 'vm-comm-desc';
+      desc.textContent = track.desc;
+      bodyCol.appendChild(desc);
+
+      attachExpandableBrief(row, bodyCol, [track.brief], idx === 0);
+
+      row.appendChild(num);
+      row.appendChild(titleCol);
+      row.appendChild(bodyCol);
+      ledger.appendChild(row);
+    });
+
+    body.appendChild(ledger);
+    appendCommitteeNav(body);
   };
 
   if (enabled !== null) {
     if (enabled.length === 0) {
-      body.appendChild(
-        createEditorialTba(
-          'Councils Pending',
-          fallbackSec?.tbaSubtitle || 'Councils & Study Guides Forthcoming',
-          'Committee portfolios, chamber allocations, and background guides are currently under final editorial review and will be published upon Secretariat release.',
-          'committees'
-        )
-      );
+      renderTbaWithInteractiveChambers();
       return;
     }
     renderEditorialList(enabled);
@@ -1779,14 +2325,7 @@ function renderCommittees(
     return;
   }
 
-  body.appendChild(
-    createEditorialTba(
-      'Councils Pending',
-      fallbackSec?.tbaSubtitle || 'Councils & Study Guides Forthcoming',
-      'Committee portfolios, chamber allocations, and background guides are currently under final editorial review and will be published upon Secretariat release.',
-      'committees'
-    )
-  );
+  renderTbaWithInteractiveChambers();
 }
 
 function renderSchedule(
@@ -1955,6 +2494,29 @@ function renderSchedule(
   body.appendChild(list);
 }
 
+const DEFAULT_PROTOCOL_FAQS: FaqItem[] = [
+  {
+    question: 'What is the dress code for Veritas MUN sessions?',
+    answer:
+      'All delegates, chairs, and secretariat staff observe formal Western Business Attire throughout committee sessions, opening addresses, and plenary assemblies.'
+  },
+  {
+    question: 'When are committees, study guides, and session timetables released?',
+    answer:
+      'Committee portfolios, background study guides, and the full conference timetable will be published on this website prior to opening ceremonies once finalized by the Secretariat.'
+  },
+  {
+    question: 'Are position papers required prior to committee debate?',
+    answer:
+      'Delegates are expected to prepare rigorous, citation-backed position papers aligned with their assigned council mandate and Veritas Rules of Procedure.'
+  },
+  {
+    question: 'How do department recruitment tracks and the Team Portal work?',
+    answer:
+      'Volunteer, Security, and Press application tracks open and close directly from the homepage Applications ledger as directed by the Executive Board. Team members and department heads access operations via Team Login.'
+  }
+];
+
 function renderFaq(secData?: TbaSectionContent<FaqItem>, faqRows?: PublicFaqRow[]) {
   const body = document.getElementById('faqBody');
   if (!body) return;
@@ -1968,25 +2530,26 @@ function renderFaq(secData?: TbaSectionContent<FaqItem>, faqRows?: PublicFaqRow[
         .filter(item => item.question.length > 0 && item.answer.length > 0)
     : [];
 
-  const items: FaqItem[] =
+  const publishedItems: FaqItem[] =
     normalizedRows.length > 0
       ? normalizedRows
       : secData && secData.showTba === false && Array.isArray(secData.items)
         ? secData.items.filter(it => (it.question || '').trim().length > 0)
         : [];
 
+  const items: FaqItem[] = publishedItems.length > 0 ? publishedItems : DEFAULT_PROTOCOL_FAQS;
+
   body.textContent = '';
 
-  if (items.length === 0) {
+  if (publishedItems.length === 0) {
     body.appendChild(
       createEditorialTba(
         'Editorial Handbook Pending',
-        secData?.tbaSubtitle || 'Frequently Asked Questions Forthcoming',
-        'Detailed guidance covering delegate attire standards, research citations, award criteria, and registration timelines will be released here shortly.',
+        secData?.tbaSubtitle || 'Provisional Protocol Reference',
+        'Full delegate handbook releases will update below once finalized; select any question below for standing Veritas MUN protocol guidance.',
         'faq'
       )
     );
-    return;
   }
 
   const list = document.createElement('div');
@@ -2110,10 +2673,29 @@ function initEbDropdown() {
   });
 }
 
+let ebScrollSpyObserver: IntersectionObserver | null = null;
+let ebRevealObserver: IntersectionObserver | null = null;
+let ebScrollListenerCleanup: (() => void) | null = null;
+
 function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMemberRecord[]) {
   const host = document.getElementById('ebDirectory');
   const dropdownMenu = document.getElementById('ebDropdownMenu');
+  const horizontalNav = document.getElementById('ebHorizontalNav');
   if (!host) return;
+
+  if (ebScrollSpyObserver) {
+    ebScrollSpyObserver.disconnect();
+    ebScrollSpyObserver = null;
+  }
+  if (ebRevealObserver) {
+    ebRevealObserver.disconnect();
+    ebRevealObserver = null;
+  }
+  if (ebScrollListenerCleanup) {
+    ebScrollListenerCleanup();
+    ebScrollListenerCleanup = null;
+  }
+
   const deptList = Array.isArray(departments) && departments.length > 0 ? departments : DEFAULT_EB_DEPARTMENTS;
   const memberList = Array.isArray(members) && members.length > 0 ? members : DEFAULT_EB_MEMBERS;
   const groups = groupEbByDepartment(deptList, memberList, { includeEmpty: false });
@@ -2123,20 +2705,69 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
   if (dropdownMenu) {
     dropdownMenu.textContent = '';
   }
+  if (horizontalNav) {
+    horizontalNav.textContent = '';
+  }
 
   const broadsheet = document.createElement('div');
   broadsheet.className = 'vm-eb-broadsheet';
 
+  const deptEntries: Array<{
+    deptId: string;
+    deptEl: HTMLElement;
+    htabBtn: HTMLButtonElement | null;
+  }> = [];
+
+  let currentActiveDeptId = '';
+
+  const setActiveDepartment = (activeDeptId: string, scrollTabIntoStrip = false) => {
+    const changed = currentActiveDeptId !== activeDeptId;
+    currentActiveDeptId = activeDeptId;
+    deptEntries.forEach(entry => {
+      const match = entry.deptId === activeDeptId;
+      entry.deptEl.classList.toggle('is-active-dept', match);
+      if (entry.htabBtn) {
+        entry.htabBtn.classList.toggle('is-active', match);
+        entry.htabBtn.setAttribute('aria-selected', String(match));
+        if (match && scrollTabIntoStrip && changed && horizontalNav) {
+          const leftTarget =
+            entry.htabBtn.offsetLeft -
+            horizontalNav.clientWidth / 2 +
+            entry.htabBtn.clientWidth / 2;
+          horizontalNav.scrollTo({
+            left: Math.max(0, leftTarget),
+            behavior: reduceMotion.matches ? 'auto' : 'smooth'
+          });
+        }
+      }
+    });
+  };
+
+  const memberRowItems: HTMLLIElement[] = [];
+
   groups.forEach((group, idx) => {
     const deptId = `eb-dept-${idx}`;
     const isSecretariatLead = idx === 0;
+    const isGallerySpread = !isSecretariatLead && group.members.length >= 5;
+    const isAccentFolio = !isSecretariatLead && idx % 2 === 0;
+
     const deptEl = document.createElement('section');
     deptEl.id = deptId;
-    deptEl.className = isSecretariatLead ? 'eb-dept vm-eb-masthead' : 'eb-dept vm-eb-dept-folio';
+    deptEl.className = isSecretariatLead
+      ? 'eb-dept vm-eb-masthead'
+      : `eb-dept vm-eb-dept-folio ${isGallerySpread ? 'vm-eb-dept-folio--gallery' : 'vm-eb-dept-folio--ledger'}${isAccentFolio ? ' vm-eb-dept-folio--accent' : ''}`;
     deptEl.setAttribute('aria-label', group.department.name);
+    if (!isSecretariatLead && !reduceMotion.matches) {
+      deptEl.style.transitionDelay = `${(idx % 3) * 55}ms`;
+    } else {
+      deptEl.classList.add('is-dept-visible');
+    }
 
     const headEl = document.createElement('div');
     headEl.className = 'eb-dept-head';
+
+    const headLeft = document.createElement('div');
+    headLeft.className = 'vm-eb-dept-head-left';
 
     const numEl = document.createElement('span');
     numEl.className = 'vm-eb-dept-num';
@@ -2147,8 +2778,27 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
     titleEl.className = 'eb-dept-title';
     titleEl.textContent = group.department.name;
 
-    headEl.appendChild(numEl);
-    headEl.appendChild(titleEl);
+    if (isSecretariatLead) {
+      headLeft.appendChild(numEl);
+      headLeft.appendChild(titleEl);
+    } else {
+      const metaRow = document.createElement('div');
+      metaRow.className = 'vm-eb-dept-meta-row';
+      const ruleEl = document.createElement('span');
+      ruleEl.className = 'vm-eb-dept-rule';
+      ruleEl.setAttribute('aria-hidden', 'true');
+      metaRow.appendChild(numEl);
+      metaRow.appendChild(ruleEl);
+      headLeft.appendChild(metaRow);
+      headLeft.appendChild(titleEl);
+    }
+
+    const countEl = document.createElement('span');
+    countEl.className = 'vm-eb-dept-count';
+    countEl.textContent = `${group.members.length} ${group.members.length === 1 ? 'officer' : 'officers'}`;
+
+    headEl.appendChild(headLeft);
+    headEl.appendChild(countEl);
     deptEl.appendChild(headEl);
 
     const listEl = document.createElement('ul');
@@ -2157,6 +2807,9 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
     group.members.forEach(member => {
       const li = document.createElement('li');
       li.className = 'eb-member-item';
+      li.tabIndex = 0;
+      li.setAttribute('role', 'button');
+      li.setAttribute('aria-pressed', 'false');
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'eb-member-name';
@@ -2166,8 +2819,29 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
       roleSpan.className = 'eb-member-role';
       roleSpan.textContent = member.role;
 
+      const toggleMember = () => {
+        const nextSelected = !li.classList.contains('is-selected');
+        memberRowItems.forEach(other => {
+          other.classList.remove('is-selected');
+          other.setAttribute('aria-pressed', 'false');
+        });
+        if (nextSelected) {
+          li.classList.add('is-selected');
+          li.setAttribute('aria-pressed', 'true');
+        }
+      };
+
+      li.addEventListener('click', toggleMember);
+      li.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleMember();
+        }
+      });
+
       li.appendChild(nameSpan);
       li.appendChild(roleSpan);
+      memberRowItems.push(li);
       listEl.appendChild(li);
     });
 
@@ -2178,6 +2852,42 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
     } else {
       broadsheet.appendChild(deptEl);
     }
+
+    const scrollToDept = () => {
+      const ebSection = document.getElementById('executive-board');
+      ebSection?.classList.add('is-visible');
+      deptEntries.forEach((entry, entryIdx) => {
+        if (entryIdx <= idx) {
+          entry.deptEl.classList.add('is-dept-visible');
+        }
+      });
+      setActiveDepartment(deptId, true);
+      deptEl.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    };
+
+    let htabBtn: HTMLButtonElement | null = null;
+    if (horizontalNav) {
+      htabBtn = document.createElement('button');
+      htabBtn.type = 'button';
+      htabBtn.role = 'tab';
+      htabBtn.className = 'vm-eb-htab' + (idx === 0 ? ' is-active' : '');
+      htabBtn.setAttribute('aria-selected', String(idx === 0));
+      htabBtn.dataset.ebDeptId = deptId;
+
+      const tNum = document.createElement('span');
+      tNum.className = 'vm-eb-htab-num';
+      tNum.textContent = String(idx + 1).padStart(2, '0');
+
+      const tLabel = document.createElement('span');
+      tLabel.textContent = group.department.name;
+
+      htabBtn.appendChild(tNum);
+      htabBtn.appendChild(tLabel);
+      htabBtn.addEventListener('click', scrollToDept);
+      horizontalNav.appendChild(htabBtn);
+    }
+
+    deptEntries.push({ deptId, deptEl, htabBtn });
 
     if (dropdownMenu) {
       const menuItemLi = document.createElement('li');
@@ -2200,9 +2910,7 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
 
       menuBtn.addEventListener('click', () => {
         closeEbDropdownFn?.(false);
-        const ebSection = document.getElementById('executive-board');
-        ebSection?.classList.add('is-visible');
-        deptEl.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+        scrollToDept();
       });
 
       menuItemLi.appendChild(menuBtn);
@@ -2213,6 +2921,81 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
   if (broadsheet.children.length > 0) {
     host.appendChild(broadsheet);
   }
+
+  if (deptEntries.length > 0) {
+    setActiveDepartment(deptEntries[0].deptId, false);
+  }
+
+  const syncEbScrollState = () => {
+    const vh = window.innerHeight || 800;
+    const headerOffset = window.innerWidth < 1024 ? 76 : 96;
+    const spyLine = Math.min(vh * 0.42, headerOffset + vh * 0.26);
+
+    let matchedId = deptEntries[0]?.deptId || '';
+    for (const entry of deptEntries) {
+      const rect = entry.deptEl.getBoundingClientRect();
+      if (rect.top < vh * 0.98 && rect.bottom > -40) {
+        entry.deptEl.classList.add('is-dept-visible');
+      }
+      if (rect.top <= spyLine && rect.bottom > headerOffset) {
+        matchedId = entry.deptId;
+      }
+    }
+    if (matchedId) {
+      setActiveDepartment(matchedId, true);
+    }
+  };
+
+  window.addEventListener('scroll', syncEbScrollState, { passive: true });
+  window.addEventListener('resize', syncEbScrollState, { passive: true });
+  ebScrollListenerCleanup = () => {
+    window.removeEventListener('scroll', syncEbScrollState);
+    window.removeEventListener('resize', syncEbScrollState);
+  };
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    ebScrollSpyObserver = new IntersectionObserver(
+      entries => {
+        const visible = entries
+          .filter(e => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const topEl = visible[0].target as HTMLElement;
+          if (topEl.id) {
+            setActiveDepartment(topEl.id, true);
+          }
+        }
+      },
+      { rootMargin: '-18% 0px -54% 0px', threshold: 0.02 }
+    );
+
+    deptEntries.forEach(entry => ebScrollSpyObserver?.observe(entry.deptEl));
+
+    if (!reduceMotion.matches) {
+      ebRevealObserver = new IntersectionObserver(
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              (entry.target as HTMLElement).classList.add('is-dept-visible');
+              ebRevealObserver?.unobserve(entry.target);
+            }
+          });
+        },
+        { rootMargin: '80px 0px 80px 0px', threshold: 0.01 }
+      );
+      deptEntries.forEach(entry => {
+        if (!entry.deptEl.classList.contains('is-dept-visible')) {
+          ebRevealObserver?.observe(entry.deptEl);
+        }
+      });
+    } else {
+      deptEntries.forEach(entry => entry.deptEl.classList.add('is-dept-visible'));
+    }
+  } else {
+    deptEntries.forEach(entry => entry.deptEl.classList.add('is-dept-visible'));
+  }
+
+  syncEbScrollState();
 }
 
 function renderApplications(rawSettings?: ApplicationSettings) {
@@ -2288,12 +3071,11 @@ function renderApplications(rawSettings?: ApplicationSettings) {
   tracksHost.className = 'vm-apply-folios';
   tracksHost.textContent = '';
 
-  tracks.forEach((track, idx) => {
+  tracks.forEach(track => {
     const statusLabel = formatTrackStatusLabel(track.open);
-    const polarity = track.key === 'security' ? 'vm-apply-folio--cream' : idx === 0 ? 'vm-apply-folio--ink' : 'vm-apply-folio--press';
 
     const folio = document.createElement('article');
-    folio.className = `vm-apply-folio ${polarity} ${track.open ? 'is-open' : 'is-closed'}`;
+    folio.className = `vm-apply-folio ${track.open ? 'is-open' : 'is-closed'}`;
 
     const headCol = document.createElement('div');
     headCol.className = 'vm-apply-folio-head';
@@ -2355,10 +3137,10 @@ function renderApplications(rawSettings?: ApplicationSettings) {
 
     bodyCol.appendChild(metaRow);
     bodyCol.appendChild(note);
-    bodyCol.appendChild(actions);
 
     folio.appendChild(headCol);
     folio.appendChild(bodyCol);
+    folio.appendChild(actions);
     tracksHost.appendChild(folio);
   });
 }
@@ -2412,6 +3194,12 @@ function initSectionReveal() {
         el.classList.add('is-visible');
       }
     });
+    document.querySelectorAll<HTMLElement>('.vm-eb-dept-folio:not(.is-dept-visible)').forEach(folio => {
+      const rect = folio.getBoundingClientRect();
+      if (rect.top < vh * 0.96 && rect.bottom > -40) {
+        folio.classList.add('is-dept-visible');
+      }
+    });
   };
 
   const io = new IntersectionObserver(
@@ -2428,23 +3216,394 @@ function initSectionReveal() {
 
   targets.forEach(el => io.observe(el));
   window.addEventListener('scroll', revealVisible, { passive: true });
+  window.addEventListener('resize', revealVisible, { passive: true });
   window.addEventListener('hashchange', revealVisible);
   revealVisible();
+}
+
+type ExperienceDestId = 'about' | 'secretariat' | 'committees' | 'executive-board';
+
+interface ExperienceDest {
+  id: ExperienceDestId;
+  num: string;
+  title: string;
+  desc: string;
+  target: string;
+  lat: number;
+  lon: number;
+}
+
+const EXPERIENCE_DESTINATIONS: Record<ExperienceDestId, ExperienceDest> = {
+  about: {
+    id: 'about',
+    num: '01',
+    title: 'ABOUT',
+    desc: 'Careful research, direct parliamentary debate, and durable consensus at the core of Veritas MUN.',
+    target: '#about',
+    lat: 0.42,
+    lon: -0.78
+  },
+  secretariat: {
+    id: 'secretariat',
+    num: '02',
+    title: 'SECRETARIAT',
+    desc: 'Laila Mohammad, Laya, and Zain Rawa sheda uniting academic integrity and executive stewardship.',
+    target: '#secretariat',
+    lat: 0.42,
+    lon: 0.78
+  },
+  committees: {
+    id: 'committees',
+    num: '04',
+    title: 'COMMITTEES',
+    desc: 'General Assemblies, specialized agencies, and crisis councils curated by the Veritas Secretariat.',
+    target: '#committees',
+    lat: -0.42,
+    lon: -0.78
+  },
+  'executive-board': {
+    id: 'executive-board',
+    num: '07',
+    title: 'EXECUTIVE BOARD',
+    desc: 'Twelve specialized directorates orchestrating logistics, academics, delegate affairs, and conference operations.',
+    target: '#executive-board',
+    lat: -0.42,
+    lon: 0.78
+  }
+};
+
+function initVeritasExperience() {
+  const sectionEl = document.getElementById('veritas-experience');
+  const stageEl = document.getElementById('experienceStage');
+  const globeWrap = document.getElementById('experienceGlobeWrap');
+  const canvas = document.getElementById('experienceGlobeCanvas') as HTMLCanvasElement | null;
+  const ctx = canvas ? canvas.getContext('2d') : null;
+  if (!sectionEl || !stageEl || !canvas || !ctx) return;
+
+  const pointButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.vm-exp-point[data-exp-dest]'));
+  const orbButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.vm-exp-orb-dot[data-exp-trigger]'));
+  const connectors = Array.from(document.querySelectorAll<SVGLineElement>('.vm-exp-connector[data-exp-line]'));
+  const readoutBox = document.getElementById('expReadout');
+  const readoutNum = document.getElementById('expReadoutNum');
+  const readoutTitle = document.getElementById('expReadoutTitle');
+  const readoutDesc = document.getElementById('expReadoutDesc');
+  const readoutAction = document.getElementById('expReadoutAction') as HTMLAnchorElement | null;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
+
+  let activeId: ExperienceDestId = 'about';
+  let rot = 0.45;
+  let focusLon = -EXPERIENCE_DESTINATIONS.about.lon;
+  let focusLat = EXPERIENCE_DESTINATIONS.about.lat;
+  let tiltX = 0;
+  let tiltY = 0;
+  let targetTiltX = 0;
+  let targetTiltY = 0;
+  let rafId = 0;
+  let isVisible = true;
+  let switchTimer: number | null = null;
+  let lastNow = performance.now();
+
+  const navigateToTarget = (targetSelector: string) => {
+    const targetEl = document.querySelector<HTMLElement>(targetSelector);
+    if (!targetEl) return;
+    targetEl.classList.add('is-visible');
+    targetEl.scrollIntoView({
+      behavior: reduceMotion.matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
+  };
+
+  const setActiveDest = (id: ExperienceDestId) => {
+    const dest = EXPERIENCE_DESTINATIONS[id];
+    if (!dest) return;
+    const changed = activeId !== id;
+    activeId = id;
+
+    pointButtons.forEach(btn => {
+      const match = btn.dataset.expDest === id;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', String(match));
+    });
+
+    orbButtons.forEach(btn => {
+      const match = btn.dataset.expTrigger === id;
+      btn.classList.toggle('is-active', match);
+    });
+
+    connectors.forEach(line => {
+      const isMatch = line.dataset.expLine === id;
+      if (isMatch && changed && !reduceMotion.matches) {
+        line.classList.remove('is-active');
+        void line.getBoundingClientRect();
+      }
+      line.classList.toggle('is-active', isMatch);
+    });
+
+    const applyReadoutCopy = () => {
+      if (readoutNum) readoutNum.textContent = dest.num;
+      if (readoutTitle) readoutTitle.textContent = dest.title;
+      if (readoutDesc) readoutDesc.textContent = dest.desc;
+      if (readoutAction) {
+        readoutAction.href = dest.target;
+        readoutAction.setAttribute('aria-label', `Enter ${dest.title} section`);
+      }
+    };
+
+    if (changed && readoutBox && !reduceMotion.matches) {
+      readoutBox.classList.add('is-switching');
+      if (switchTimer !== null) {
+        window.clearTimeout(switchTimer);
+      }
+      switchTimer = window.setTimeout(() => {
+        applyReadoutCopy();
+        readoutBox.classList.remove('is-switching');
+      }, 110);
+    } else {
+      applyReadoutCopy();
+    }
+
+    if (reduceMotion.matches) {
+      focusLon = computeExperienceGlobeFocus(dest.lon, focusLon, 1, true);
+      focusLat = dest.lat;
+      renderCanvas();
+    }
+  };
+
+  const sizeCanvas = () => {
+    const rect = canvas.getBoundingClientRect();
+    const cssSize = Math.max(160, Math.round(rect.width || 240));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssSize * dpr);
+    canvas.height = Math.round(cssSize * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  const renderCanvas = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = canvas.width / dpr || 240;
+    const cx = size / 2;
+    const cy = size / 2;
+    const R = size * 0.44;
+
+    ctx.clearRect(0, 0, size, size);
+
+    const active = EXPERIENCE_DESTINATIONS[activeId];
+    const baseTilt = -0.34 + tiltY * 0.28 + focusLat * 0.16;
+    const ct = Math.cos(baseTilt);
+    const st = Math.sin(baseTilt);
+    const currentRot = rot + focusLon * 0.45 + tiltX * 0.42;
+
+    const project = (lat: number, lon: number): [number, number, number] => {
+      const l = lon + currentRot;
+      const cl = Math.cos(lat);
+      const x = cl * Math.sin(l);
+      const y = Math.sin(lat);
+      const z = cl * Math.cos(l);
+      return [cx + x * R, cy - (y * ct - z * st) * R, y * st + z * ct];
+    };
+
+    const drawSphereLine = (
+      fn: (t: number) => [number, number, number],
+      steps: number,
+      highlight = false
+    ) => {
+      let prev: [number, number, number] | null = null;
+      for (let i = 0; i <= steps; i++) {
+        const pt = fn(i / steps);
+        if (prev) {
+          const front = (pt[2] + prev[2]) / 2 > 0;
+          if (highlight) {
+            ctx.strokeStyle = front ? 'rgba(114, 189, 122, 0.72)' : 'rgba(79, 154, 87, 0.22)';
+            ctx.lineWidth = 1.25;
+          } else {
+            ctx.strokeStyle = front ? 'rgba(237, 230, 214, 0.34)' : 'rgba(186, 177, 160, 0.1)';
+            ctx.lineWidth = 0.9;
+          }
+          ctx.beginPath();
+          ctx.moveTo(prev[0], prev[1]);
+          ctx.lineTo(pt[0], pt[1]);
+          ctx.stroke();
+        }
+        prev = pt;
+      }
+    };
+
+    // Latitude lines + equator highlight
+    for (let k = -3; k <= 3; k++) {
+      const lat = (k * Math.PI) / 8;
+      drawSphereLine(t => project(lat, t * Math.PI * 2), 48, k === 0);
+    }
+
+    // Longitude meridians
+    for (let k = 0; k < 10; k++) {
+      const lon = (k * Math.PI) / 5;
+      drawSphereLine(t => project(-Math.PI / 2 + t * Math.PI, lon), 36, false);
+    }
+
+    // Active destination coordinate beacon on the sphere
+    const [ax, ay, az] = project(active.lat, active.lon - currentRot * 0.55);
+    const glowAlpha = az > -0.2 ? 0.92 : 0.48;
+    ctx.strokeStyle = `rgba(114, 189, 122, ${(glowAlpha * 0.54).toFixed(2)})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 9.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(114, 189, 122, ${glowAlpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp outer horizon ring
+    ctx.strokeStyle = 'rgba(237, 230, 214, 0.42)';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+  };
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const step = (now: number) => {
+    rafId = 0;
+    if (document.hidden || !isVisible || document.documentElement.classList.contains('is-portal-route')) {
+      return;
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    lastNow = now;
+
+    if (!reduceMotion.matches) {
+      const active = EXPERIENCE_DESTINATIONS[activeId];
+      rot += 0.22 * dt;
+      focusLon = computeExperienceGlobeFocus(active.lon, focusLon, Math.min(1, dt * 4.5), false);
+      focusLat += (active.lat - focusLat) * Math.min(1, dt * 4.5);
+      tiltX += (targetTiltX - tiltX) * Math.min(1, dt * 6);
+      tiltY += (targetTiltY - tiltY) * Math.min(1, dt * 6);
+    }
+
+    renderCanvas();
+    if (!reduceMotion.matches) {
+      rafId = requestAnimationFrame(step);
+    }
+  };
+
+  const startLoop = () => {
+    if (document.hidden || !isVisible || document.documentElement.classList.contains('is-portal-route')) {
+      return;
+    }
+    if (reduceMotion.matches) {
+      renderCanvas();
+      return;
+    }
+    if (!rafId) {
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(step);
+    }
+  };
+
+  pointButtons.forEach(btn => {
+    const id = btn.dataset.expDest as ExperienceDestId | undefined;
+    if (!id || !EXPERIENCE_DESTINATIONS[id]) return;
+    btn.addEventListener('pointerenter', () => setActiveDest(id));
+    btn.addEventListener('focus', () => setActiveDest(id));
+    btn.addEventListener('click', () => {
+      setActiveDest(id);
+      navigateToTarget(EXPERIENCE_DESTINATIONS[id].target);
+    });
+  });
+
+  orbButtons.forEach(btn => {
+    const id = btn.dataset.expTrigger as ExperienceDestId | undefined;
+    if (!id || !EXPERIENCE_DESTINATIONS[id]) return;
+    btn.addEventListener('pointerenter', () => setActiveDest(id));
+    btn.addEventListener('focus', () => setActiveDest(id));
+    btn.addEventListener('click', () => {
+      setActiveDest(id);
+      navigateToTarget(EXPERIENCE_DESTINATIONS[id].target);
+    });
+  });
+
+  stageEl.addEventListener(
+    'pointermove',
+    e => {
+      if (!finePointer.matches || reduceMotion.matches || e.pointerType === 'touch') return;
+      const rect = stageEl.getBoundingClientRect();
+      targetTiltX = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+      targetTiltY = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+      if (globeWrap) {
+        globeWrap.style.transform = `translate3d(${(targetTiltX * 7).toFixed(1)}px, ${(targetTiltY * 7).toFixed(1)}px, 0)`;
+      }
+    },
+    { passive: true }
+  );
+
+  stageEl.addEventListener('pointerleave', () => {
+    targetTiltX = 0;
+    targetTiltY = 0;
+    if (globeWrap) {
+      globeWrap.style.transform = '';
+    }
+  });
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          isVisible = entry.isIntersecting;
+          if (isVisible) startLoop();
+          else stopLoop();
+        });
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(sectionEl);
+  }
+
+  window.addEventListener(
+    'resize',
+    () => {
+      sizeCanvas();
+      renderCanvas();
+    },
+    { passive: true }
+  );
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoop();
+    else startLoop();
+  });
+
+  sizeCanvas();
+  setActiveDest('about');
+  startLoop();
 }
 
 export function initPublicSite() {
   const bgVideoCtrl = initScrollBackgroundVideo();
   const backdropAndIntroCtrl = initOriginalBackdropAndIntro();
+  initAmbientLightingAndHeroChoreography();
+  initMagneticButtons();
   initHeroStatueTilt();
-  initHeroLetterLift();
   initMarquee();
+  initVeritasExperience();
   initNavigationAndProgress();
   initEbDropdown();
   initSectionReveal();
 
-  // Render default EB & Application cards immediately before network response resolves
+  // Render default Secretariat, Committees, FAQ, EB & Application views immediately before network response resolves
+  renderSecretariat();
+  renderCommittees();
+  renderFaq();
   renderExecutiveBoard(DEFAULT_EB_DEPARTMENTS, DEFAULT_EB_MEMBERS);
   renderApplications(DEFAULT_APPLICATION_SETTINGS);
+  initMagneticButtons();
 
   window.__veritasApplyPublicData = (rawPayload: unknown) => {
     const payload = (rawPayload || {}) as PublicSitePayload;
@@ -2479,6 +3638,7 @@ export function initPublicSite() {
     if (payload.teamCards) {
       renderSecretariat(payload.teamCards);
     }
+    initMagneticButtons();
   };
 
   let wasPortalRoute = document.documentElement.classList.contains('is-portal-route');

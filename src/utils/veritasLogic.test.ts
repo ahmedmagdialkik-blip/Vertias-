@@ -19,6 +19,8 @@ import {
   computeStatueScrollPose,
   computeTorchProximity,
   clampEmberCap,
+  computeNormalizedPointer,
+  computeExperienceGlobeFocus,
 } from './veritasLogic';
 
 test('validateConferenceForm rejects empty registration fields', () => {
@@ -243,4 +245,27 @@ test('computeTorchProximity doubles glow during flare and clampEmberCap caps mob
   assert.equal(clampEmberCap(120, false), 65);
 });
 
+test('computeNormalizedPointer clamps pointer coordinates and centers when reducedMotion is active', () => {
+  const centered = computeNormalizedPointer(500, 400, 1000, 800, false);
+  assert.equal(centered.nx, 0);
+  assert.equal(centered.ny, 0);
+  assert.equal(centered.xPct, 50);
+  assert.equal(centered.yPct, 50);
 
+  const clamped = computeNormalizedPointer(1500, -40, 1000, 800, false);
+  assert.equal(clamped.nx, 1);
+  assert.equal(clamped.ny, -1);
+  assert.equal(clamped.xPct, 100);
+  assert.equal(clamped.yPct, 0);
+
+  const reduced = computeNormalizedPointer(900, 700, 1000, 800, true);
+  assert.deepEqual(reduced, { nx: 0, ny: 0, xPct: 50, yPct: 38 });
+});
+
+test('computeExperienceGlobeFocus interpolates shortest path toward target longitude', () => {
+  const snapped = computeExperienceGlobeFocus(0.78, 0, 0.25, true);
+  assert.equal(snapped, -0.78);
+
+  const stepped = computeExperienceGlobeFocus(0.78, 0, 0.5, false);
+  assert.equal(stepped, -0.39);
+});

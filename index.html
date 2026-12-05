@@ -73,26 +73,42 @@
 <!-- Original Layer 2 & 3: Rotating meridian wireframe globe & drifting green laurel leaves -->
 <canvas id="globe" class="vm-globe-canvas" aria-hidden="true"></canvas>
 <div id="leaves" class="vm-leaves-layer" aria-hidden="true"></div>
+<div id="ambientLighting" class="vm-ambient-layer" aria-hidden="true"></div>
 
-<!-- Shared 6-Step Emblem-Forming Intro & Replay Ceremony -->
-<div id="veritasIntro" class="vm-intro-overlay" role="dialog" aria-modal="true" aria-label="Veritas MUN Emblem Introduction" hidden>
-  <div class="vm-intro-backdrop" aria-hidden="true"></div>
-  <button id="skipIntroBtn" class="vm-intro-skip" type="button">Skip Intro</button>
+<!-- Cinematic Emblem-Forming Intro & Replay Ceremony -->
+<div id="veritasIntro" class="vm-intro-overlay" role="region" aria-label="Veritas MUN Emblem Introduction" hidden>
+  <div class="vm-intro-backdrop" aria-hidden="true">
+    <div id="introAtmosphere" class="vm-intro-atmosphere"></div>
+  </div>
 
   <div id="introStage" class="vm-intro-stage" aria-hidden="true">
     <svg id="introRingSvg" class="vm-intro-ring-svg" viewBox="0 0 400 400" focusable="false">
-      <circle id="introRingOuter" class="vm-intro-ring-circle" cx="200" cy="208" r="108" />
-      <circle id="introRingInner" class="vm-intro-ring-circle vm-intro-ring-circle--inner" cx="200" cy="208" r="102" />
+      <circle id="introRingOuter" class="vm-intro-ring-circle" cx="200" cy="200" r="118" />
+      <circle id="introRingInner" class="vm-intro-ring-circle vm-intro-ring-circle--inner" cx="200" cy="200" r="110" />
+      <g id="introArchLines" class="vm-intro-arch-lines">
+        <line class="vm-intro-arch-line" x1="82" y1="200" x2="318" y2="200" />
+        <line class="vm-intro-arch-line" x1="200" y1="82" x2="200" y2="318" />
+        <ellipse class="vm-intro-arch-line vm-intro-arch-ellipse" cx="200" cy="200" rx="58" ry="118" />
+        <ellipse class="vm-intro-arch-line vm-intro-arch-ellipse" cx="200" cy="200" rx="118" ry="48" />
+      </g>
     </svg>
-    <img id="introLeftLaurel" class="vm-intro-laurel vm-intro-laurel--left" src="/assets/intro/lImg.webp" alt="">
-    <img id="introRightLaurel" class="vm-intro-laurel vm-intro-laurel--right" src="/assets/intro/rImg.webp" alt="">
-    <img id="introCenterStatue" class="vm-intro-center" src="/assets/intro/cImg.webp" alt="Veritas MUN Emblem">
+
+    <div class="vm-intro-wreath">
+      <img id="introLeftLaurel" class="vm-intro-laurel vm-intro-laurel--left" src="/assets/intro/lImg.webp" alt="">
+      <img id="introRightLaurel" class="vm-intro-laurel vm-intro-laurel--right" src="/assets/intro/rImg.webp" alt="">
+    </div>
+
+    <div id="introStatueWrap" class="vm-intro-statue-wrap">
+      <div id="introTorchGlow" class="vm-intro-torch-glow"></div>
+      <img id="introCenterStatue" class="vm-intro-center" src="/assets/aistudio/statue_cream_f26982e2.png" alt="Statue of Liberty — Veritas MUN Emblem">
+    </div>
+
+    <div id="introSheen" class="vm-intro-sheen"></div>
   </div>
 
   <div id="introWordmark" class="vm-intro-caption">
     <p class="vm-intro-wordmark">VERITAS MUN</p>
     <p class="vm-intro-tagline">Where diplomacy meets truth</p>
-    <button id="enterSiteBtn" class="vm-intro-enter" type="button">Enter Forum</button>
   </div>
 </div>
 
@@ -143,6 +159,7 @@
 <div id="mobileNavBackdrop" class="vm-drawer-backdrop" aria-hidden="true"></div>
 <aside id="mobileNavDrawer" class="vm-drawer" aria-label="Mobile navigation" aria-hidden="true">
   <div class="vm-drawer-links">
+    <a href="#veritas-experience">The Veritas Experience <span aria-hidden="true">00</span></a>
     <a href="#about">About <span aria-hidden="true">01</span></a>
     <a href="#secretariat">Secretariat <span aria-hidden="true">02</span></a>
     <a href="#conference-info">Conference Information <span aria-hidden="true">03</span></a>
@@ -158,6 +175,20 @@
     <a href="#apply" class="vm-btn-primary">Applications</a>
   </div>
 </aside>
+
+<nav id="storyRail" class="vm-story-rail" aria-label="Scroll chapters">
+  <a href="#top" class="vm-story-tick is-active" data-story-section="top"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">Hero</span></a>
+  <a href="#veritas-experience" class="vm-story-tick" data-story-section="veritas-experience"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">00 Experience</span></a>
+  <a href="#about" class="vm-story-tick" data-story-section="about"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">01 About</span></a>
+  <a href="#secretariat" class="vm-story-tick" data-story-section="secretariat"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">02 Secretariat</span></a>
+  <a href="#conference-info" class="vm-story-tick" data-story-section="conference-info"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">03 Information</span></a>
+  <a href="#committees" class="vm-story-tick" data-story-section="committees"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">04 Committees</span></a>
+  <a href="#schedule" class="vm-story-tick" data-story-section="schedule"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">05 Schedule</span></a>
+  <a href="#faq" class="vm-story-tick" data-story-section="faq"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">06 FAQ</span></a>
+  <a href="#executive-board" class="vm-story-tick" data-story-section="executive-board"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">07 Board</span></a>
+  <a href="#replay-intro" class="vm-story-tick" data-story-section="replay-intro"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">08 Emblem</span></a>
+  <a href="#apply" class="vm-story-tick" data-story-section="apply"><span class="vm-story-dot" aria-hidden="true"></span><span class="vm-story-label">09 Apply</span></a>
+</nav>
 
 <main id="site">
   <!-- UNBOXED EDITORIAL HERO -->
@@ -182,15 +213,16 @@
               An academic forum uniting student delegates in structured debate, rigorous scholarship, and multilateral negotiation across international councils.
             </p>
             <div class="vm-hero-actions">
-              <a href="#conference-info" class="vm-btn-primary">Conference Information</a>
-              <a href="#executive-board" class="vm-editorial-link">Executive Board Directory</a>
+              <a href="#conference-info" class="vm-btn-primary vm-magnetic"><span>Conference Information</span><span class="vm-btn-arrow" aria-hidden="true">&#8594;</span></a>
+              <a href="#executive-board" class="vm-editorial-link"><span>Executive Board Directory</span><span class="vm-btn-arrow" aria-hidden="true">&#8594;</span></a>
             </div>
           </div>
         </div>
 
         <!-- Borderless Sculptural Statue of Liberty Artwork -->
         <div class="vm-hero-sculpture" id="heroVisual">
-          <div class="vm-hero-statue-wrap" aria-hidden="true">
+          <div class="vm-hero-aura" aria-hidden="true"></div>
+          <div class="vm-hero-statue-wrap vm-reveal-mask" aria-hidden="true">
             <img
               id="heroStatue"
               src="/assets/aistudio/statue_cream_f26982e2.png"
@@ -242,6 +274,142 @@
       </div>
     </div>
   </div>
+
+  <!-- INTERACTIVE FEATURE: THE VERITAS EXPERIENCE -->
+  <section id="veritas-experience" class="vm-section vm-section--experience vm-reveal" data-surface="ink" aria-label="The Veritas Experience">
+    <div class="vm-container vm-section-content">
+      <header class="vm-exp-header">
+        <div>
+          <p class="vm-exp-kicker">Interactive Diplomatic Compass</p>
+          <h2 class="vm-exp-title">THE VERITAS EXPERIENCE</h2>
+        </div>
+        <p class="vm-exp-subtitle">
+          Navigate the four pillars of the conference through the living Veritas emblem. Select a coordinate to enter its chamber.
+        </p>
+      </header>
+      <div class="vm-green-rule" aria-hidden="true"></div>
+
+      <div id="experienceStage" class="vm-exp-stage">
+        <!-- SVG Orbital Connecting Lines (Desktop) -->
+        <svg id="experienceLinesSvg" class="vm-exp-lines-svg" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+          <line class="vm-exp-connector" data-exp-line="about" x1="395" y1="186" x2="215" y2="128" />
+          <line class="vm-exp-connector" data-exp-line="secretariat" x1="605" y1="186" x2="785" y2="128" />
+          <line class="vm-exp-connector" data-exp-line="committees" x1="395" y1="374" x2="215" y2="432" />
+          <line class="vm-exp-connector" data-exp-line="executive-board" x1="605" y1="374" x2="785" y2="432" />
+        </svg>
+
+        <!-- Central Emblem-Inspired Interactive Globe -->
+        <div id="experienceGlobeWrap" class="vm-exp-globe-wrap">
+          <div class="vm-exp-halo" aria-hidden="true"></div>
+          <svg class="vm-exp-rings" viewBox="0 0 440 440" aria-hidden="true">
+            <circle class="vm-exp-ring vm-exp-ring--outer" cx="220" cy="220" r="206" />
+            <circle class="vm-exp-ring vm-exp-ring--mid" cx="220" cy="220" r="176" />
+            <circle class="vm-exp-ring vm-exp-ring--inner" cx="220" cy="220" r="144" />
+            <line class="vm-exp-cross" x1="220" y1="8" x2="220" y2="432" />
+            <line class="vm-exp-cross" x1="8" y1="220" x2="432" y2="220" />
+          </svg>
+
+          <img src="/assets/intro/lImg.webp" alt="" class="vm-exp-laurel vm-exp-laurel--left" aria-hidden="true">
+          <img src="/assets/intro/rImg.webp" alt="" class="vm-exp-laurel vm-exp-laurel--right" aria-hidden="true">
+
+          <canvas id="experienceGlobeCanvas" class="vm-exp-canvas" aria-hidden="true"></canvas>
+
+          <img
+            src="/assets/aistudio/statue_cream_f26982e2.png"
+            alt=""
+            class="vm-exp-statue"
+            aria-hidden="true"
+            referrerpolicy="no-referrer"
+          >
+
+          <!-- Perimeter Coordinate Nodes on the Globe (Desktop) -->
+          <button type="button" class="vm-exp-orb-dot vm-exp-orb-dot--tl" data-exp-trigger="about" aria-label="Focus About on globe">
+            <span class="vm-exp-orb-core" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="vm-exp-orb-dot vm-exp-orb-dot--tr" data-exp-trigger="secretariat" aria-label="Focus Secretariat on globe">
+            <span class="vm-exp-orb-core" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="vm-exp-orb-dot vm-exp-orb-dot--bl" data-exp-trigger="committees" aria-label="Focus Committees on globe">
+            <span class="vm-exp-orb-core" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="vm-exp-orb-dot vm-exp-orb-dot--br" data-exp-trigger="executive-board" aria-label="Focus Executive Board on globe">
+            <span class="vm-exp-orb-core" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <!-- 4 Interactive Destinations (Orbital Anchors on Desktop, Clean Touch Grid on Mobile) -->
+        <div class="vm-exp-points" role="navigation" aria-label="Veritas Experience destinations">
+          <button
+            type="button"
+            class="vm-exp-point vm-exp-point--tl is-active"
+            data-exp-dest="about"
+            data-target="#about"
+          >
+            <span class="vm-exp-point-meta">
+              <span class="vm-exp-point-num">01</span>
+              <span class="vm-exp-point-rule" aria-hidden="true"></span>
+            </span>
+            <span class="vm-exp-point-label">ABOUT</span>
+            <span class="vm-exp-point-sub">Mandate &amp; Parliamentary Ethos</span>
+          </button>
+
+          <button
+            type="button"
+            class="vm-exp-point vm-exp-point--tr"
+            data-exp-dest="secretariat"
+            data-target="#secretariat"
+          >
+            <span class="vm-exp-point-meta">
+              <span class="vm-exp-point-num">02</span>
+              <span class="vm-exp-point-rule" aria-hidden="true"></span>
+            </span>
+            <span class="vm-exp-point-label">SECRETARIAT</span>
+            <span class="vm-exp-point-sub">Executive Leadership</span>
+          </button>
+
+          <button
+            type="button"
+            class="vm-exp-point vm-exp-point--bl"
+            data-exp-dest="committees"
+            data-target="#committees"
+          >
+            <span class="vm-exp-point-meta">
+              <span class="vm-exp-point-num">04</span>
+              <span class="vm-exp-point-rule" aria-hidden="true"></span>
+            </span>
+            <span class="vm-exp-point-label">COMMITTEES</span>
+            <span class="vm-exp-point-sub">Assemblies &amp; Crisis Councils</span>
+          </button>
+
+          <button
+            type="button"
+            class="vm-exp-point vm-exp-point--br"
+            data-exp-dest="executive-board"
+            data-target="#executive-board"
+          >
+            <span class="vm-exp-point-meta">
+              <span class="vm-exp-point-num">07</span>
+              <span class="vm-exp-point-rule" aria-hidden="true"></span>
+            </span>
+            <span class="vm-exp-point-label">EXECUTIVE BOARD</span>
+            <span class="vm-exp-point-sub">Directorate &amp; Heads</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Coordinate Dossier Readout -->
+      <div class="vm-exp-readout" id="expReadout" aria-live="polite">
+        <div class="vm-exp-readout-index" id="expReadoutNum">01</div>
+        <div class="vm-exp-readout-copy">
+          <h3 class="vm-exp-readout-title" id="expReadoutTitle">ABOUT</h3>
+          <p class="vm-exp-readout-desc" id="expReadoutDesc">
+            Careful research, direct parliamentary debate, and durable consensus at the core of Veritas MUN.
+          </p>
+        </div>
+        <a href="#about" id="expReadoutAction" class="vm-exp-readout-btn vm-magnetic"><span>Enter Section</span><span class="vm-btn-arrow" aria-hidden="true">&#8594;</span></a>
+      </div>
+    </div>
+  </section>
 
   <!-- 01 ABOUT: LONG-FORM MAGAZINE ARTICLE SPREAD (UNBOXED) -->
   <section id="about" class="vm-section vm-section--cream vm-reveal" data-surface="cream">
@@ -295,147 +463,143 @@
     </div>
   </section>
 
-  <!-- 02 SECRETARIAT: EDITORIAL PHOTOGRAPH-AND-TEXT MONOGRAPH -->
-  <section id="secretariat" class="vm-section vm-section--taupe vm-reveal" data-surface="taupe">
+  <!-- 02 SECRETARIAT: ONE COHESIVE DARK INK EDITORIAL COMPOSITION -->
+  <section id="secretariat" class="vm-section vm-section--ink vm-section--secretariat vm-reveal" data-surface="ink">
     <div class="vm-container vm-section-content">
       <header class="vm-editorial-head vm-editorial-head--split">
         <div>
           <div class="vm-editorial-head-meta">
             <span class="vm-chapter-num" aria-hidden="true">02</span>
-            <span class="vm-chapter-kicker">Executive Stewardship</span>
+            <span class="vm-chapter-kicker">Executive Leadership</span>
           </div>
-          <h2 class="vm-chapter-title">The Secretariat</h2>
+          <h2 class="vm-chapter-title vm-sec-heading">SECRETARIAT</h2>
         </div>
-        <p class="vm-editorial-head-note">
-          Leading academic integrity, diplomatic decorum, and operational orchestration across all council chambers.
+        <p class="vm-editorial-head-note vm-editorial-head-note--ink">
+          Three officers united in academic stewardship, parliamentary impartiality, and institutional governance across every council chamber.
         </p>
       </header>
       <div class="vm-green-rule" aria-hidden="true"></div>
 
-      <div id="secretariatGrid" class="vm-sec-feature">
-        <!-- Lead Asymmetric Photograph-and-Text Plate -->
-        <article class="vm-sec-lead">
-          <figure class="vm-sec-plate">
+      <div id="secretariatGrid" class="vm-sec-trio">
+        <article class="vm-sec-member vm-sec-member--deputy">
+          <div class="vm-sec-member-top">
+            <span class="vm-sec-num" aria-hidden="true">02</span>
+            <span class="vm-sec-sep" aria-hidden="true"></span>
+          </div>
+          <figure class="vm-sec-portrait-frame vm-reveal-mask">
             <img
-              src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_9.00.13_AM__1__294445e1.jpeg"
-              alt="Laila Mohammad — Secretary-General"
+              src="/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg"
+              alt="Laya — Deputy Secretary General"
+              class="vm-sec-portrait"
               loading="lazy"
-              referrerpolicy="no-referrer"
-              onerror="this.parentElement.classList.add('is-missing')"
             >
-            <span class="secretariat-photo-fallback" aria-hidden="true">Laila Mohammad</span>
           </figure>
-
-          <div class="vm-sec-lead-text">
-            <div class="vm-sec-figure-bar">
-              <span class="vm-sec-ordinal">Plate 01</span>
-              <span class="vm-sec-rule" aria-hidden="true"></span>
-            </div>
-            <h3 class="vm-sec-lead-name">Laila Mohammad</h3>
-            <p class="vm-sec-lead-role">Secretary-General</p>
-            <p class="vm-sec-lead-quote">
-              “Principled administration, academic integrity, and disciplined execution across every chamber.”
-            </p>
-            <p class="vm-sec-lead-caption">
-              Oversees conference standards, executive directorate coordination, and parliamentary impartiality for every delegate delegation.
-            </p>
+          <div class="vm-sec-member-meta">
+            <h3 class="vm-sec-member-name">Laya</h3>
+            <p class="vm-sec-member-role">Deputy Secretary General</p>
+            <span class="vm-sec-role-bar" aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Staggered Asymmetric Editorial Diptych -->
-        <div class="vm-sec-diptych">
-          <article class="vm-sec-portrait vm-sec-portrait--elevated">
-            <figure class="vm-sec-plate vm-sec-plate--tall">
-              <img
-                src="/assets/aistudio/WhatsApp_Image_2026-11-03_at_9.48.11_AM__2__b371837c.jpeg"
-                alt="Zain Rawashdeh — Under-Secretary-General"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.parentElement.classList.add('is-missing')"
-              >
-              <span class="secretariat-photo-fallback" aria-hidden="true">Zain Rawashdeh</span>
-            </figure>
-            <div class="vm-sec-caption">
-              <span class="vm-sec-ordinal">Plate 02</span>
-              <h3 class="vm-sec-name">Zain Rawashdeh</h3>
-              <p class="vm-sec-role">Under-Secretary-General</p>
-            </div>
-          </article>
+        <article class="vm-sec-member vm-sec-member--sg">
+          <div class="vm-sec-member-top">
+            <span class="vm-sec-num" aria-hidden="true">01</span>
+            <span class="vm-sec-sep" aria-hidden="true"></span>
+            <span class="vm-sec-rank">Head of Secretariat</span>
+          </div>
+          <figure class="vm-sec-portrait-frame vm-reveal-mask">
+            <img
+              src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_9.00.13_AM__1__294445e1.jpeg"
+              alt="Laila Mohammad — Secretary General"
+              class="vm-sec-portrait"
+              loading="lazy"
+            >
+          </figure>
+          <div class="vm-sec-member-meta">
+            <h3 class="vm-sec-member-name">Laila Mohammad</h3>
+            <p class="vm-sec-member-role">Secretary General</p>
+            <span class="vm-sec-role-bar" aria-hidden="true"></span>
+          </div>
+        </article>
 
-          <article class="vm-sec-portrait vm-sec-portrait--offset">
-            <figure class="vm-sec-plate vm-sec-plate--portrait">
-              <img
-                src="/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg"
-                alt="Laya Shahwan — Deputy Secretary-General"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.parentElement.classList.add('is-missing')"
-              >
-              <span class="secretariat-photo-fallback" aria-hidden="true">Laya Shahwan</span>
-            </figure>
-            <div class="vm-sec-caption">
-              <span class="vm-sec-ordinal">Plate 03</span>
-              <h3 class="vm-sec-name">Laya Shahwan</h3>
-              <p class="vm-sec-role">Deputy Secretary-General</p>
-            </div>
-          </article>
-        </div>
+        <article class="vm-sec-member vm-sec-member--usg">
+          <div class="vm-sec-member-top">
+            <span class="vm-sec-num" aria-hidden="true">03</span>
+            <span class="vm-sec-sep" aria-hidden="true"></span>
+          </div>
+          <figure class="vm-sec-portrait-frame vm-reveal-mask">
+            <img
+              src="/assets/aistudio/WhatsApp_Image_2026-11-03_at_9.48.11_AM__2__b371837c.jpeg"
+              alt="Zain Rawa sheda — Under-Secretary General"
+              class="vm-sec-portrait"
+              loading="lazy"
+            >
+          </figure>
+          <div class="vm-sec-member-meta">
+            <h3 class="vm-sec-member-name">Zain Rawa sheda</h3>
+            <p class="vm-sec-member-role">Under-Secretary General</p>
+            <span class="vm-sec-role-bar" aria-hidden="true"></span>
+          </div>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- 03 CONFERENCE INFORMATION: UNBOXED BROADSHEET DOSSIER ROWS -->
-  <section id="conference-info" class="vm-section vm-section--ink vm-reveal" data-surface="ink">
+  <!-- 03 CONFERENCE INFORMATION: ARCHITECTURAL EDITORIAL DOSSIER -->
+  <section id="conference-info" class="vm-section vm-section--ink vm-section--conference-info vm-reveal" data-surface="ink">
     <div class="vm-container vm-section-content">
-      <div class="vm-dossier-layout">
-        <header class="vm-dossier-aside">
+      <header class="vm-editorial-head vm-editorial-head--split">
+        <div>
           <div class="vm-editorial-head-meta">
             <span class="vm-chapter-num" aria-hidden="true">03</span>
-            <span class="vm-chapter-kicker">Briefing</span>
+            <span class="vm-chapter-kicker">Institutional Briefing</span>
           </div>
-          <h2 class="vm-chapter-title">Conference Information</h2>
-          <div class="vm-green-rule" aria-hidden="true"></div>
-          <p class="vm-dossier-intro">
-            Session format, venue dispatches, and official correspondence channels for faculty advisors and delegations.
-          </p>
-        </header>
-
-        <div id="conferenceInfoGrid" class="vm-dossier-rows">
-          <article class="vm-dossier-row">
-            <div class="vm-dossier-row-idx">Protocol 01</div>
-            <div class="vm-dossier-row-main">
-              <h3 class="vm-dossier-row-title">Parliamentary Format &amp; Debate</h3>
-              <p class="vm-dossier-row-body">
-                Delegates convene across structured General Assemblies, specialized bodies, and fast-moving crisis councils guided by Veritas Rules of Procedure, formal position papers, and collaborative resolution drafting.
-              </p>
-              <p class="vm-dossier-row-meta">In-Person Diplomatic Sessions</p>
-            </div>
-          </article>
-
-          <article class="vm-dossier-row">
-            <div class="vm-dossier-row-idx">Logistics 02</div>
-            <div class="vm-dossier-row-main">
-              <h3 class="vm-dossier-row-title">Dates, Venue &amp; Delegate Registration</h3>
-              <p class="vm-dossier-row-body">
-                Official conference dates, host venue rooms, and delegate handbook materials will be published prior to opening ceremonies.
-              </p>
-              <p class="vm-dossier-row-meta">Venue &amp; Dates: To Be Announced</p>
-            </div>
-          </article>
-
-          <article class="vm-dossier-row">
-            <div class="vm-dossier-row-idx">Dispatch 03</div>
-            <div class="vm-dossier-row-main">
-              <h3 class="vm-dossier-row-title">Secretariat Inquiries &amp; Team Portal</h3>
-              <p class="vm-dossier-row-body">
-                Department leads and Executive Board members may sign in to manage conference operations, schedules, and applications.
-              </p>
-              <p class="vm-dossier-row-meta">
-                <a href="/login" class="vm-info-link">Access Team Portal</a>
-              </p>
-            </div>
-          </article>
+          <h2 class="vm-chapter-title">CONFERENCE INFORMATION</h2>
         </div>
+        <p class="vm-editorial-head-note vm-editorial-head-note--ink">
+          Session format, official dispatches, and direct governance channels for delegations, advisors, and conference staff.
+        </p>
+      </header>
+      <div class="vm-green-rule" aria-hidden="true"></div>
+
+      <div id="conferenceInfoGrid" class="vm-dossier-grid">
+        <article class="vm-dossier-col">
+          <div class="vm-dossier-col-top">
+            <span class="vm-dossier-num" aria-hidden="true">01</span>
+            <span class="vm-dossier-kicker">Protocol</span>
+          </div>
+          <h3 class="vm-dossier-row-title">Parliamentary Format &amp; Debate</h3>
+          <p class="vm-dossier-row-body">
+            Delegates convene across structured General Assemblies, specialized bodies, and fast-moving crisis councils guided by Veritas Rules of Procedure, formal position papers, and collaborative resolution drafting.
+          </p>
+          <p class="vm-dossier-row-meta">In-Person Diplomatic Sessions</p>
+        </article>
+
+        <article class="vm-dossier-col">
+          <div class="vm-dossier-col-top">
+            <span class="vm-dossier-num" aria-hidden="true">02</span>
+            <span class="vm-dossier-kicker">Logistics</span>
+          </div>
+          <h3 class="vm-dossier-row-title">Dates, Venue &amp; Registration</h3>
+          <p class="vm-dossier-row-body">
+            Official conference dates, host venue rooms, and delegate handbook materials will be published prior to opening ceremonies.
+          </p>
+          <p class="vm-dossier-row-meta">Venue &amp; Dates: To Be Announced</p>
+        </article>
+
+        <article class="vm-dossier-col">
+          <div class="vm-dossier-col-top">
+            <span class="vm-dossier-num" aria-hidden="true">03</span>
+            <span class="vm-dossier-kicker">Dispatch</span>
+          </div>
+          <h3 class="vm-dossier-row-title">Secretariat &amp; Team Portal</h3>
+          <p class="vm-dossier-row-body">
+            Department leads and Executive Board members may sign in to manage conference operations, schedules, and applications.
+          </p>
+          <p class="vm-dossier-row-meta">
+            <a href="/login" class="vm-info-link">Access Team Portal</a>
+          </p>
+        </article>
       </div>
     </div>
   </section>
@@ -566,49 +730,59 @@
       </header>
       <div class="vm-green-rule" aria-hidden="true"></div>
 
+      <div class="vm-eb-hnav-wrap">
+        <div id="ebHorizontalNav" class="vm-eb-hnav" role="tablist" aria-label="Browse Executive Board departments"></div>
+      </div>
+
       <div id="ebDirectory" class="vm-eb-editorial" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- DEDICATED REPLAY INTRO SECTION (IMMEDIATELY BEFORE #APPLY) -->
-  <section id="replay-intro" class="vm-section vm-section--taupe vm-reveal" data-surface="taupe">
+  <!-- DEDICATED REPLAY INTRO CLOSING EXHIBITION (IMMEDIATELY BEFORE #APPLY) -->
+  <section id="replay-intro" class="vm-section vm-section--replay vm-reveal" data-surface="ink">
     <div class="vm-container vm-section-content">
       <div class="vm-replay-folio">
-        <div class="vm-replay-visual">
-          <div class="vm-replay-crest-wrap">
-            <img
-              src="/assets/aistudio/WhatsApp_Image_2026-11-18_at_12.05.00_PM__2__7bc802b0.jpeg"
-              alt="Veritas MUN Official Emblem"
-              class="vm-replay-emblem-img"
-              loading="lazy"
-            >
-          </div>
-          <span class="vm-replay-plate-caption">Fig. 08 &mdash; Official Veritas Seal</span>
-        </div>
-
         <div class="vm-replay-editorial">
           <div class="vm-editorial-head-meta">
             <span class="vm-chapter-num" aria-hidden="true">08</span>
             <span class="vm-chapter-kicker">Opening Sequence</span>
           </div>
-          <h2 class="vm-replay-title">Revisit the Emblem Formation</h2>
+          <h2 class="vm-replay-title">REVISIT<br>THE EMBLEM</h2>
           <div class="vm-green-rule" aria-hidden="true"></div>
           <p class="vm-replay-epigraph">
             “Meridian lines, twin laurel boughs, and the torch of truth—assembled frame by frame.”
           </p>
           <p class="vm-replay-copy">
-            Replay the full Veritas MUN opening ceremony from its initial spherical outline through the complete institutional wordmark without reloading the page.
+            Experience the full Veritas MUN opening ceremony again—from the living wireframe globe and growing laurel wreath to the emergence of the institutional seal—played automatically without reloading the page.
           </p>
           <div class="vm-replay-actions">
-            <button type="button" id="replayIntroBtn" class="vm-btn-primary">Replay Intro</button>
+            <button type="button" id="replayIntroBtn" class="vm-btn-primary vm-magnetic"><span>Replay Intro</span><span class="vm-btn-arrow" aria-hidden="true">&#8635;</span></button>
           </div>
+        </div>
+
+        <div class="vm-replay-visual">
+          <div class="vm-replay-medallion">
+            <svg class="vm-replay-rings" viewBox="0 0 420 420" aria-hidden="true">
+              <circle class="vm-replay-ring vm-replay-ring--outer" cx="210" cy="210" r="202" />
+              <circle class="vm-replay-ring vm-replay-ring--inner" cx="210" cy="210" r="184" />
+            </svg>
+            <div class="vm-replay-crest-wrap vm-reveal-mask">
+              <img
+                src="/assets/aistudio/WhatsApp_Image_2026-11-18_at_12.05.00_PM__2__7bc802b0.jpeg"
+                alt="Veritas MUN Official Emblem"
+                class="vm-replay-emblem-img"
+                loading="lazy"
+              >
+            </div>
+          </div>
+          <span class="vm-replay-plate-caption">Plate 08 &mdash; Official Veritas Institutional Seal</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 09 APPLICATIONS: DISTINCTIVE ASYMMETRIC VOLUNTEER & SECURITY PRESENTATIONS -->
-  <section id="apply" class="vm-section vm-section--ink vm-reveal" data-surface="ink">
+  <!-- 09 APPLICATIONS: CLEAN EDITORIAL LEDGER ON WARM TAUPE -->
+  <section id="apply" class="vm-section vm-section--taupe vm-reveal" data-surface="taupe">
     <div class="vm-container vm-section-content">
       <header class="vm-editorial-head vm-editorial-head--split">
         <div>
@@ -616,10 +790,10 @@
             <span class="vm-chapter-num" aria-hidden="true">09</span>
             <span class="vm-chapter-kicker">Recruitment &amp; Operations</span>
           </div>
-          <h2 class="vm-chapter-title">Applications</h2>
+          <h2 class="vm-chapter-title">APPLICATIONS</h2>
         </div>
-        <p id="applyDescription" class="vm-editorial-head-note vm-editorial-head-note--ink">
-          Applications for Veritas MUN departments are managed below. Select an open track to submit your experience and supporting proof.
+        <p id="applyDescription" class="vm-editorial-head-note">
+          Applications for Veritas MUN departments are currently closed. Check back on the homepage for future recruitment announcements.
         </p>
       </header>
       <div class="vm-green-rule" aria-hidden="true"></div>

@@ -14,10 +14,10 @@ import {
   validateEbMemberInput
 } from './executiveBoardLogic';
 
-test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 35 unique entries verbatim', () => {
+test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 unique entries verbatim', () => {
   assert.equal(INITIAL_EB_STRUCTURE.length, 13);
   assert.equal(DEFAULT_EB_DEPARTMENTS.length, 13);
-  assert.equal(DEFAULT_EB_MEMBERS.length, 35);
+  assert.equal(DEFAULT_EB_MEMBERS.length, 36);
 
   const expectedOrder = [
     'Secretariat',
@@ -41,7 +41,7 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 35 u
 
   // Verify every named member appears exactly once
   const nameKeys = DEFAULT_EB_MEMBERS.map((m) => m.full_name.trim().toLowerCase());
-  assert.equal(new Set(nameKeys).size, 35);
+  assert.equal(new Set(nameKeys).size, 36);
 
   // Verify exact spelling & role details
   const findMember = (name: string) => DEFAULT_EB_MEMBERS.find((m) => m.full_name === name);
@@ -53,6 +53,8 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 35 u
   assert.equal(findMember('Mohamed eh nahas')?.role, 'Male head');
   assert.equal(findMember('Jad yassin')?.role, 'Head');
   assert.equal(findMember('Ahmed Magdi')?.role, 'Co-Head');
+  assert.equal(findMember('Ariana Ali')?.role, 'Member');
+  assert.equal(findMember('Ariana Ali')?.department_id, 'dept-marketing');
   assert.equal(findMember('Lily Rabia')?.role, 'Head');
 });
 

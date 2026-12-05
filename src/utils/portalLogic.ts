@@ -55,24 +55,24 @@ export const DEFAULT_TEAM_CARDS: TeamCardRow[] = [
   {
     id: 'default-laila',
     full_name: 'Laila Mohammad',
-    title: 'Secretary-General',
+    title: 'Secretary General',
     photo_url: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_9.00.13_AM__1__294445e1.jpeg',
     sort_order: 0,
     visible: true
   },
   {
-    id: 'default-zain',
-    full_name: 'Zain Rawashdeh',
-    title: 'Under-Secretary-General',
-    photo_url: '/assets/aistudio/WhatsApp_Image_2026-11-03_at_9.48.11_AM__2__b371837c.jpeg',
+    id: 'default-laya',
+    full_name: 'Laya',
+    title: 'Deputy Secretary General',
+    photo_url: '/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg',
     sort_order: 1,
     visible: true
   },
   {
-    id: 'default-laya',
-    full_name: 'Laya Shahwan',
-    title: 'Deputy Secretary-General',
-    photo_url: '/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg',
+    id: 'default-zain',
+    full_name: 'Zain Rawa sheda',
+    title: 'Under-Secretary General',
+    photo_url: '/assets/aistudio/WhatsApp_Image_2026-11-03_at_9.48.11_AM__2__b371837c.jpeg',
     sort_order: 2,
     visible: true
   }

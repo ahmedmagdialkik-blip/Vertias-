@@ -62,6 +62,7 @@ from (
     ('Marketing', 'Ahmed Tamer El Sayed', 'Member', 2),
     ('Marketing', 'Rital Marwan Dahdal', 'Member', 3),
     ('Marketing', 'Mostafa Mahmoud Abdou', 'Member', 4),
+    ('Marketing', 'Ariana Ali', 'Member', 5),
 
     ('DCC', 'Leen Obeidat', 'Head', 0),
     ('DCC', 'Majd Alnajjar', 'Co-Head', 1),

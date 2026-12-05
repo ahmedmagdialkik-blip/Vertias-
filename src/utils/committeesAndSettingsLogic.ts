@@ -41,19 +41,19 @@ export interface PublicTrackView {
 
 export const DEFAULT_APPLICATION_SETTINGS: ApplicationSettings = {
   description:
-    'Applications for Veritas MUN departments are managed below. Select an open track to submit your experience and supporting proof.',
+    'Applications for Veritas MUN departments are currently closed. Check back on the homepage for future recruitment announcements.',
   volunteer: {
-    open: true,
+    open: false,
     visible: true,
     button_text: 'Apply as Volunteer'
   },
   security: {
-    open: true,
+    open: false,
     visible: true,
     button_text: 'Apply as Security'
   },
   press: {
-    open: true,
+    open: false,
     visible: true,
     button_text: 'APPLY AS PRESS'
   }

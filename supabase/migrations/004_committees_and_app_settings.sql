@@ -66,16 +66,21 @@ insert into public.site_content (key, value)
 values (
   'application_settings',
   '{
-    "description": "Applications for Veritas MUN departments are managed below. Select an open track to submit your experience and supporting proof.",
+    "description": "Applications for Veritas MUN departments are currently closed. Check back on the homepage for future recruitment announcements.",
     "volunteer": {
-      "open": true,
+      "open": false,
       "visible": true,
       "button_text": "Apply as Volunteer"
     },
     "security": {
-      "open": true,
+      "open": false,
       "visible": true,
       "button_text": "Apply as Security"
+    },
+    "press": {
+      "open": false,
+      "visible": true,
+      "button_text": "APPLY AS PRESS"
     }
   }'::jsonb
 )
@@ -100,6 +105,8 @@ begin
     track_key := 'volunteer';
   elsif norm_track = 'security' then
     track_key := 'security';
+  elsif norm_track = 'press' then
+    track_key := 'press';
   else
     return false;
   end if;
@@ -110,12 +117,12 @@ begin
   limit 1;
 
   if cfg is null then
-    return true;
+    return false;
   end if;
 
   open_val := cfg -> track_key ->> 'open';
   if open_val is null then
-    return true;
+    return false;
   end if;
 
   return lower(open_val) = 'true';

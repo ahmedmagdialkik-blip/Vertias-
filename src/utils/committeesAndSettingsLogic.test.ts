@@ -20,9 +20,9 @@ import {
 
 test('normalizeApplicationSettings applies defaults and respects independent track flags', () => {
   const fallback = normalizeApplicationSettings(null);
-  assert.equal(fallback.volunteer.open, true);
-  assert.equal(fallback.security.open, true);
-  assert.equal(fallback.press.open, true);
+  assert.equal(fallback.volunteer.open, false);
+  assert.equal(fallback.security.open, false);
+  assert.equal(fallback.press.open, false);
   assert.equal(fallback.volunteer.visible, true);
   assert.equal(fallback.security.visible, true);
   assert.equal(fallback.press.visible, true);
