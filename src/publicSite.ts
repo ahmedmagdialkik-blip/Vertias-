@@ -1689,7 +1689,7 @@ function renderSecretariat(cards?: TeamCardRow[]) {
   const fallbackOfficers = [
     {
       num: '02',
-      name: 'Laya',
+      name: 'Laya Shahwan',
       role: 'Deputy Secretary General',
       variant: 'deputy',
       photoUrl: DEFAULT_PHOTOS.deputy
@@ -1720,7 +1720,7 @@ function renderSecretariat(cards?: TeamCardRow[]) {
         if (dsg) {
           ordered.push({
             num: '02',
-            name: dsg.full_name || 'Laya',
+            name: dsg.full_name || 'Laya Shahwan',
             role: dsg.title || 'Deputy Secretary General',
             variant: 'deputy',
             photoUrl: safeHref(dsg.photo_url) || DEFAULT_PHOTOS.deputy
@@ -3247,7 +3247,7 @@ const EXPERIENCE_DESTINATIONS: Record<ExperienceDestId, ExperienceDest> = {
     id: 'secretariat',
     num: '02',
     title: 'SECRETARIAT',
-    desc: 'Laila Mohammad, Laya, and Zain Rawa sheda uniting academic integrity and executive stewardship.',
+    desc: 'Laila Mohammad, Laya Shahwan, and Zain Rawa sheda uniting academic integrity and executive stewardship.',
     target: '#secretariat',
     lat: 0.42,
     lon: 0.78

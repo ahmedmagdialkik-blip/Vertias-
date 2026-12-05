@@ -62,7 +62,7 @@ export const DEFAULT_TEAM_CARDS: TeamCardRow[] = [
   },
   {
     id: 'default-laya',
-    full_name: 'Laya',
+    full_name: 'Laya Shahwan',
     title: 'Deputy Secretary General',
     photo_url: '/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg',
     sort_order: 1,

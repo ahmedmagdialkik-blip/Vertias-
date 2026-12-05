@@ -38,7 +38,7 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     sort_order: 0,
     members: [
       { full_name: 'Laila Mohammad', role: 'Secretary General (SG)' },
-      { full_name: 'Laya', role: 'Deputy Secretary General (DSG)' },
+      { full_name: 'Laya Shahwan', role: 'Deputy Secretary General (DSG)' },
       { full_name: 'Zain Rawa sheda', role: 'Under-Secretary General (USG)' }
     ]
   },
@@ -92,7 +92,7 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     name: 'Volunteers',
     sort_order: 6,
     members: [
-      { full_name: 'Mohamed eh nahas', role: 'Male head' },
+      { full_name: 'Mohammad El Nahas', role: 'Male head' },
       { full_name: 'Juana Hamdan', role: 'Female Head' },
       { full_name: 'Thalia Barakat', role: 'Co-Head' }
     ]
@@ -112,9 +112,9 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     name: 'Design',
     sort_order: 8,
     members: [
-      { full_name: 'Jad yassin', role: 'Head' },
+      { full_name: 'Jad Yassin', role: 'Head' },
       { full_name: 'Saud Alanzi', role: 'Head' },
-      { full_name: 'Helen Manal Sadi', role: 'Co-Head' }
+      { full_name: 'Mira Yasin', role: 'Member' }
     ]
   },
   {
@@ -123,7 +123,7 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     sort_order: 9,
     members: [
       { full_name: 'Naya Barakat', role: 'Head' },
-      { full_name: 'Mohammed El Nahas', role: 'Member' },
+      { full_name: 'Mohammad El Nahas', role: 'Head' },
       { full_name: 'Ahmed Tamer El Sayed', role: 'Member' },
       { full_name: 'Rital Marwan Dahdal', role: 'Member' },
       { full_name: 'Mostafa Mahmoud Abdou', role: 'Member' },
@@ -145,8 +145,8 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     name: 'Ceremonies',
     sort_order: 11,
     members: [
-      { full_name: 'Ghalyah Alabduldayem', role: 'Head' },
-      { full_name: 'Aiten Mohamed', role: 'Co-Head' }
+      { full_name: 'Aiten Mohamed', role: 'Head' },
+      { full_name: 'Ghalyah Alabduldayem', role: 'Co-Head' }
     ]
   },
   {

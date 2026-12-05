@@ -39,19 +39,26 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 u
     expectedOrder
   );
 
-  // Verify every named member appears exactly once
-  const nameKeys = DEFAULT_EB_MEMBERS.map((m) => m.full_name.trim().toLowerCase());
-  assert.equal(new Set(nameKeys).size, 36);
+  // Verify every member appears at most once per department
+  const deptNameKeys = DEFAULT_EB_MEMBERS.map((m) => `${m.department_id}:${m.full_name.trim().toLowerCase()}`);
+  assert.equal(new Set(deptNameKeys).size, 36);
 
   // Verify exact spelling & role details
   const findMember = (name: string) => DEFAULT_EB_MEMBERS.find((m) => m.full_name === name);
-  assert.equal(findMember('Laila Mohammad')?.role, 'Secretary General (SG)');
-  assert.equal(findMember('Laya')?.role, 'Deputy Secretary General (DSG)');
+  const findDeptMember = (deptId: string, name: string) =>
+    DEFAULT_EB_MEMBERS.find((m) => m.department_id === deptId && m.full_name === name);
+
+  assert.equal(findMember('Laya Shahwan')?.role, 'Deputy Secretary General (DSG)');
   assert.equal(findMember('Zain Rawa sheda')?.role, 'Under-Secretary General (USG)');
   assert.equal(findMember('Ahmad El Amir')?.role, 'Logistics');
   assert.equal(findMember('Amal Houalla')?.role, 'Co-Female Head');
-  assert.equal(findMember('Mohamed eh nahas')?.role, 'Male head');
-  assert.equal(findMember('Jad yassin')?.role, 'Head');
+  assert.equal(findDeptMember('dept-volunteers', 'Mohammad El Nahas')?.role, 'Male head');
+  assert.equal(findMember('Jad Yassin')?.role, 'Head');
+  assert.equal(findDeptMember('dept-design', 'Mira Yasin')?.role, 'Member');
+  assert.equal(findMember('Helen Manal Sadi'), undefined);
+  assert.equal(findDeptMember('dept-marketing', 'Mohammad El Nahas')?.role, 'Head');
+  assert.equal(findMember('Aiten Mohamed')?.role, 'Head');
+  assert.equal(findMember('Ghalyah Alabduldayem')?.role, 'Co-Head');
   assert.equal(findMember('Ahmed Magdi')?.role, 'Co-Head');
   assert.equal(findMember('Ariana Ali')?.role, 'Member');
   assert.equal(findMember('Ariana Ali')?.department_id, 'dept-marketing');
