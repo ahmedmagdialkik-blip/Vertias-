@@ -17,7 +17,7 @@ import {
 test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 unique entries verbatim', () => {
   assert.equal(INITIAL_EB_STRUCTURE.length, 13);
   assert.equal(DEFAULT_EB_DEPARTMENTS.length, 13);
-  assert.equal(DEFAULT_EB_MEMBERS.length, 36);
+  assert.equal(DEFAULT_EB_MEMBERS.length, 37);
 
   const expectedOrder = [
     'Secretariat',
@@ -41,7 +41,7 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 u
 
   // Verify every member appears at most once per department
   const deptNameKeys = DEFAULT_EB_MEMBERS.map((m) => `${m.department_id}:${m.full_name.trim().toLowerCase()}`);
-  assert.equal(new Set(deptNameKeys).size, 36);
+  assert.equal(new Set(deptNameKeys).size, 37);
 
   // Verify exact spelling & role details
   const findMember = (name: string) => DEFAULT_EB_MEMBERS.find((m) => m.full_name === name);
@@ -63,6 +63,7 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 u
   assert.equal(findMember('Ariana Ali')?.role, 'Member');
   assert.equal(findMember('Ariana Ali')?.department_id, 'dept-marketing');
   assert.equal(findMember('Lily Rabia')?.role, 'Head');
+  assert.equal(findDeptMember('dept-pr', 'Ahmed Tamer El Sayed')?.role, 'Co-Head');
 });
 
 test('groupEbByDepartment respects sort_order and omits empty departments on public view unless includeEmpty', () => {
@@ -138,7 +139,7 @@ test('changeEbMemberDepartment moves member to new department and reindexes both
 
   assert.deepEqual(
     prMembers.map((m) => m.full_name),
-    ['Lily Rabia', 'Ahmed Magdi']
+    ['Lily Rabia', 'Ahmed Tamer El Sayed', 'Ahmed Magdi']
   );
   assert.deepEqual(
     itMembers.map((m) => m.full_name),

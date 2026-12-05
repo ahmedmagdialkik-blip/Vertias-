@@ -57,6 +57,7 @@ from (
     ('Ceremonies', 'Aiten Mohamed', 'Head', 0),
     ('Ceremonies', 'Ghalyah Alabduldayem', 'Co-Head', 1),
 
-    ('PR', 'Lily Rabia', 'Head', 0)
+    ('PR', 'Lily Rabia', 'Head', 0),
+    ('PR', 'Ahmed Tamer El Sayed', 'Co-Head', 1)
 ) as v(dept_name, full_name, role, sort_order)
 join public.eb_departments d on d.name = v.dept_name;

@@ -153,7 +153,10 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     slug: 'pr',
     name: 'PR',
     sort_order: 12,
-    members: [{ full_name: 'Lily Rabia', role: 'Head' }]
+    members: [
+      { full_name: 'Lily Rabia', role: 'Head' },
+      { full_name: 'Ahmed Tamer El Sayed', role: 'Co-Head' }
+    ]
   }
 ];
 
