@@ -78,23 +78,23 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     ]
   },
   {
-    slug: 'human-resources',
-    name: 'Human Resources',
-    sort_order: 5,
-    members: [
-      { full_name: 'Rodina Mostafa', role: 'Head' },
-      { full_name: 'Adam Abu Ghalwa', role: 'Head' },
-      { full_name: 'Talia Almuhtadi', role: 'Co-Head' }
-    ]
-  },
-  {
     slug: 'volunteers',
     name: 'Volunteers',
-    sort_order: 6,
+    sort_order: 5,
     members: [
       { full_name: 'Mohammad El Nahas', role: 'Male head' },
       { full_name: 'Juana Hamdan', role: 'Female Head' },
       { full_name: 'Thalia Barakat', role: 'Co-Head' }
+    ]
+  },
+  {
+    slug: 'human-resources',
+    name: 'Human Resources',
+    sort_order: 6,
+    members: [
+      { full_name: 'Rodina Mostafa', role: 'Head' },
+      { full_name: 'Adam Abu Ghalwa', role: 'Head' },
+      { full_name: 'Talia Almuhtadi', role: 'Co-Head' }
     ]
   },
   {
