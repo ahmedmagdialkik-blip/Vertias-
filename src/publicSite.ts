@@ -1011,8 +1011,9 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     const fadeStart = vh * 1.15;
     const fadeEnd = vh * 0.92;
     if (footerTop >= fadeStart) return 1;
-    if (footerTop <= fadeEnd) return 0;
-    return (footerTop - fadeEnd) / (fadeStart - fadeEnd);
+    if (footerTop <= fadeEnd) return 0.45;
+    const t = (footerTop - fadeEnd) / (fadeStart - fadeEnd);
+    return 0.45 + t * 0.55;
   };
 
   const stopRaf = () => {

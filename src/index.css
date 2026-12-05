@@ -18,10 +18,10 @@
   :root {
     --vm-ink: #1A1217;
     --vm-ink-elevated: #22181E;
-    --vm-ink-muted: rgba(26, 18, 23, 0.78);
+    --vm-ink-muted: rgba(26, 18, 23, 0.84);
     --vm-cream: #EDE6D6;
     --vm-cream-elevated: #F5EFE3;
-    --vm-cream-muted: rgba(237, 230, 214, 0.88);
+    --vm-cream-muted: rgba(237, 230, 214, 0.9);
     --vm-taupe: #BAB1A0;
     --vm-taupe-deep: #9E9381;
     --vm-laurel: #2F6B34;
@@ -107,8 +107,8 @@
     object-position: center center;
     pointer-events: none;
     opacity: 1;
-    -webkit-mask-image: linear-gradient(to left, black 14%, rgba(0, 0, 0, 0.74) 55%, rgba(0, 0, 0, 0.3) 84%, transparent 100%);
-    mask-image: linear-gradient(to left, black 14%, rgba(0, 0, 0, 0.74) 55%, rgba(0, 0, 0, 0.3) 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to left, black 18%, rgba(0, 0, 0, 0.78) 55%, rgba(0, 0, 0, 0.42) 84%, rgba(0, 0, 0, 0.16) 100%);
+    mask-image: linear-gradient(to left, black 18%, rgba(0, 0, 0, 0.78) 55%, rgba(0, 0, 0, 0.42) 84%, rgba(0, 0, 0, 0.16) 100%);
     transform: translateZ(0);
     will-change: transform, opacity;
     contain: strict;
@@ -985,19 +985,25 @@
   }
 
   .vm-section--ink {
-    background: linear-gradient(180deg, rgba(26, 18, 23, 0.92) 0%, rgba(20, 14, 18, 0.94) 100%);
+    background: linear-gradient(180deg, rgba(26, 18, 23, 0.56) 0%, rgba(20, 14, 18, 0.62) 100%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     color: var(--vm-cream);
     transition: background-color 0.55s ease;
   }
 
   .vm-section--cream {
-    background: #EDE6D6;
+    background: rgba(237, 230, 214, 0.66);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     color: var(--vm-ink);
     transition: background-color 0.55s ease;
   }
 
   .vm-section--taupe {
-    background: #BAB1A0;
+    background: rgba(186, 177, 160, 0.68);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     color: var(--vm-ink);
     transition: background-color 0.55s ease;
   }
@@ -1304,9 +1310,9 @@
   .vm-hero {
     background: linear-gradient(
       108deg,
-      rgba(26, 18, 23, 0.82) 0%,
-      rgba(26, 18, 23, 0.54) 56%,
-      rgba(26, 18, 23, 0.28) 100%
+      rgba(26, 18, 23, 0.68) 0%,
+      rgba(26, 18, 23, 0.42) 56%,
+      rgba(26, 18, 23, 0.16) 100%
     );
     color: var(--vm-cream);
     padding-top: calc(76px + clamp(16px, 2.2vw, 30px));
@@ -1670,7 +1676,9 @@
   .marquee-strip {
     position: relative;
     z-index: 5;
-    background: var(--vm-ink-elevated);
+    background: rgba(34, 24, 30, 0.58);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     border-top: 1px solid var(--vm-rule-dark);
     border-bottom: 1px solid var(--vm-rule-dark);
     padding: 14px 0;
@@ -1701,7 +1709,9 @@
 
   /* ===== THE VERITAS EXPERIENCE: INTERACTIVE EMBLEM COMPASS ===== */
   .vm-section--experience {
-    background: linear-gradient(180deg, rgba(26, 18, 23, 0.82) 0%, rgba(26, 18, 23, 0.92) 100%);
+    background: linear-gradient(180deg, rgba(26, 18, 23, 0.52) 0%, rgba(26, 18, 23, 0.6) 100%);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
     border-bottom: 1px solid var(--vm-rule-dark);
   }
 
@@ -2217,6 +2227,11 @@
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 32px clamp(32px, 5vw, 84px);
     align-items: start;
+    padding: clamp(24px, 3.2vw, 36px);
+    background: rgba(245, 239, 227, 0.72);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
   }
 
   .about-prose {
@@ -2316,7 +2331,9 @@
 
   /* ===== 02 SECRETARIAT: UNIFIED LUXURY EDITORIAL TRIPTYCH ===== */
   .vm-section--secretariat {
-    background: #1A1217;
+    background: linear-gradient(180deg, rgba(26, 18, 23, 0.56) 0%, rgba(20, 14, 18, 0.62) 100%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     border-top: 1px solid var(--vm-rule-dark);
     border-bottom: 1px solid var(--vm-rule-dark);
   }
@@ -2341,9 +2358,13 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    padding: 0;
+    padding: clamp(16px, 2vw, 22px);
+    background: rgba(26, 18, 23, 0.64);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(186, 177, 160, 0.18);
     cursor: pointer;
-    transition: transform 0.45s var(--vm-ease-out), opacity 0.45s var(--vm-ease-out);
+    transition: transform 0.45s var(--vm-ease-out), opacity 0.45s var(--vm-ease-out), background-color 0.25s ease, border-color 0.25s ease;
   }
 
   .vm-anim-ready .vm-section--secretariat:not(.is-visible) .vm-sec-member {
@@ -2576,15 +2597,20 @@
 
   /* ===== 03 CONFERENCE INFORMATION: ARCHITECTURAL 3-COLUMN DOSSIER ===== */
   .vm-section--conference-info {
-    background: linear-gradient(180deg, rgba(22, 15, 19, 0.94) 0%, rgba(26, 18, 23, 0.92) 100%);
+    background: linear-gradient(180deg, rgba(22, 15, 19, 0.58) 0%, rgba(26, 18, 23, 0.58) 100%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     border-bottom: 1px solid var(--vm-rule-dark);
   }
 
   .vm-dossier-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--vm-rule-dark);
-    border-bottom: 1px solid var(--vm-rule-dark);
+    border: 1px solid var(--vm-rule-dark);
+    background: rgba(22, 15, 19, 0.68);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    padding: 0 clamp(18px, 2.5vw, 32px);
   }
 
   .vm-dossier-col {
@@ -2751,8 +2777,11 @@
     grid-template-columns: minmax(0, 4.5fr) minmax(0, 7.5fr);
     gap: 24px clamp(28px, 5vw, 68px);
     align-items: center;
-    padding: clamp(20px, 3vw, 36px) 0;
-    border-bottom: 1px solid var(--vm-rule-light);
+    padding: clamp(24px, 3vw, 38px);
+    background: rgba(245, 239, 227, 0.76);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
   }
 
   .vm-editorial-tba-display {
@@ -2811,8 +2840,11 @@
     display: grid;
     grid-template-columns: minmax(0, 7.5fr) minmax(0, 4.5fr);
     gap: 24px clamp(28px, 5vw, 64px);
-    padding: clamp(24px, 3.5vw, 44px) 0;
-    border-bottom: 1px solid var(--vm-rule-dark);
+    padding: clamp(24px, 3.5vw, 42px) clamp(20px, 3vw, 34px);
+    background: rgba(22, 15, 19, 0.68);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-dark);
   }
 
   .vm-schedule-tba-meta {
@@ -2834,8 +2866,11 @@
   }
 
   .vm-faq-tba-open {
-    padding: 8px 0 28px;
-    border-bottom: 1px solid var(--vm-rule-light);
+    padding: clamp(22px, 2.8vw, 32px);
+    background: rgba(237, 230, 214, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
   }
 
   @media (max-width: 767px) {
@@ -2866,8 +2901,11 @@
     display: grid;
     grid-template-columns: minmax(140px, 240px) minmax(0, 1fr);
     gap: 20px clamp(24px, 4vw, 56px);
-    padding-bottom: clamp(28px, 4vw, 44px);
-    border-bottom: 1px solid var(--vm-rule-light);
+    padding: clamp(24px, 3.2vw, 36px);
+    background: rgba(245, 239, 227, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
     align-items: start;
   }
 
@@ -2940,6 +2978,11 @@
   .vm-comm-ledger {
     display: flex;
     flex-direction: column;
+    padding: 0 clamp(18px, 2.8vw, 32px);
+    background: rgba(245, 239, 227, 0.74);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
   }
 
   .vm-comm-row {
@@ -2949,6 +2992,10 @@
     padding: clamp(22px, 3vw, 32px) 0;
     border-bottom: 1px solid var(--vm-rule-light);
     align-items: start;
+  }
+
+  .vm-comm-row:last-child {
+    border-bottom: 0;
   }
 
   .vm-comm-row-num {
@@ -3086,7 +3133,11 @@
   .vm-schedule-list {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--vm-rule-dark);
+    padding: 0 clamp(18px, 2.8vw, 32px);
+    background: rgba(22, 15, 19, 0.68);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-dark);
   }
 
   .vm-schedule-row {
@@ -3097,6 +3148,10 @@
     border-bottom: 1px solid var(--vm-rule-dark);
     align-items: baseline;
     text-shadow: 0 2px 14px rgba(10, 6, 8, 0.85);
+  }
+
+  .vm-schedule-row:last-child {
+    border-bottom: 0;
   }
 
   .vm-schedule-time {
@@ -3158,12 +3213,20 @@
   .vm-faq-ledger {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--vm-rule-light);
+    padding: 4px clamp(18px, 2.6vw, 28px);
+    background: rgba(237, 230, 214, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
   }
 
   .vm-faq-item {
     border-bottom: 1px solid var(--vm-rule-light);
     transition: border-color 0.2s ease;
+  }
+
+  .vm-faq-item:last-child {
+    border-bottom: 0;
   }
 
   .vm-faq-item.is-open {
@@ -3314,7 +3377,9 @@
     list-style: none;
     margin: 0;
     padding: 6px;
-    background: var(--vm-cream-elevated);
+    background: rgba(245, 239, 227, 0.9);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border: 1px solid var(--vm-laurel);
     box-shadow: 0 20px 44px rgba(26, 18, 23, 0.22);
   }
@@ -3382,6 +3447,10 @@
   /* Horizontal Scrollable Department Navigation Strip */
   .vm-eb-hnav-wrap {
     margin-bottom: clamp(28px, 4vw, 44px);
+    padding: 0 6px;
+    background: rgba(245, 239, 227, 0.62);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     border-top: 1px solid var(--vm-rule-light);
     border-bottom: 1px solid var(--vm-rule-light);
   }
@@ -3475,7 +3544,9 @@
   /* Tier 1: Full-Width Dark Ink Secretariat Anchor Spread */
   .vm-eb-masthead {
     scroll-margin-top: 96px;
-    background: var(--vm-ink);
+    background: rgba(26, 18, 23, 0.78);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     color: var(--vm-cream);
     padding: clamp(32px, 4.5vw, 54px);
     border-top: 2px solid var(--vm-bright);
@@ -3638,8 +3709,11 @@
 
   .vm-eb-dept-folio {
     min-width: 0;
-    scroll-margin-top: 92px;
-    padding: clamp(34px, 4.8vw, 58px) 0;
+    scroll-margin-top: 96px;
+    padding: clamp(30px, 4.2vw, 50px) clamp(18px, 2.6vw, 30px);
+    background: rgba(237, 230, 214, 0.74);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     border-top: 1px solid rgba(47, 107, 52, 0.34);
     display: grid;
     grid-template-columns: minmax(250px, 4.3fr) minmax(0, 7.7fr);
@@ -3667,9 +3741,7 @@
   }
 
   .vm-eb-dept-folio--accent {
-    background: rgba(245, 239, 227, 0.62);
-    padding-left: clamp(16px, 2.4vw, 28px);
-    padding-right: clamp(16px, 2.4vw, 28px);
+    background: rgba(245, 239, 227, 0.82);
     border-left: 2px solid var(--vm-laurel);
   }
 
@@ -3855,7 +3927,9 @@
 
   /* ===== 08 REPLAY INTRO CLOSING EXHIBITION ===== */
   .vm-section--replay {
-    background: radial-gradient(ellipse 90% 80% at 72% 50%, rgba(26, 18, 23, 0.54) 0%, rgba(26, 18, 23, 0.88) 72%, rgba(18, 12, 16, 0.94) 100%);
+    background: radial-gradient(ellipse 90% 80% at 72% 50%, rgba(26, 18, 23, 0.38) 0%, rgba(26, 18, 23, 0.58) 72%, rgba(18, 12, 16, 0.66) 100%);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
     color: var(--vm-cream);
     border-top: 1px solid var(--vm-rule-dark);
     border-bottom: 1px solid var(--vm-rule-dark);
@@ -4000,7 +4074,11 @@
   .vm-apply-folios {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--vm-rule-light);
+    padding: 0 clamp(18px, 2.6vw, 30px);
+    background: rgba(237, 230, 214, 0.76);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--vm-rule-light);
   }
 
   .vm-apply-folio {
@@ -4012,6 +4090,10 @@
     align-items: center;
     background: transparent;
     color: var(--vm-ink);
+  }
+
+  .vm-apply-folio:last-child {
+    border-bottom: 0;
   }
 
   .vm-apply-track-roman {
@@ -4117,7 +4199,9 @@
   /* ===== MONUMENTAL DARK INK FOOTER ===== */
   .site-footer {
     position: relative;
-    background: rgba(26, 18, 23, 0.88);
+    background: rgba(26, 18, 23, 0.66);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     color: var(--vm-cream);
     border-top: 1px solid var(--vm-rule-dark);
     padding-top: clamp(56px, 7.5vw, 108px);
