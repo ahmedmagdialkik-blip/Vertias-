@@ -54,7 +54,7 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 u
   assert.equal(findMember('Amal Houalla')?.role, 'Co-Female Head');
   assert.equal(findDeptMember('dept-volunteers', 'Mohammad El Nahas')?.role, 'Male head');
   assert.equal(findMember('Jad Yassin')?.role, 'Head');
-  assert.equal(findDeptMember('dept-design', 'Mira Yasin')?.role, 'Member');
+  assert.equal(findDeptMember('dept-design', 'Mira Yasin')?.role, 'Head');
   assert.equal(findMember('Helen Manal Sadi'), undefined);
   assert.equal(findDeptMember('dept-marketing', 'Mohammad El Nahas')?.role, 'Head');
   assert.equal(findMember('Aiten Mohamed')?.role, 'Head');
@@ -62,7 +62,7 @@ test('INITIAL_EB_STRUCTURE contains Secretariat plus 12 departments and all 36 u
   assert.equal(findMember('Ahmed Magdi')?.role, 'Co-Head');
   assert.equal(findMember('Ariana Ali')?.role, 'Member');
   assert.equal(findMember('Ariana Ali')?.department_id, 'dept-marketing');
-  assert.equal(findMember('Lily Rabia')?.role, 'Head');
+  assert.equal(findMember('Lily Rabia')?.role, 'Co-Head');
   assert.equal(findDeptMember('dept-pr', 'Ahmed Tamer El Sayed')?.role, 'Co-Head');
 });
 

@@ -114,7 +114,7 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     members: [
       { full_name: 'Jad Yassin', role: 'Head' },
       { full_name: 'Saud Alanzi', role: 'Head' },
-      { full_name: 'Mira Yasin', role: 'Member' }
+      { full_name: 'Mira Yasin', role: 'Head' }
     ]
   },
   {
@@ -154,7 +154,7 @@ export const INITIAL_EB_STRUCTURE: readonly InitialEbDepartmentSeed[] = [
     name: 'PR',
     sort_order: 12,
     members: [
-      { full_name: 'Lily Rabia', role: 'Head' },
+      { full_name: 'Lily Rabia', role: 'Co-Head' },
       { full_name: 'Ahmed Tamer El Sayed', role: 'Co-Head' }
     ]
   }
