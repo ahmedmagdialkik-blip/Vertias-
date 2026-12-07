@@ -245,26 +245,26 @@ function initOriginalBackdropAndIntro(): {
     targetOpacity: number;
   }
 
+  let viewportW = window.innerWidth || 1280;
+  let viewportH = window.innerHeight || 800;
+
   const leaves: LeafItem[] = [];
   const buildLeaves = () => {
     if (!leavesHost) return;
     leavesHost.textContent = '';
     leaves.length = 0;
-    const count = phoneQuery.matches ? 8 : 16;
-    const vw = window.innerWidth || 1280;
-    const vh = window.innerHeight || 800;
+    const count = phoneQuery.matches ? 6 : 10;
+    const vw = viewportW;
+    const vh = viewportH;
 
     for (let i = 0; i < count; i++) {
-      const w = (phoneQuery.matches ? 16 : 18) + Math.random() * (phoneQuery.matches ? 12 : 18);
+      const w = (phoneQuery.matches ? 16 : 18) + Math.random() * (phoneQuery.matches ? 10 : 16);
       const d = Math.random();
       const el = document.createElement('div');
       el.className = 'leaf';
       el.innerHTML = `<svg width="${w.toFixed(1)}" height="${(w * 0.45).toFixed(1)}" viewBox="0 0 60 27" aria-hidden="true"><path d="M2 14C14 1 40 0 58 13 40 27 14 27 2 14Z" fill="#2F6B34"/><path d="M4 14H56" stroke="#BAB1A0" stroke-width="1" opacity=".52"/></svg>`;
-      if (!phoneQuery.matches && d > 0.25) {
-        el.style.filter = `blur(${(d * 1.6).toFixed(2)}px)`;
-      }
       leavesHost.appendChild(el);
-      const baseOp = 0.11 + d * 0.16;
+      const baseOp = 0.14 + d * 0.16;
       leaves.push({
         el,
         d,
@@ -318,15 +318,15 @@ function initOriginalBackdropAndIntro(): {
   };
 
   const sizeCanvas = () => {
+    viewportW = window.innerWidth || 1280;
+    viewportH = window.innerHeight || 800;
     if (!canvas || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth || 1280;
-    const h = window.innerHeight || 800;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(viewportW * dpr);
+    canvas.height = Math.round(viewportH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (globeState.free && !introActive) {
-      globeState.Rpx = Math.max(w, h) * 0.56;
+      globeState.Rpx = Math.max(viewportW, viewportH) * 0.56;
     }
   };
   sizeCanvas();
@@ -336,13 +336,13 @@ function initOriginalBackdropAndIntro(): {
       const w = stageEl.getBoundingClientRect().width;
       if (w > 20) return w;
     }
-    return Math.min(window.innerWidth || 1280, window.innerHeight || 800) * 0.74;
+    return Math.min(viewportW, viewportH) * 0.74;
   };
 
   const drawGlobe = () => {
     if (!ctx) return;
-    const w = window.innerWidth || 1280;
-    const h = window.innerHeight || 800;
+    const w = viewportW;
+    const h = viewportH;
     ctx.clearRect(0, 0, w, h);
     if (globeState.a <= 0.002) return;
 
@@ -353,11 +353,34 @@ function initOriginalBackdropAndIntro(): {
     const ct = Math.cos(tilt);
     const st = Math.sin(tilt);
 
-    // Smoothly interpolate between light-surface ink lines (#1A1217) and dark-surface cream/sage lines (#EDE6D6)
     const m = globeState.inkMix;
     const r = Math.round(237 + (26 - 237) * m);
     const g = Math.round(230 + (18 - 230) * m);
     const b = Math.round(214 + (23 - 214) * m);
+
+    const frontPath = new Path2D();
+    const backPath = new Path2D();
+    const arcDraw = globeState.arcDraw;
+
+    const addCurve = (fn: (t: number) => [number, number, number], maxSteps: number) => {
+      let prevX = 0;
+      let prevY = 0;
+      let prevZ = 0;
+      let hasPrev = false;
+      const limit = Math.max(2, Math.floor(maxSteps * arcDraw));
+      for (let i = 0; i <= limit; i++) {
+        const pt = fn(i / maxSteps);
+        if (hasPrev) {
+          const target = pt[2] + prevZ > 0 ? frontPath : backPath;
+          target.moveTo(prevX, prevY);
+          target.lineTo(pt[0], pt[1]);
+        }
+        prevX = pt[0];
+        prevY = pt[1];
+        prevZ = pt[2];
+        hasPrev = true;
+      }
+    };
 
     const project = (lat: number, lon: number): [number, number, number] => {
       const l = lon + globeState.rot;
@@ -368,49 +391,41 @@ function initOriginalBackdropAndIntro(): {
       return [X + x * S, Y - (y * ct - z * st) * S, y * st + z * ct];
     };
 
-    const drawCurve = (fn: (t: number) => [number, number, number], maxSteps = 64) => {
-      let prev: [number, number, number] | null = null;
-      const limit = Math.max(2, Math.floor(maxSteps * globeState.arcDraw));
-      for (let i = 0; i <= limit; i++) {
-        const p = fn(i / maxSteps);
-        if (prev) {
-          const depthAlpha = ((p[2] + prev[2]) / 2 > 0 ? 0.56 : 0.16) * globeState.a;
-          ctx.strokeStyle = `rgba(${r},${g},${b},${depthAlpha.toFixed(3)})`;
-          ctx.lineWidth = m > 0.5 ? 1 : 1.05;
-          ctx.beginPath();
-          ctx.moveTo(prev[0], prev[1]);
-          ctx.lineTo(p[0], p[1]);
-          ctx.stroke();
-        }
-        prev = p;
-      }
-    };
-
-    // Latitude rings
+    // Latitude rings (batched)
     for (let k = -4; k <= 4; k++) {
       const lat = (k * Math.PI) / 10;
-      drawCurve(t => project(lat, t * Math.PI * 2), 64);
+      addCurve(t => project(lat, t * Math.PI * 2), 40);
     }
-    // Longitude meridians
+    // Longitude meridians (batched)
     for (let k = 0; k < 12; k++) {
       const lon = (k * Math.PI) / 6;
-      drawCurve(t => project(-Math.PI / 2 + t * Math.PI, lon), 48);
+      addCurve(t => project(-Math.PI / 2 + t * Math.PI, lon), 28);
     }
 
+    ctx.lineWidth = m > 0.5 ? 1 : 1.05;
+    ctx.strokeStyle = `rgba(${r},${g},${b},${(0.16 * globeState.a).toFixed(3)})`;
+    ctx.stroke(backPath);
+
+    ctx.strokeStyle = `rgba(${r},${g},${b},${(0.56 * globeState.a).toFixed(3)})`;
+    ctx.stroke(frontPath);
+
     // Crisp outer horizon ring drawing progressively
-    if (globeState.arcDraw > 0.02) {
+    if (arcDraw > 0.02) {
       ctx.strokeStyle = `rgba(${r},${g},${b},${(0.36 * globeState.a).toFixed(3)})`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(X, Y, S, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * globeState.arcDraw);
+      ctx.arc(X, Y, S, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * arcDraw);
       ctx.stroke();
     }
   };
 
   const renderLeavesStaticOrStep = (dt: number, now: number, freezeMotion: boolean) => {
-    const w = window.innerWidth || 1280;
-    const h = window.innerHeight || 800;
-    leaves.forEach(l => {
+    const w = viewportW;
+    const h = viewportH;
+    const introDim = introActive && !introLeaving ? 0.45 : 1;
+    const tNow = now / 2600;
+    for (let i = 0; i < leaves.length; i++) {
+      const l = leaves[i];
       if (!freezeMotion) {
         l.y += l.sp * dt * (0.6 + l.d);
         l.rt += l.rs * dt;
@@ -419,15 +434,15 @@ function initOriginalBackdropAndIntro(): {
           l.x = Math.random() * w;
         }
       }
-      const swayX = freezeMotion ? 0 : Math.sin(now / 2600 + l.ph) * l.am - mouseX * 52 * l.d;
-      const swayY = freezeMotion ? 0 : -mouseY * 32 * l.d;
-      const px = l.x + swayX;
-      const py = l.y + swayY;
-      l.el.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) rotate(${l.rt.toFixed(1)}deg) scale(${l.sc.toFixed(2)})`;
-      const desiredOp = introActive && !introLeaving ? l.targetOpacity * 0.45 : l.targetOpacity;
-      l.opacity += (desiredOp - l.opacity) * (freezeMotion ? 1 : Math.min(1, dt * 3));
-      l.el.style.opacity = l.opacity.toFixed(3);
-    });
+      const swayX = freezeMotion ? 0 : Math.sin(tNow + l.ph) * l.am - mouseX * 48 * l.d;
+      const swayY = freezeMotion ? 0 : -mouseY * 28 * l.d;
+      l.el.style.transform = `translate3d(${(l.x + swayX).toFixed(1)}px,${(l.y + swayY).toFixed(1)}px,0) rotate(${l.rt.toFixed(1)}deg) scale(${l.sc.toFixed(2)})`;
+      const desiredOp = l.targetOpacity * introDim;
+      if (Math.abs(desiredOp - l.opacity) > 0.008) {
+        l.opacity += (desiredOp - l.opacity) * (freezeMotion ? 1 : Math.min(1, dt * 3));
+        l.el.style.opacity = l.opacity.toFixed(3);
+      }
+    }
   };
 
   const stopBgLoop = () => {
@@ -867,7 +882,7 @@ function initOriginalBackdropAndIntro(): {
     'resize',
     () => {
       sizeCanvas();
-      if (leaves.length !== (phoneQuery.matches ? 8 : 16)) {
+      if (leaves.length !== (phoneQuery.matches ? 6 : 10)) {
         buildLeaves();
       }
       if (reduceMotionQuery.matches && !portalPaused) {
@@ -944,8 +959,8 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   }
   const video: HTMLVideoElement = maybeVideo;
 
-  const LERP_FACTOR = 0.08;
-  const MIN_TIME_DELTA_SEC = 0.016;
+  const LERP_FACTOR = 0.14;
+  const MIN_TIME_DELTA_SEC = 0.04;
   const DEFAULT_DESKTOP_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_ff77abed_scrub.mp4';
   const DEFAULT_MOBILE_VIDEO = '/assets/aistudio/Statue_of_Liberty_torch_ignites_f42923cf_819c889c_6518446a_scrub.mp4';
 
@@ -966,7 +981,6 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
 
   const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const phoneVideoQuery = window.matchMedia('(max-width: 767px)');
-  const footerEl = document.querySelector<HTMLElement>('.site-footer');
   const getMode = () => resolveBgVideoPlaybackMode(phoneVideoQuery.matches, reduceMotionQuery.matches);
 
   let paused = document.documentElement.classList.contains('is-portal-route');
@@ -982,13 +996,27 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   let smoothedFade = 1;
   let lastAppliedFade = 1;
   let rafId = 0;
+  let cachedScrollHeight = document.documentElement.scrollHeight;
+  let cachedInnerHeight = window.innerHeight || 800;
+
+  const refreshDimensions = () => {
+    cachedScrollHeight = document.documentElement.scrollHeight;
+    cachedInnerHeight = window.innerHeight || 800;
+  };
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const dimObserver = new ResizeObserver(() => {
+      refreshDimensions();
+    });
+    dimObserver.observe(document.documentElement);
+  }
 
   const computeTargetTime = (): number => {
     if (!metadataReady || duration <= 0) return 0;
     const progress = computeScrollProgress(
       window.scrollY,
-      document.documentElement.scrollHeight,
-      window.innerHeight
+      cachedScrollHeight,
+      cachedInnerHeight
     );
     return progress * duration;
   };
@@ -1142,6 +1170,7 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   };
 
   const onScrollOrResize = () => {
+    refreshDimensions();
     if (syncVideoSource()) return;
     if (document.hidden || paused) return;
     if (phoneVideoQuery.matches && !decoderPrimed) {
@@ -1149,6 +1178,17 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     }
     if (!metadataReady) return;
     targetFooterFade = computeFooterFade();
+    if (getMode() === 'scroll-scrub') {
+      targetTime = computeTargetTime();
+    }
+    scheduleFrame();
+  };
+
+  const onScroll = () => {
+    if (document.hidden || paused || !metadataReady) return;
+    if (phoneVideoQuery.matches && !decoderPrimed) {
+      primeMobileDecoder();
+    }
     if (getMode() === 'scroll-scrub') {
       targetTime = computeTargetTime();
     }
@@ -1175,7 +1215,7 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
     }
   });
 
-  window.addEventListener('scroll', onScrollOrResize, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScrollOrResize, { passive: true });
   window.addEventListener('touchstart', onGesturePrime, { passive: true });
   window.addEventListener('pointerdown', onGesturePrime, { passive: true });
@@ -1238,7 +1278,6 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
 function initAmbientLightingAndHeroChoreography() {
   const rootStyle = document.documentElement.style;
   const heroSection = document.getElementById('top');
-  const heroVisual = document.getElementById('heroVisual');
   const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -1264,46 +1303,23 @@ function initAmbientLightingAndHeroChoreography() {
   }
   window.addEventListener('intro:complete', markHeroEntered);
 
-  // Subtle smoothed cursor-responsive lighting & foreground/background hero parallax
+  // Subtle GPU-only hero typography parallax without full-viewport radial-gradient repaints
   let targetNx = 0;
   let targetNy = 0;
-  let targetXPct = 50;
-  let targetYPct = 38;
   let curNx = 0;
   let curNy = 0;
-  let curXPct = 50;
-  let curYPct = 38;
   let rafId = 0;
-
-  const applyVars = () => {
-    rootStyle.setProperty('--mx', `${curXPct.toFixed(2)}%`);
-    rootStyle.setProperty('--my', `${curYPct.toFixed(2)}%`);
-    rootStyle.setProperty('--hero-px', `${(-curNx * 6).toFixed(2)}px`);
-    rootStyle.setProperty('--hero-py', `${(-curNy * 4).toFixed(2)}px`);
-    rootStyle.setProperty('--statue-px', `${(curNx * 10).toFixed(2)}px`);
-    rootStyle.setProperty('--statue-py', `${(curNy * 8).toFixed(2)}px`);
-    if (heroVisual) {
-      heroVisual.style.setProperty('--hero-aura-x', `${(50 + curNx * 14).toFixed(1)}%`);
-      heroVisual.style.setProperty('--hero-aura-y', `${(44 + curNy * 12).toFixed(1)}%`);
-    }
-  };
 
   const stepAmbient = () => {
     rafId = 0;
     if (reduceMotion.matches || document.documentElement.classList.contains('is-portal-route')) return;
-    const ease = 0.12;
+    const ease = 0.14;
     curNx += (targetNx - curNx) * ease;
     curNy += (targetNy - curNy) * ease;
-    curXPct += (targetXPct - curXPct) * ease;
-    curYPct += (targetYPct - curYPct) * ease;
-    applyVars();
+    rootStyle.setProperty('--hero-px', `${(-curNx * 6).toFixed(2)}px`);
+    rootStyle.setProperty('--hero-py', `${(-curNy * 4).toFixed(2)}px`);
 
-    if (
-      Math.abs(targetNx - curNx) > 0.002 ||
-      Math.abs(targetNy - curNy) > 0.002 ||
-      Math.abs(targetXPct - curXPct) > 0.05 ||
-      Math.abs(targetYPct - curYPct) > 0.05
-    ) {
+    if (Math.abs(targetNx - curNx) > 0.005 || Math.abs(targetNy - curNy) > 0.005) {
       rafId = requestAnimationFrame(stepAmbient);
     }
   };
@@ -1318,6 +1334,7 @@ function initAmbientLightingAndHeroChoreography() {
     'pointermove',
     e => {
       if (!finePointer.matches || reduceMotion.matches || e.pointerType === 'touch') return;
+      if (window.scrollY > (window.innerHeight || 800)) return;
       const ptr = computeNormalizedPointer(
         e.clientX,
         e.clientY,
@@ -1327,8 +1344,6 @@ function initAmbientLightingAndHeroChoreography() {
       );
       targetNx = ptr.nx;
       targetNy = ptr.ny;
-      targetXPct = ptr.xPct;
-      targetYPct = ptr.yPct;
       kickAmbient();
     },
     { passive: true }
@@ -1337,8 +1352,6 @@ function initAmbientLightingAndHeroChoreography() {
   document.addEventListener('mouseleave', () => {
     targetNx = 0;
     targetNy = 0;
-    targetXPct = 50;
-    targetYPct = 38;
     kickAmbient();
   });
 }
@@ -1387,9 +1400,9 @@ function initMagneticButtons() {
 function initHeroStatueTilt() {
   const stage = document.getElementById('heroVisual');
   const statue = document.getElementById('heroStatue') as HTMLElement | null;
+  if (!stage || !statue || stage.hidden) return;
   const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (!stage || !statue) return;
 
   const resetTilt = () => {
     statue.style.setProperty('--statueTiltX', '0deg');
@@ -1421,32 +1434,7 @@ function initHeroStatueTilt() {
 }
 
 function initMarquee() {
-  const tracks = Array.from(document.querySelectorAll<HTMLElement>('.marquee-track'));
-  if (tracks.length === 0) return;
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let offset = 0;
-  let last = performance.now();
-
-  function step(now: number) {
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-    last = now;
-    if (reduceMotion.matches || document.documentElement.classList.contains('is-portal-route')) {
-      tracks.forEach(tr => {
-        tr.style.transform = 'translate3d(0,0,0)';
-      });
-    } else if (!document.hidden) {
-      offset += 16 * dt;
-      tracks.forEach(tr => {
-        const group = tr.firstElementChild as HTMLElement | null;
-        const loopWidth = group ? group.getBoundingClientRect().width : 0;
-        if (loopWidth > 0) {
-          tr.style.transform = `translate3d(-${(offset % loopWidth).toFixed(2)}px,0,0)`;
-        }
-      });
-    }
-    requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
+  // Handled cleanly on the compositor thread via CSS @keyframes vm-marquee
 }
 
 function initNavigationAndProgress() {
@@ -1537,27 +1525,28 @@ function initNavigationAndProgress() {
     })
     .filter((entry): entry is { link: HTMLAnchorElement; sec: HTMLElement } => Boolean(entry));
 
+  let cachedScrollHeight = document.documentElement.scrollHeight;
+  let cachedVh = window.innerHeight || 800;
+  let scrollRafId = 0;
+
+  if (surfaceSections.length > 0) {
+    document.body.classList.remove('is-light-surface');
+    document.documentElement.style.setProperty('--ambient-alpha', '0.1');
+    document.documentElement.style.setProperty('--ambient-wash', 'rgba(26, 18, 23, 0)');
+  }
+
   const syncScroll = () => {
+    scrollRafId = 0;
     if (document.documentElement.classList.contains('is-portal-route')) return;
-    const progress = computeScrollProgress(
-      window.scrollY,
-      document.documentElement.scrollHeight,
-      window.innerHeight
-    );
+    const sy = window.scrollY;
+    const progress = computeScrollProgress(sy, cachedScrollHeight, cachedVh);
     if (progressBar) {
       progressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
     }
 
-    // Keep surface contrast unified on clear dark canvas so the background video & globe remain sharp
-    if (surfaceSections.length > 0) {
-      document.body.classList.remove('is-light-surface');
-      document.documentElement.style.setProperty('--ambient-alpha', '0.1');
-      document.documentElement.style.setProperty('--ambient-wash', 'rgba(26, 18, 23, 0)');
-    }
-
-    const probeY = window.innerHeight * 0.36;
+    const probeY = cachedVh * 0.36;
     let activeNav: { link: HTMLAnchorElement; sec: HTMLElement } | null = null;
-    if (window.scrollY > 90) {
+    if (sy > 90) {
       for (const entry of sections) {
         if (entry.sec.hidden) continue;
         const rect = entry.sec.getBoundingClientRect();
@@ -1590,8 +1579,27 @@ function initNavigationAndProgress() {
     });
   };
 
-  window.addEventListener('scroll', syncScroll, { passive: true });
-  window.addEventListener('resize', syncScroll, { passive: true });
+  const scheduleSyncScroll = () => {
+    if (!scrollRafId) {
+      scrollRafId = requestAnimationFrame(syncScroll);
+    }
+  };
+
+  const onResize = () => {
+    cachedScrollHeight = document.documentElement.scrollHeight;
+    cachedVh = window.innerHeight || 800;
+    scheduleSyncScroll();
+  };
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const dimObserver = new ResizeObserver(() => {
+      cachedScrollHeight = document.documentElement.scrollHeight;
+    });
+    dimObserver.observe(document.documentElement);
+  }
+
+  window.addEventListener('scroll', scheduleSyncScroll, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
   syncScroll();
 }
 
@@ -2632,8 +2640,6 @@ function initEbDropdown() {
 }
 
 let ebScrollSpyObserver: IntersectionObserver | null = null;
-let ebRevealObserver: IntersectionObserver | null = null;
-let ebScrollListenerCleanup: (() => void) | null = null;
 
 function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMemberRecord[]) {
   const host = document.getElementById('ebDirectory');
@@ -2644,14 +2650,6 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
   if (ebScrollSpyObserver) {
     ebScrollSpyObserver.disconnect();
     ebScrollSpyObserver = null;
-  }
-  if (ebRevealObserver) {
-    ebRevealObserver.disconnect();
-    ebRevealObserver = null;
-  }
-  if (ebScrollListenerCleanup) {
-    ebScrollListenerCleanup();
-    ebScrollListenerCleanup = null;
   }
 
   const deptList = Array.isArray(departments) && departments.length > 0 ? departments : DEFAULT_EB_DEPARTMENTS;
@@ -2712,14 +2710,9 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
     const deptEl = document.createElement('section');
     deptEl.id = deptId;
     deptEl.className = isSecretariatLead
-      ? 'eb-dept vm-eb-masthead'
-      : `eb-dept vm-eb-dept-folio ${isGallerySpread ? 'vm-eb-dept-folio--gallery' : 'vm-eb-dept-folio--ledger'}${isAccentFolio ? ' vm-eb-dept-folio--accent' : ''}`;
+      ? 'eb-dept vm-eb-masthead is-dept-visible'
+      : `eb-dept vm-eb-dept-folio is-dept-visible ${isGallerySpread ? 'vm-eb-dept-folio--gallery' : 'vm-eb-dept-folio--ledger'}${isAccentFolio ? ' vm-eb-dept-folio--accent' : ''}`;
     deptEl.setAttribute('aria-label', group.department.name);
-    if (!isSecretariatLead && !reduceMotion.matches) {
-      deptEl.style.transitionDelay = `${(idx % 3) * 55}ms`;
-    } else {
-      deptEl.classList.add('is-dept-visible');
-    }
 
     const headEl = document.createElement('div');
     headEl.className = 'eb-dept-head';
@@ -2884,33 +2877,6 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
     setActiveDepartment(deptEntries[0].deptId, false);
   }
 
-  const syncEbScrollState = () => {
-    const vh = window.innerHeight || 800;
-    const headerOffset = window.innerWidth < 1024 ? 76 : 96;
-    const spyLine = Math.min(vh * 0.42, headerOffset + vh * 0.26);
-
-    let matchedId = deptEntries[0]?.deptId || '';
-    for (const entry of deptEntries) {
-      const rect = entry.deptEl.getBoundingClientRect();
-      if (rect.top < vh * 0.98 && rect.bottom > -40) {
-        entry.deptEl.classList.add('is-dept-visible');
-      }
-      if (rect.top <= spyLine && rect.bottom > headerOffset) {
-        matchedId = entry.deptId;
-      }
-    }
-    if (matchedId) {
-      setActiveDepartment(matchedId, true);
-    }
-  };
-
-  window.addEventListener('scroll', syncEbScrollState, { passive: true });
-  window.addEventListener('resize', syncEbScrollState, { passive: true });
-  ebScrollListenerCleanup = () => {
-    window.removeEventListener('scroll', syncEbScrollState);
-    window.removeEventListener('resize', syncEbScrollState);
-  };
-
   if (typeof IntersectionObserver !== 'undefined') {
     ebScrollSpyObserver = new IntersectionObserver(
       entries => {
@@ -2928,32 +2894,7 @@ function renderExecutiveBoard(departments?: EbDepartmentRecord[], members?: EbMe
     );
 
     deptEntries.forEach(entry => ebScrollSpyObserver?.observe(entry.deptEl));
-
-    if (!reduceMotion.matches) {
-      ebRevealObserver = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              (entry.target as HTMLElement).classList.add('is-dept-visible');
-              ebRevealObserver?.unobserve(entry.target);
-            }
-          });
-        },
-        { rootMargin: '80px 0px 80px 0px', threshold: 0.01 }
-      );
-      deptEntries.forEach(entry => {
-        if (!entry.deptEl.classList.contains('is-dept-visible')) {
-          ebRevealObserver?.observe(entry.deptEl);
-        }
-      });
-    } else {
-      deptEntries.forEach(entry => entry.deptEl.classList.add('is-dept-visible'));
-    }
-  } else {
-    deptEntries.forEach(entry => entry.deptEl.classList.add('is-dept-visible'));
   }
-
-  syncEbScrollState();
 }
 
 function renderApplications(rawSettings?: ApplicationSettings) {
@@ -3143,23 +3084,6 @@ function initSectionReveal() {
 
   document.documentElement.classList.add('vm-anim-ready');
 
-  const revealVisible = () => {
-    const vh = window.innerHeight || 800;
-    targets.forEach(el => {
-      if (el.classList.contains('is-visible')) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.top < vh * 0.96 && rect.bottom > -40) {
-        el.classList.add('is-visible');
-      }
-    });
-    document.querySelectorAll<HTMLElement>('.vm-eb-dept-folio:not(.is-dept-visible)').forEach(folio => {
-      const rect = folio.getBoundingClientRect();
-      if (rect.top < vh * 0.96 && rect.bottom > -40) {
-        folio.classList.add('is-dept-visible');
-      }
-    });
-  };
-
   const io = new IntersectionObserver(
     entries => {
       entries.forEach(entry => {
@@ -3169,14 +3093,24 @@ function initSectionReveal() {
         }
       });
     },
-    { rootMargin: '0px 0px -4% 0px', threshold: 0.01 }
+    { rootMargin: '80px 0px 80px 0px', threshold: 0.01 }
   );
 
   targets.forEach(el => io.observe(el));
-  window.addEventListener('scroll', revealVisible, { passive: true });
-  window.addEventListener('resize', revealVisible, { passive: true });
-  window.addEventListener('hashchange', revealVisible);
-  revealVisible();
+
+  const revealInitial = () => {
+    const vh = window.innerHeight || 800;
+    targets.forEach(el => {
+      if (el.classList.contains('is-visible')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < vh * 0.98 && rect.bottom > -40) {
+        el.classList.add('is-visible');
+        io.unobserve(el);
+      }
+    });
+  };
+  window.addEventListener('hashchange', revealInitial);
+  revealInitial();
 }
 
 type ExperienceDestId = 'about' | 'secretariat' | 'committees' | 'executive-board';
@@ -3259,9 +3193,10 @@ function initVeritasExperience() {
   let targetTiltX = 0;
   let targetTiltY = 0;
   let rafId = 0;
-  let isVisible = true;
+  let isVisible = typeof IntersectionObserver === 'undefined';
   let switchTimer: number | null = null;
   let lastNow = performance.now();
+  let canvasCssSize = 240;
 
   const navigateToTarget = (targetSelector: string) => {
     const targetEl = document.querySelector<HTMLElement>(targetSelector);
@@ -3331,16 +3266,15 @@ function initVeritasExperience() {
 
   const sizeCanvas = () => {
     const rect = canvas.getBoundingClientRect();
-    const cssSize = Math.max(160, Math.round(rect.width || 240));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(cssSize * dpr);
-    canvas.height = Math.round(cssSize * dpr);
+    canvasCssSize = Math.max(160, Math.round(rect.width || 240));
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(canvasCssSize * dpr);
+    canvas.height = Math.round(canvasCssSize * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
   const renderCanvas = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = canvas.width / dpr || 240;
+    const size = canvasCssSize || 240;
     const cx = size / 2;
     const cy = size / 2;
     const R = size * 0.44;
@@ -3362,43 +3296,59 @@ function initVeritasExperience() {
       return [cx + x * R, cy - (y * ct - z * st) * R, y * st + z * ct];
     };
 
-    const drawSphereLine = (
+    const frontNormal = new Path2D();
+    const backNormal = new Path2D();
+    const frontHighlight = new Path2D();
+    const backHighlight = new Path2D();
+
+    const addSphereCurve = (
       fn: (t: number) => [number, number, number],
       steps: number,
       highlight = false
     ) => {
-      let prev: [number, number, number] | null = null;
+      let prevX = 0;
+      let prevY = 0;
+      let prevZ = 0;
+      let hasPrev = false;
+      const frontTarget = highlight ? frontHighlight : frontNormal;
+      const backTarget = highlight ? backHighlight : backNormal;
       for (let i = 0; i <= steps; i++) {
         const pt = fn(i / steps);
-        if (prev) {
-          const front = (pt[2] + prev[2]) / 2 > 0;
-          if (highlight) {
-            ctx.strokeStyle = front ? 'rgba(114, 189, 122, 0.72)' : 'rgba(79, 154, 87, 0.22)';
-            ctx.lineWidth = 1.25;
-          } else {
-            ctx.strokeStyle = front ? 'rgba(237, 230, 214, 0.34)' : 'rgba(186, 177, 160, 0.1)';
-            ctx.lineWidth = 0.9;
-          }
-          ctx.beginPath();
-          ctx.moveTo(prev[0], prev[1]);
-          ctx.lineTo(pt[0], pt[1]);
-          ctx.stroke();
+        if (hasPrev) {
+          const target = pt[2] + prevZ > 0 ? frontTarget : backTarget;
+          target.moveTo(prevX, prevY);
+          target.lineTo(pt[0], pt[1]);
         }
-        prev = pt;
+        prevX = pt[0];
+        prevY = pt[1];
+        prevZ = pt[2];
+        hasPrev = true;
       }
     };
 
-    // Latitude lines + equator highlight
+    // Latitude lines + equator highlight (batched)
     for (let k = -3; k <= 3; k++) {
       const lat = (k * Math.PI) / 8;
-      drawSphereLine(t => project(lat, t * Math.PI * 2), 48, k === 0);
+      addSphereCurve(t => project(lat, t * Math.PI * 2), 36, k === 0);
     }
 
-    // Longitude meridians
+    // Longitude meridians (batched)
     for (let k = 0; k < 10; k++) {
       const lon = (k * Math.PI) / 5;
-      drawSphereLine(t => project(-Math.PI / 2 + t * Math.PI, lon), 36, false);
+      addSphereCurve(t => project(-Math.PI / 2 + t * Math.PI, lon), 26, false);
     }
+
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(186, 177, 160, 0.1)';
+    ctx.stroke(backNormal);
+    ctx.strokeStyle = 'rgba(237, 230, 214, 0.34)';
+    ctx.stroke(frontNormal);
+
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = 'rgba(79, 154, 87, 0.22)';
+    ctx.stroke(backHighlight);
+    ctx.strokeStyle = 'rgba(114, 189, 122, 0.72)';
+    ctx.stroke(frontHighlight);
 
     // Active destination coordinate beacon on the sphere
     const [ax, ay, az] = project(active.lat, active.lon - currentRot * 0.55);
