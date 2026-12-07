@@ -28,13 +28,11 @@ import {
   computeExperienceGlobeFocus,
   computeMagneticButtonOffset,
   computeNormalizedPointer,
-  computeScrollBackgroundState,
   computeScrollProgress,
   computeStatueTilt,
   resolveBgVideoPlaybackMode,
   resolveInitialMode,
   resolveResponsiveBgVideoSrc,
-  SCROLL_BG_PALETTE,
   shouldApplyScrubSeek
 } from './utils/veritasLogic';
 
@@ -315,16 +313,7 @@ function initOriginalBackdropAndIntro(): {
   const surfaceSections = Array.from(document.querySelectorAll<HTMLElement>('[data-surface]'));
 
   const detectCenterSurface = (): number => {
-    if (introActive && !introLeaving) return 0;
-    const probeY = (window.innerHeight || 800) * 0.5;
-    for (const sec of surfaceSections) {
-      if (sec.hidden) continue;
-      const rect = sec.getBoundingClientRect();
-      if (rect.top <= probeY && rect.bottom >= probeY) {
-        const surface = sec.dataset.surface;
-        return surface === 'cream' || surface === 'taupe' ? 1 : 0;
-      }
-    }
+    // All homepage sections are clear over the dark torch video canvas; keep globe lines crisp cream.
     return 0;
   };
 
@@ -1005,15 +994,7 @@ function initScrollBackgroundVideo(): { setPaused: (paused: boolean) => void } {
   };
 
   const computeFooterFade = (): number => {
-    if (!footerEl) return 1;
-    const vh = Math.max(1, window.innerHeight);
-    const footerTop = footerEl.getBoundingClientRect().top;
-    const fadeStart = vh * 1.15;
-    const fadeEnd = vh * 0.92;
-    if (footerTop >= fadeStart) return 1;
-    if (footerTop <= fadeEnd) return 0.45;
-    const t = (footerTop - fadeEnd) / (fadeStart - fadeEnd);
-    return 0.45 + t * 0.55;
+    return 1;
   };
 
   const stopRaf = () => {
@@ -1567,35 +1548,11 @@ function initNavigationAndProgress() {
       progressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
     }
 
-    // Smooth surface contrast & atmospheric mood transition across dark ink <-> cream <-> taupe sections
+    // Keep surface contrast unified on clear dark canvas so the background video & globe remain sharp
     if (surfaceSections.length > 0) {
-      const focalY = window.scrollY + window.innerHeight * 0.48;
-      const anchors = surfaceSections
-        .filter(sec => !sec.hidden)
-        .map(sec => {
-          const rect = sec.getBoundingClientRect();
-          const centerY = window.scrollY + rect.top + rect.height * 0.5;
-          const s = sec.dataset.surface;
-          const rgb =
-            s === 'cream'
-              ? SCROLL_BG_PALETTE.cream
-              : s === 'taupe'
-                ? SCROLL_BG_PALETTE.taupe
-                : SCROLL_BG_PALETTE.ink;
-          return { centerY, rgb };
-        })
-        .sort((a, b) => a.centerY - b.centerY);
-
-      const bgState = computeScrollBackgroundState(focalY, anchors);
-      document.body.classList.toggle('is-light-surface', !bgState.isDark);
-      document.documentElement.style.setProperty(
-        '--ambient-alpha',
-        bgState.isDark ? '0.14' : '0.07'
-      );
-      document.documentElement.style.setProperty(
-        '--ambient-wash',
-        `rgba(${bgState.rgb[0]}, ${bgState.rgb[1]}, ${bgState.rgb[2]}, ${bgState.isDark ? '0.16' : '0.09'})`
-      );
+      document.body.classList.remove('is-light-surface');
+      document.documentElement.style.setProperty('--ambient-alpha', '0.1');
+      document.documentElement.style.setProperty('--ambient-wash', 'rgba(26, 18, 23, 0)');
     }
 
     const probeY = window.innerHeight * 0.36;
