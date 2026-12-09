@@ -33,6 +33,7 @@ import {HrInvitesView} from './components/HrInvitesView';
 import {EmailCenterView} from './components/EmailCenterView';
 import {QrAttendanceView} from './components/QrAttendanceView';
 import {AccountsGovernanceView} from './components/AccountsGovernanceView';
+import {SignupEmailsView} from './components/SignupEmailsView';
 import {DepartmentsRegistryView,OperationsWorkspaceView} from './components/DepartmentsAndOpsView';
 import {ConferenceCmsView} from './components/ConferenceCmsView';
 import {SupportAccessView} from './components/SupportAccessView';
@@ -57,6 +58,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  MailCheck,
   Megaphone,
   QrCode,
   ScanLine,
@@ -651,6 +653,7 @@ const TAB_ICON_MAP:Record<PortalTabId,any>={
   operations:Briefcase,
   departments:Building2,
   roster:Users,
+  signup_emails:MailCheck,
   accounts:UserRound,
   support_access:ShieldCheck,
   audit_log:History,
@@ -790,6 +793,7 @@ function Admin({me,path}:any){
         {tab==='accounts'&&<AccountsGovernanceView sb={sb} me={me} log={log}/>}
         {tab==='support_access'&&supportAuthorized&&<SupportAccessView sb={sb} me={me} onSessionStarted={(s)=>setActiveSupportSession(s)}/>}
         {tab==='roster'&&<div className="admin-page"><div className="admin-page-heading"><div><p className="admin-kicker">TEAM MANAGEMENT / DIRECTORY</p><h1>Team roster</h1><p>Manage roster records and import the approved team list.</p></div></div><Roster log={log}/></div>}
+        {tab==='signup_emails'&&<SignupEmailsView sb={sb} log={log}/>}
         {tab==='team_cards'&&<div className="admin-page"><div className="admin-page-heading"><div><p className="admin-kicker">WEBSITE / SECRETARIAT</p><h1>Team cards</h1><p>Manage the Secretariat cards shown on the public Veritas MUN website.</p></div></div><Crud table="team_cards" order="sort_order" log={log} cols={[{k:'sort_order',l:'Order',t:'num'},{k:'full_name',l:'Name'},{k:'title',l:'Title'},{k:'photo_url',l:'Photo URL'},{k:'visible',l:'Visible',t:'bool'}]}/></div>}
         {tab==='announcements'&&<div className="admin-page"><div className="admin-page-heading"><div><p className="admin-kicker">TEAM MANAGEMENT / COMMUNICATIONS</p><h1>Announcements</h1><p>Share updates with the whole team, a department, or department heads.</p></div></div><Crud table="announcements" log={log} cols={[{k:'title',l:'Title'},{k:'body',l:'Message',t:'area'},{k:'audience',l:'Audience'}]}/></div>}
         {tab==='audit_log'&&<div className="admin-page"><div className="admin-page-heading"><div><p className="admin-kicker">ADMINISTRATION / HISTORY</p><h1>Audit log</h1><p>A record of administrative changes.</p></div></div><Crud table="audit_log" log={()=>{}} cols={[{k:'created_at',l:'When'},{k:'action',l:'Action'}]}/></div>}

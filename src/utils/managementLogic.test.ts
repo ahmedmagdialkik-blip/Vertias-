@@ -24,6 +24,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   assert.ok(adminTabs.some(t => t.id === 'qr_scanner'));
   assert.ok(adminTabs.some(t => t.id === 'support_access'));
   assert.ok(adminTabs.some(t => t.id === 'email_center'));
+  assert.ok(adminTabs.some(t => t.id === 'signup_emails'));
 
   // Non-support admin does not see support_access
   const regularAdminTabs = getAuthorizedManagementTabs(
@@ -44,6 +45,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   assert.equal(mediaHeadTabs.some(t => t.id === 'applications'), true);
   assert.equal(mediaHeadTabs.some(t => t.id === 'operations'), true);
   assert.equal(mediaHeadTabs.some(t => t.id === 'my_pass'), true);
+  assert.equal(mediaHeadTabs.some(t => t.id === 'signup_emails'), false);
 
   // Non-recruiting department head (Design) does NOT see QR scanner or applications
   const designHeadTabs = getAuthorizedManagementTabs({

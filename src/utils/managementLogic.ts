@@ -14,6 +14,7 @@ export type PortalTabId =
   | 'my_pass'
   | 'operations'
   | 'roster'
+  | 'signup_emails'
   | 'accounts'
   | 'support_access'
   | 'conference_cms'
@@ -53,6 +54,7 @@ export const ALL_MANAGEMENT_TABS: readonly PortalTabDef[] = [
   { id: 'operations', label: 'Tasks, Shifts & Ops', group: 'Operations' },
   { id: 'departments', label: 'Departments', group: 'Team & Governance' },
   { id: 'roster', label: 'Roster', group: 'Team & Governance' },
+  { id: 'signup_emails', label: 'Signup Emails', group: 'Team & Governance' },
   { id: 'accounts', label: 'Accounts & Roles', group: 'Team & Governance' },
   { id: 'support_access', label: 'Support Access', group: 'Team & Governance' },
   { id: 'audit_log', label: 'Audit & Security', group: 'Team & Governance' },
@@ -120,6 +122,7 @@ export function getAuthorizedManagementTabs(
       case 'applications_management':
       case 'departments':
       case 'roster':
+      case 'signup_emails':
       case 'accounts':
       case 'audit_log':
       case 'team_cards':
