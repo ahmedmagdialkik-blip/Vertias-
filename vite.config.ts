@@ -122,6 +122,7 @@ export default defineConfig(() => {
         // Multi-page entry points: public homepage, SEO subpages, custom 404, and private team portal
         input: {
           main: path.resolve(__dirname, 'index.html'),
+          adminEntry: path.resolve(__dirname, 'admin-entry.html'),
           portal: path.resolve(__dirname, 'portal/index.html'),
           munRiyadh: path.resolve(__dirname, 'mun-conferences-riyadh/index.html'),
           aboutVeritas: path.resolve(__dirname, 'about-veritas-mun/index.html'),
