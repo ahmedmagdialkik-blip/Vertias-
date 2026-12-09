@@ -97,7 +97,7 @@ export const PRESS_CERTIFICATE_MIME_TYPES = new Set([
 export const PRESS_CERTIFICATE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'pdf']);
 
 const DEFAULT_MAX_FILES = 10;
-const DEFAULT_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
+const DEFAULT_MAX_BYTES = 1024 * 1024 * 1024; // 1 GB
 
 const COMMON_START_FIELDS: readonly ApplicationFieldConfig[] = [
   {
@@ -281,7 +281,7 @@ export const SECURITY_TRACK_CONFIG: ApplicationTrackConfig = {
     ...COMMON_CONTACT_AND_EXPERIENCE_FIELDS,
     {
       ...COMMON_REQUIRED_PROOF_FIELD,
-      maxFileBytes: 100 * 1024 * 1024
+      maxFileBytes: 1024 * 1024 * 1024
     },
     {
       id: 'why',
