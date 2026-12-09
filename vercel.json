@@ -24,7 +24,7 @@
       ]
     },
     {
-      "source": "/portal/(.*)",
+      "source": "/portal(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
