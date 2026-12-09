@@ -16,6 +16,6 @@ Disallow: /invite
 Disallow: /eb-signup
 Disallow: /setup
 Disallow: /apply
-Disallow: /portal/
+Disallow: /portal
 
 Sitemap: https://vertias-gamma.vercel.app/sitemap.xml

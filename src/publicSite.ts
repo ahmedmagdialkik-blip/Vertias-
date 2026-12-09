@@ -106,7 +106,7 @@ function createEditorialTba(kicker: string, titleText: string, note: string, var
     const meta = document.createElement('div');
     meta.className = 'vm-schedule-tba-meta';
     const s1 = document.createElement('span');
-    s1.textContent = 'Day I – Day III';
+    s1.textContent = 'Day I – Day II';
     const s2 = document.createElement('span');
     s2.textContent = kicker || 'Provisional Timetable';
     meta.appendChild(s1);
