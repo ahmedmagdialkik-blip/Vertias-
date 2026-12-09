@@ -4,63 +4,63 @@
   "rewrites": [
     {
       "source": "/about-veritas-mun",
-      "destination": "/about-veritas-mun/index.html"
+      "destination": "/about-veritas-mun/index"
     },
     {
       "source": "/mun-conferences-riyadh",
-      "destination": "/mun-conferences-riyadh/index.html"
+      "destination": "/mun-conferences-riyadh/index"
     },
     {
       "source": "/admin",
-      "destination": "/admin-entry.html"
+      "destination": "/admin-entry"
     },
     {
       "source": "/eb",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/staff",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/pass",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/scanner",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/invite",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/invite/(.*)",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/eb-signup",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/setup",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/login",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/signup",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/account",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     },
     {
       "source": "/apply",
-      "destination": "/portal/index.html"
+      "destination": "/portal/index"
     }
   ],
   "headers": [
