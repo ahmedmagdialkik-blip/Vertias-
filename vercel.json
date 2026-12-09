@@ -12,7 +12,7 @@
     },
     {
       "source": "/admin",
-      "destination": "/portal/index.html"
+      "destination": "/admin-entry.html"
     },
     {
       "source": "/eb",
