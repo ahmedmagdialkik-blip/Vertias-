@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /mun-conferences-riyadh
+Allow: /about-veritas-mun
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /account
+Disallow: /eb
+Disallow: /staff
+Disallow: /pass
+Disallow: /scanner
+Disallow: /invite
+Disallow: /eb-signup
+Disallow: /setup
+Disallow: /apply
+Disallow: /portal/
+
+Sitemap: https://vertias-gamma.vercel.app/sitemap.xml

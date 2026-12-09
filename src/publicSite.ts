@@ -1894,7 +1894,7 @@ function renderConferenceInfo(
     'Protocol',
     'Parliamentary Format & Debate',
     'Delegates convene across structured General Assemblies, specialized bodies, and fast-moving crisis councils guided by Veritas Rules of Procedure, formal position papers, and collaborative resolution drafting.',
-    'In-Person Diplomatic Sessions'
+    'In-Person Diplomatic Sessions · Riyadh, Saudi Arabia'
   );
 
   if (hasPublishedInfo && registerSec) {
@@ -1913,41 +1913,29 @@ function renderConferenceInfo(
     const subtitle =
       registerSec && registerSec.tbaSubtitle && registerSec.tbaSubtitle !== 'To be announced.'
         ? registerSec.tbaSubtitle
-        : 'Official conference dates, host venue rooms, and delegate handbook materials will be published prior to opening ceremonies.';
+        : 'Veritas Model United Nations 2027 will take place on April 16–17, 2027 in Riyadh, Saudi Arabia. Host venue rooms, delegate registration details, and fees are TBA and will be published prior to opening ceremonies.';
     appendCol(
       '02',
       'Logistics',
       'Dates, Venue & Registration',
       subtitle,
-      'Venue & Dates: To Be Announced'
+      'April 16–17, 2027 · Riyadh, Saudi Arabia (Venue TBA)'
     );
   }
 
   const dispatchNum = hasPublishedInfo && registerSec
     ? String(registerSec.items.length + 2).padStart(2, '0')
     : '03';
-  const email = settings?.contact_email?.trim() || '';
-  if (email) {
-    appendCol(
-      dispatchNum,
-      'Dispatch',
-      'Secretariat & Team Portal',
-      `For delegation inquiries, institutional partnerships, or advisor coordination, reach the Secretariat directly at ${email}.`,
-      email,
-      `mailto:${email}`,
-      email
-    );
-  } else {
-    appendCol(
-      dispatchNum,
-      'Dispatch',
-      'Secretariat & Team Portal',
-      'Department leads and Executive Board members may sign in to manage conference operations, schedules, and applications.',
-      'Access Team Portal',
-      '/login',
-      'Access Team Portal'
-    );
-  }
+  const email = settings?.contact_email?.trim() || 'secretariat@veritasmun.org';
+  appendCol(
+    dispatchNum,
+    'Dispatch',
+    'Secretariat & Team Portal',
+    `For delegation inquiries and official correspondence, contact ${email}. Department leads and Executive Board members may sign in to manage conference operations.`,
+    email,
+    '/login',
+    'Access Team Portal'
+  );
 }
 
 function renderCommittees(
@@ -2192,11 +2180,15 @@ function renderCommittees(
   };
 
   const renderTbaWithInteractiveChambers = () => {
+    const committeesSubtitle =
+      fallbackSec?.tbaSubtitle && fallbackSec.tbaSubtitle !== 'To be announced.'
+        ? fallbackSec.tbaSubtitle
+        : 'Councils & Study Guides Forthcoming';
     body.appendChild(
       createEditorialTba(
         'Councils Pending',
-        fallbackSec?.tbaSubtitle || 'Councils & Study Guides Forthcoming',
-        'Committee portfolios, chamber allocations, and background guides are currently under final editorial review and will be published upon Secretariat release.',
+        committeesSubtitle,
+        'Committee portfolios, chamber allocations, and background guides for Veritas MUN 2027 (April 16–17, 2027 in Riyadh, Saudi Arabia) are under Secretariat review and remain TBA.',
         'committees'
       )
     );
@@ -2417,11 +2409,15 @@ function renderSchedule(
 
   const showTba = secData.showTba !== false || !Array.isArray(secData.items) || secData.items.length === 0;
   if (showTba) {
+    const scheduleSubtitle =
+      secData.tbaSubtitle && secData.tbaSubtitle !== 'To be announced.'
+        ? secData.tbaSubtitle
+        : 'Timetable To Be Announced';
     body.appendChild(
       createEditorialTba(
-        'Provisional Itinerary',
-        secData.tbaSubtitle || 'Timetable To Be Announced',
-        'Delegate accreditation windows, Opening Ceremony addresses, committee debate blocks, and Closing Plenary schedules will appear here ahead of gavel.',
+        'April 16–17, 2027 · Riyadh, Saudi Arabia',
+        scheduleSubtitle,
+        'Session hours for April 16–17, 2027 in Riyadh—including delegate accreditation windows, Opening Ceremony addresses, committee debate blocks, and Closing Plenary—are TBA ahead of gavel.',
         'schedule'
       )
     );
@@ -2462,6 +2458,11 @@ function renderSchedule(
 
 const DEFAULT_PROTOCOL_FAQS: FaqItem[] = [
   {
+    question: 'When and where is Veritas MUN taking place?',
+    answer:
+      'Veritas Model United Nations 2027 is scheduled for April 16–17, 2027 in Riyadh, Saudi Arabia. The specific host venue and session room assignments are TBA and will be published prior to opening ceremonies.'
+  },
+  {
     question: 'What is the dress code for Veritas MUN sessions?',
     answer:
       'All delegates, chairs, and secretariat staff observe formal Western Business Attire throughout committee sessions, opening addresses, and plenary assemblies.'
@@ -2469,7 +2470,7 @@ const DEFAULT_PROTOCOL_FAQS: FaqItem[] = [
   {
     question: 'When are committees, study guides, and session timetables released?',
     answer:
-      'Committee portfolios, background study guides, and the full conference timetable will be published on this website prior to opening ceremonies once finalized by the Secretariat.'
+      'Committee portfolios, background study guides, delegate registration details, and the full conference timetable for April 16–17, 2027 are currently TBA and will be published on this website once finalized by the Secretariat.'
   },
   {
     question: 'Are position papers required prior to committee debate?',
@@ -2477,9 +2478,9 @@ const DEFAULT_PROTOCOL_FAQS: FaqItem[] = [
       'Delegates are expected to prepare rigorous, citation-backed position papers aligned with their assigned council mandate and Veritas Rules of Procedure.'
   },
   {
-    question: 'How do department recruitment tracks and the Team Portal work?',
+    question: 'How do department recruitment tracks and Secretariat inquiries work?',
     answer:
-      'Volunteer, Security, and Press application tracks open and close directly from the homepage Applications ledger as directed by the Executive Board. Team members and department heads access operations via Team Login.'
+      'Volunteer, Security, and Press application tracks open and close directly from the homepage Applications ledger as directed by the Executive Board. Team members access operations via Team Login, and official inquiries go to secretariat@veritasmun.org.'
   }
 ];
 
@@ -3047,13 +3048,17 @@ function renderApplications(rawSettings?: ApplicationSettings) {
 function renderSiteSettings(settings?: SiteSettings, hero?: HeroContent) {
   if (!settings) return;
   if (settings.site_name) {
-    document.title = settings.site_name;
+    const cleanName = settings.site_name.trim();
+    document.title =
+      cleanName.toLowerCase() === 'veritas mun'
+        ? 'Veritas MUN | Model United Nations Conference in Riyadh, Saudi Arabia'
+        : `${cleanName} | Model United Nations Conference in Riyadh, Saudi Arabia`;
     const navBrand = document.querySelector('.vm-brand-text');
-    if (navBrand) navBrand.textContent = settings.site_name;
+    if (navBrand) navBrand.textContent = cleanName;
     const footerBrand = document.querySelector('.vm-footer-brand-block h2');
-    if (footerBrand) footerBrand.textContent = settings.site_name;
+    if (footerBrand) footerBrand.textContent = cleanName;
     const wordmark = document.querySelector('.footer-wordmark');
-    if (wordmark) wordmark.textContent = settings.site_name.toUpperCase();
+    if (wordmark) wordmark.textContent = cleanName.toUpperCase();
   }
   const footerTagline = document.querySelector('.vm-footer-tagline');
   if (footerTagline && hero?.tagline) {
@@ -3061,14 +3066,10 @@ function renderSiteSettings(settings?: SiteSettings, hero?: HeroContent) {
   }
   const footerContact = document.getElementById('footerContactLink') as HTMLAnchorElement | null;
   if (footerContact) {
-    const email = settings.contact_email?.trim() || '';
-    if (email) {
-      footerContact.href = `mailto:${email}`;
-      footerContact.textContent = email;
-      footerContact.hidden = false;
-    } else {
-      footerContact.hidden = true;
-    }
+    const email = settings.contact_email?.trim() || 'secretariat@veritasmun.org';
+    footerContact.href = `mailto:${email}`;
+    footerContact.textContent = email;
+    footerContact.hidden = false;
   }
 }
 

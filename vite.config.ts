@@ -12,36 +12,83 @@ export default defineConfig(() => {
       {
         name: 'portal-dev-rewrite',
         configureServer(server) {
-          server.middlewares.use((req, _res, next) => {
-            const url = (req.url || '').split('?')[0].replace(/\/$/, '');
-            if (
-              url === '/admin' ||
-              url === '/eb' ||
-              url === '/staff' ||
-              url === '/pass' ||
-              url === '/scanner' ||
-              url === '/invite' ||
-              url.startsWith('/invite/') ||
-              url === '/eb-signup' ||
-              url === '/setup' ||
-              url === '/login' ||
-              url === '/signup' ||
-              url === '/account' ||
-              url === '/apply'
-            ) {
-              req.url = '/portal/index.html';
+          const portalPaths = new Set([
+            '/admin',
+            '/eb',
+            '/staff',
+            '/pass',
+            '/scanner',
+            '/invite',
+            '/eb-signup',
+            '/setup',
+            '/login',
+            '/signup',
+            '/account',
+            '/apply',
+          ]);
+
+          server.middlewares.use(async (req, res, next) => {
+            const rawUrl = req.url || '/';
+            const url = rawUrl.split('?')[0].replace(/\/$/, '') || '/';
+
+            if (portalPaths.has(url) || url.startsWith('/invite/') || url.startsWith('/portal')) {
+              res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+              if (!url.startsWith('/portal/')) {
+                req.url = '/portal/index.html';
+              }
+              return next();
             }
+
+            if (url === '/mun-conferences-riyadh') {
+              req.url = '/mun-conferences-riyadh/index.html';
+              return next();
+            }
+
+            if (url === '/about-veritas-mun') {
+              req.url = '/about-veritas-mun/index.html';
+              return next();
+            }
+
+            const isPublicRootOrAsset =
+              url === '/' ||
+              url === '/index.html' ||
+              url === '/404.html' ||
+              url === '/robots.txt' ||
+              url === '/sitemap.xml' ||
+              url === '/llms.txt' ||
+              url === '/llms-full.txt' ||
+              url.startsWith('/@') ||
+              url.startsWith('/src/') ||
+              url.startsWith('/node_modules/') ||
+              url.startsWith('/assets/') ||
+              path.extname(url) !== '';
+
+            if (!isPublicRootOrAsset && (req.method === 'GET' || req.method === 'HEAD')) {
+              try {
+                const raw404 = fs.readFileSync(path.resolve(__dirname, '404.html'), 'utf-8');
+                const html = await server.transformIndexHtml('/404.html', raw404);
+                res.statusCode = 404;
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+                res.end(req.method === 'HEAD' ? undefined : html);
+                return;
+              } catch (err) {
+                return next(err as Error);
+              }
+            }
+
             next();
           });
         },
       },
-      // Adds the admin-panel content loader to the public page only (not the portal).
+      // Adds the admin-panel content loader to the public homepage only (not portal, subpages, or 404).
       {
         name: 'inject-cms',
         transformIndexHtml: {
           order: 'pre' as const,
           handler(_html: string, ctx: {path: string}) {
-            if (ctx.path.startsWith('/portal')) return [];
+            const normalized = (ctx.path || '').replace(/^\/+/, '');
+            if (normalized !== '' && normalized !== 'index.html') return [];
             return [{tag: 'script', attrs: {type: 'module', src: '/src/cms.js'}, injectTo: 'body' as const}];
           },
         },
@@ -72,10 +119,13 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
-        // Two pages: the public site (index.html) and the team portal (/admin, /login, /account)
+        // Multi-page entry points: public homepage, SEO subpages, custom 404, and private team portal
         input: {
           main: path.resolve(__dirname, 'index.html'),
           portal: path.resolve(__dirname, 'portal/index.html'),
+          munRiyadh: path.resolve(__dirname, 'mun-conferences-riyadh/index.html'),
+          aboutVeritas: path.resolve(__dirname, 'about-veritas-mun/index.html'),
+          notFound: path.resolve(__dirname, '404.html'),
         },
       },
     },

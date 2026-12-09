@@ -19,34 +19,35 @@ export const DEFAULT_SITE_CONTENT: FullSiteContent = {
   },
   about: {
     paragraphs: [
-      'Veritas MUN is a Model United Nations conference built around careful research and direct debate.',
-      'Delegates represent assigned portfolios, draft working papers, and take part in committee sessions.'
+      'Veritas MUN is a student-led Model United Nations conference in Riyadh, Saudi Arabia, built around careful research and direct parliamentary debate.',
+      'Convening on April 16–17, 2027, delegates represent assigned diplomatic portfolios, author citation-backed working papers, and negotiate multilateral resolutions across formal council sessions.'
     ]
   },
   committees: {
     showTba: true,
-    tbaSubtitle: 'To be announced.',
+    tbaSubtitle: 'Councils & Study Guides Forthcoming — TBA',
     items: []
   },
   schedule: {
     showTba: true,
-    tbaSubtitle: 'To be announced.',
+    tbaSubtitle: 'April 16–17, 2027 · Riyadh, Saudi Arabia — Timetable TBA',
     items: []
   },
   faq: {
     showTba: true,
-    tbaSubtitle: 'To be announced.',
+    tbaSubtitle: 'Provisional Protocol Reference',
     items: []
   },
   register: {
     showTba: true,
-    tbaSubtitle: 'To be announced.',
+    tbaSubtitle:
+      'Veritas Model United Nations 2027 will take place on April 16–17, 2027 in Riyadh, Saudi Arabia. Host venue rooms, delegate registration details, and fees are TBA.',
     items: []
   },
   settings: {
     site_name: 'Veritas MUN',
     registration_open: false,
-    contact_email: ''
+    contact_email: 'secretariat@veritasmun.org'
   },
   application_settings: DEFAULT_APPLICATION_SETTINGS
 };

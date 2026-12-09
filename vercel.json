@@ -1,29 +1,45 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "rewrites": [
     { "source": "/admin", "destination": "/portal/index.html" },
-    { "source": "/admin/", "destination": "/portal/index.html" },
     { "source": "/eb", "destination": "/portal/index.html" },
-    { "source": "/eb/", "destination": "/portal/index.html" },
     { "source": "/staff", "destination": "/portal/index.html" },
-    { "source": "/staff/", "destination": "/portal/index.html" },
     { "source": "/pass", "destination": "/portal/index.html" },
-    { "source": "/pass/", "destination": "/portal/index.html" },
     { "source": "/scanner", "destination": "/portal/index.html" },
-    { "source": "/scanner/", "destination": "/portal/index.html" },
     { "source": "/invite", "destination": "/portal/index.html" },
     { "source": "/invite/(.*)", "destination": "/portal/index.html" },
     { "source": "/eb-signup", "destination": "/portal/index.html" },
-    { "source": "/eb-signup/", "destination": "/portal/index.html" },
     { "source": "/setup", "destination": "/portal/index.html" },
-    { "source": "/setup/", "destination": "/portal/index.html" },
     { "source": "/login", "destination": "/portal/index.html" },
-    { "source": "/login/", "destination": "/portal/index.html" },
     { "source": "/signup", "destination": "/portal/index.html" },
-    { "source": "/signup/", "destination": "/portal/index.html" },
     { "source": "/account", "destination": "/portal/index.html" },
-    { "source": "/account/", "destination": "/portal/index.html" },
-    { "source": "/apply", "destination": "/portal/index.html" },
-    { "source": "/apply/", "destination": "/portal/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/apply", "destination": "/portal/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(admin|eb|staff|pass|scanner|invite|eb-signup|setup|login|signup|account|apply)(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/portal/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" }
+      ]
+    }
   ]
 }
