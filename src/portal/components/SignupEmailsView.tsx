@@ -1,24 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, MailCheck, RefreshCw, Search, UserCheck, UserRound, UserX } from 'lucide-react';
+import {
+  Download,
+  MailCheck,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  ShieldX,
+  UserCheck,
+  UserRound
+} from 'lucide-react';
 
-type RosterRow = {
-  id: string;
+type SignupEmailRow = {
+  roster_id: string;
   full_name: string;
   email: string;
   department: string | null;
-  position: string | null;
-  created_at: string;
-};
-
-type ProfileRow = {
-  id: string;
-  roster_id: string | null;
-  email: string | null;
-  active: boolean;
-};
-
-type SignupEmailRow = RosterRow & {
-  accountStatus: 'not_registered' | 'active' | 'inactive';
+  job_position: string | null;
+  added_at: string | null;
+  is_registered: boolean;
+  account_active: boolean | null;
+  registered_at: string | null;
+  email_confirmed_at: string | null;
 };
 
 type SignupEmailsViewProps = {
@@ -26,46 +28,20 @@ type SignupEmailsViewProps = {
   log?: (action: string, details?: Record<string, unknown>) => Promise<unknown> | unknown;
 };
 
-async function fetchAllPages<T>(
-  sb: any,
-  table: string,
-  columns: string,
-  orderColumn: string
-): Promise<T[]> {
-  const pageSize = 500;
-  const rows: T[] = [];
-
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await sb
-      .from(table)
-      .select(columns)
-      .order(orderColumn, { ascending: true })
-      .range(offset, offset + pageSize - 1);
-
-    if (error) throw new Error(error.message || `Could not load ${table}.`);
-
-    const page = (data || []) as T[];
-    rows.push(...page);
-    if (page.length < pageSize) break;
-  }
-
-  return rows;
-}
-
 function csvCell(value: unknown): string {
   return `"${String(value ?? '').replace(/"/g, '""')}"`;
 }
 
-const STATUS_LABELS: Record<SignupEmailRow['accountStatus'], string> = {
-  not_registered: 'Eligible · not registered',
-  active: 'Account active',
-  inactive: 'Account inactive'
-};
+function formatDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+}
 
 export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) => {
   const [rows, setRows] = useState<SignupEmailRow[]>([]);
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | SignupEmailRow['accountStatus']>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'registered' | 'not_registered'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastLoaded, setLastLoaded] = useState<string | null>(null);
@@ -75,49 +51,23 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
     setError('');
 
     try {
-      const [rosterRows, profileRows] = await Promise.all([
-        fetchAllPages<RosterRow>(
-          sb,
-          'roster',
-          'id, full_name, email, department, position, created_at',
-          'full_name'
-        ),
-        fetchAllPages<ProfileRow>(
-          sb,
-          'profiles',
-          'id, roster_id, email, active',
-          'email'
-        )
-      ]);
+      const { data, error: rpcError } = await sb.rpc('admin_signup_email_directory');
+      if (rpcError) throw new Error(rpcError.message || 'Could not load signup-eligible emails.');
 
-      const byRosterId = new Map<string, ProfileRow>();
-      const byEmail = new Map<string, ProfileRow>();
+      const normalized = (Array.isArray(data) ? data : []).map((row: any) => ({
+        roster_id: String(row.roster_id),
+        full_name: String(row.full_name || ''),
+        email: String(row.email || '').trim().toLowerCase(),
+        department: row.department ?? null,
+        job_position: row.job_position ?? null,
+        added_at: row.added_at ?? null,
+        is_registered: row.is_registered === true,
+        account_active: typeof row.account_active === 'boolean' ? row.account_active : null,
+        registered_at: row.registered_at ?? null,
+        email_confirmed_at: row.email_confirmed_at ?? null
+      })) as SignupEmailRow[];
 
-      for (const profile of profileRows) {
-        if (profile.roster_id) byRosterId.set(profile.roster_id, profile);
-        const email = (profile.email || '').trim().toLowerCase();
-        if (email) byEmail.set(email, profile);
-      }
-
-      const eligibleRows = rosterRows
-        .filter(row => Boolean((row.email || '').trim()))
-        .map(row => {
-          const email = row.email.trim().toLowerCase();
-          const account = byRosterId.get(row.id) || byEmail.get(email);
-
-          return {
-            ...row,
-            email,
-            accountStatus: !account
-              ? 'not_registered' as const
-              : account.active
-                ? 'active' as const
-                : 'inactive' as const
-          };
-        })
-        .sort((a, b) => a.full_name.localeCompare(b.full_name));
-
-      setRows(eligibleRows);
+      setRows(normalized);
       setLastLoaded(new Date().toISOString());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load signup-eligible emails.');
@@ -134,36 +84,52 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
     const q = query.trim().toLowerCase();
 
     return rows.filter(row => {
-      if (statusFilter !== 'all' && row.accountStatus !== statusFilter) return false;
+      if (statusFilter === 'registered' && !row.is_registered) return false;
+      if (statusFilter === 'not_registered' && row.is_registered) return false;
       if (!q) return true;
 
       return [
         row.full_name,
         row.email,
         row.department || '',
-        row.position || ''
+        row.job_position || ''
       ].join(' ').toLowerCase().includes(q);
     });
   }, [rows, query, statusFilter]);
 
   const counts = useMemo(() => ({
     eligible: rows.length,
-    notRegistered: rows.filter(row => row.accountStatus === 'not_registered').length,
-    active: rows.filter(row => row.accountStatus === 'active').length,
-    inactive: rows.filter(row => row.accountStatus === 'inactive').length
+    registered: rows.filter(row => row.is_registered).length,
+    notRegistered: rows.filter(row => !row.is_registered).length,
+    awaitingVerification: rows.filter(row => row.is_registered && !row.email_confirmed_at).length
   }), [rows]);
 
   const exportCsv = async () => {
-    const header = ['full_name', 'email', 'department', 'position', 'account_status', 'added_to_roster'];
+    const header = [
+      'full_name',
+      'email',
+      'department',
+      'position',
+      'registration_status',
+      'portal_access',
+      'email_verification',
+      'added_to_roster',
+      'registered_at'
+    ];
     const lines = [
       header.map(csvCell).join(','),
       ...shown.map(row => [
         row.full_name,
         row.email,
         row.department || '',
-        row.position || '',
-        STATUS_LABELS[row.accountStatus],
-        row.created_at ? new Date(row.created_at).toISOString() : ''
+        row.job_position || '',
+        row.is_registered ? 'Registered' : 'Not registered',
+        row.is_registered
+          ? row.account_active === true ? 'Active' : row.account_active === false ? 'Inactive' : 'Profile unavailable'
+          : '',
+        row.is_registered ? row.email_confirmed_at ? 'Verified' : 'Awaiting verification' : '',
+        row.added_at ? new Date(row.added_at).toISOString() : '',
+        row.registered_at ? new Date(row.registered_at).toISOString() : ''
       ].map(csvCell).join(','))
     ];
     const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -183,8 +149,8 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
           <p className="admin-kicker">TEAM MANAGEMENT / SIGNUP ACCESS</p>
           <h1>Signup Emails</h1>
           <p>
-            Every email on the team roster can pass the staff sign-up check. This live,
-            read-only list shows who can register and which addresses already have portal accounts.
+            Every email on the Team Roster is allowed to register. Registration is checked against
+            Supabase Auth, while portal access and email verification are shown separately.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -209,24 +175,24 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
         </div>
         <div className="admin-stat-card">
           <div className="admin-stat-top">
-            <span className="admin-stat-label">Not registered yet</span>
+            <span className="admin-stat-label">Registered</span>
+            <UserCheck className="admin-stat-icon" size={17} />
+          </div>
+          <strong className="admin-stat-value">{counts.registered}</strong>
+        </div>
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <span className="admin-stat-label">Not registered</span>
             <UserRound className="admin-stat-icon" size={17} />
           </div>
           <strong className="admin-stat-value">{counts.notRegistered}</strong>
         </div>
         <div className="admin-stat-card">
           <div className="admin-stat-top">
-            <span className="admin-stat-label">Active accounts</span>
-            <UserCheck className="admin-stat-icon" size={17} />
+            <span className="admin-stat-label">Awaiting verification</span>
+            <ShieldX className="admin-stat-icon" size={17} />
           </div>
-          <strong className="admin-stat-value">{counts.active}</strong>
-        </div>
-        <div className="admin-stat-card">
-          <div className="admin-stat-top">
-            <span className="admin-stat-label">Inactive accounts</span>
-            <UserX className="admin-stat-icon" size={17} />
-          </div>
-          <strong className="admin-stat-value">{counts.inactive}</strong>
+          <strong className="admin-stat-value">{counts.awaitingVerification}</strong>
         </div>
       </div>
 
@@ -248,19 +214,18 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
             />
           </div>
           <select
-            aria-label="Filter signup email status"
+            aria-label="Filter signup email registration status"
             value={statusFilter}
             onChange={event => setStatusFilter(event.target.value as typeof statusFilter)}
             style={{ width: '100%' }}
           >
-            <option value="all">All signup emails</option>
-            <option value="not_registered">Not registered yet</option>
-            <option value="active">Active accounts</option>
-            <option value="inactive">Inactive accounts</option>
+            <option value="all">All signup-eligible emails</option>
+            <option value="registered">Registered</option>
+            <option value="not_registered">Not registered</option>
           </select>
         </div>
         <p className="mt-3 text-xs text-[#756B64]">
-          Add or remove sign-up access from the Team Roster section. Changes there are reflected here automatically after refresh.
+          The signup gate reads the Team Roster. Add or remove registration access there, then refresh this directory.
         </p>
       </div>
 
@@ -283,7 +248,7 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
           <div className="py-12 text-center text-sm text-[#756B64]" role="status">Loading eligible email addresses…</div>
         ) : shown.length === 0 ? (
           <div className="py-12 text-center text-sm text-[#756B64]">
-            {rows.length === 0 ? 'No roster emails are currently eligible to sign up.' : 'No emails match your search or filter.'}
+            {rows.length === 0 ? 'No email addresses are currently on the Team Roster.' : 'No emails match your search or filter.'}
           </div>
         ) : (
           <div className="tw">
@@ -294,25 +259,45 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
                   <th>Email address</th>
                   <th>Department</th>
                   <th>Position</th>
-                  <th>Portal account</th>
+                  <th>Registration</th>
+                  <th>Portal access</th>
+                  <th>Email verification</th>
                   <th>Added to roster</th>
+                  <th>Registered on</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map(row => (
-                  <tr key={row.id}>
+                  <tr key={row.roster_id}>
                     <td style={{ fontWeight: 650 }}>{row.full_name}</td>
                     <td>
                       <span className="font-medium" style={{ overflowWrap: 'anywhere' }}>{row.email}</span>
                     </td>
                     <td>{row.department || '—'}</td>
-                    <td>{row.position || '—'}</td>
+                    <td>{row.job_position || '—'}</td>
                     <td>
-                      <span className={row.accountStatus === 'active' ? 'badge g' : row.accountStatus === 'inactive' ? 'badge r' : 'badge'}>
-                        {STATUS_LABELS[row.accountStatus]}
+                      <span className={row.is_registered ? 'badge g' : 'badge r'}>
+                        {row.is_registered ? 'Registered' : 'Not registered'}
                       </span>
                     </td>
-                    <td>{row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}</td>
+                    <td>
+                      {row.is_registered
+                        ? row.account_active === true
+                          ? <span className="badge g">Active</span>
+                          : row.account_active === false
+                            ? <span className="badge r">Inactive</span>
+                            : <span className="badge">Profile unavailable</span>
+                        : '—'}
+                    </td>
+                    <td>
+                      {row.is_registered
+                        ? row.email_confirmed_at
+                          ? <span className="inline-flex items-center gap-1"><ShieldCheck size={13} /> Verified</span>
+                          : 'Awaiting verification'
+                        : '—'}
+                    </td>
+                    <td>{formatDate(row.added_at)}</td>
+                    <td>{formatDate(row.registered_at)}</td>
                   </tr>
                 ))}
               </tbody>
