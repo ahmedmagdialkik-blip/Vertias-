@@ -11,6 +11,10 @@
       "destination": "/mun-conferences-riyadh/index"
     },
     {
+      "source": "/secretary-general-laila-mohammad",
+      "destination": "/secretary-general-laila-mohammad/index"
+    },
+    {
       "source": "/admin",
       "destination": "/admin-entry"
     },
