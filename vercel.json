@@ -15,6 +15,10 @@
       "destination": "/secretary-general-laila-mohammad/index"
     },
     {
+      "source": "/executive-board",
+      "destination": "/executive-board/index"
+    },
+    {
       "source": "/admin",
       "destination": "/admin-entry"
     },

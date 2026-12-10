@@ -54,6 +54,11 @@ export default defineConfig(() => {
               return next();
             }
 
+            if (url === '/executive-board') {
+              req.url = '/executive-board/index.html';
+              return next();
+            }
+
             const isPublicRootOrAsset =
               url === '/' ||
               url === '/index.html' ||
@@ -132,6 +137,7 @@ export default defineConfig(() => {
           munRiyadh: path.resolve(__dirname, 'mun-conferences-riyadh/index.html'),
           aboutVeritas: path.resolve(__dirname, 'about-veritas-mun/index.html'),
           lailaSecretaryGeneral: path.resolve(__dirname, 'secretary-general-laila-mohammad/index.html'),
+          executiveBoard: path.resolve(__dirname, 'executive-board/index.html'),
           notFound: path.resolve(__dirname, '404.html'),
         },
       },
