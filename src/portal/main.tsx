@@ -318,7 +318,7 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
   const [isErr,setIsErr]=useState(Boolean(initialIsError));
   const [resendEmail,setResendEmail]=useState('');
   const [busy,setBusy]=useState(false);
-  const [signupWelcome,setSignupWelcome]=useState<{email:string}|null>(null);
+  const [signupWelcome,setSignupWelcome]=useState<{email:string;notice?:string}|null>(null);
 
   useEffect(()=>{
     if(recovery)setMode('reset');
@@ -361,9 +361,12 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
       const mapped=mapAuthErrorMessage('up',error);
       setIsErr(true);
       setMsg(mapped.message);
+      setSignupWelcome(current=>current?{...current,notice:mapped.message}:current);
     }else{
       setIsErr(false);
-      setMsg(`Confirmation email sent to ${target}. Check your inbox and spam folder.`);
+      const notice=`Confirmation email sent to ${target}. Check your inbox and spam folder.`;
+      setMsg(notice);
+      setSignupWelcome(current=>current?{...current,notice}:current);
     }
   };
 
@@ -441,7 +444,7 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
     name={signupWelcome.email.split('@')[0]}
     email={signupWelcome.email}
     message="Your email is on the approved Veritas MUN team list, and your account registration has been received."
-    nextStep="We sent a confirmation link to your inbox. Open that email and confirm your address before signing in."
+    nextStep={signupWelcome.notice||'We sent a confirmation link to your inbox. Open that email and confirm your address before signing in.'}
     actionLabel="Back to sign in"
     onAction={()=>switchMode('in')}
     secondaryLabel="Resend confirmation email"
