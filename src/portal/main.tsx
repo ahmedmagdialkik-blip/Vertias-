@@ -38,6 +38,7 @@ import {DepartmentsRegistryView,OperationsWorkspaceView} from './components/Depa
 import {ConferenceCmsView} from './components/ConferenceCmsView';
 import {SupportAccessView} from './components/SupportAccessView';
 import {SupportSessionOverlay} from './components/SupportSessionOverlay';
+import {WelcomeExperience} from './components/WelcomeExperience';
 import {
   getAuthorizedManagementTabs,
   isQrScannerAuthorizedProfile,
@@ -73,6 +74,8 @@ import {
 const PROOFS_BUCKET='application-proofs';
 const SUPABASE_URL=(import.meta.env?.VITE_SUPABASE_URL||'').trim()||'https://iaionntcwjblvndmdesw.supabase.co';
 const SUPABASE_KEY=(import.meta.env?.VITE_SUPABASE_ANON_KEY||'').trim()||'sb_publishable_1Qg2Z-_1-QvviWwr-ZM9_w_3nmqnxX7';
+const SIGNUP_WELCOME_KEY='veritas_signup_welcome_v1';
+const SIGNUP_WELCOME_EVENT='veritas-signup-welcome';
 
 const sb:any=createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
@@ -315,6 +318,7 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
   const [isErr,setIsErr]=useState(Boolean(initialIsError));
   const [resendEmail,setResendEmail]=useState('');
   const [busy,setBusy]=useState(false);
+  const [signupWelcome,setSignupWelcome]=useState<{email:string}|null>(null);
 
   useEffect(()=>{
     if(recovery)setMode('reset');
@@ -335,6 +339,7 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
     setMsg('');
     setIsErr(false);
     setResendEmail('');
+    setSignupWelcome(null);
     const norm=normalizeAuthPath(location.pathname);
     if(norm==='/login'||norm==='/signup'){
       const target=next==='up'?'/signup':'/login';
@@ -386,15 +391,24 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
           if(mapped.showResend)setResendEmail(em);
         }
       }else if(mode==='up'){
+        try{sessionStorage.setItem(SIGNUP_WELCOME_KEY,'1')}catch{}
         const result=await sb.auth.signUp({
           email:em,
           password:pw,
           options:{emailRedirectTo:location.origin+'/login'}
         });
         const outcome=resolveSignupOutcome(result);
-        setMsg(outcome.message);
-        setIsErr(outcome.status==='error'||outcome.status==='already_registered');
-        if(outcome.canResend)setResendEmail(em);
+        if(outcome.status==='signed_in'){
+          setMsg('');
+          setIsErr(false);
+          window.dispatchEvent(new Event(SIGNUP_WELCOME_EVENT));
+        }else{
+          try{sessionStorage.removeItem(SIGNUP_WELCOME_KEY)}catch{}
+          setMsg(outcome.message);
+          setIsErr(outcome.status==='error'||outcome.status==='already_registered');
+          if(outcome.canResend)setResendEmail(em);
+          if(outcome.status==='confirm_email')setSignupWelcome({email:em});
+        }
       }else if(mode==='forgot'){
         const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/login'});
         if(error){
@@ -423,6 +437,16 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
   };
 
   const t:Record<AuthMode,string>={in:'Sign in',up:'Create account',forgot:'Reset password',reset:'Choose a new password'};
+  if(signupWelcome)return <WelcomeExperience
+    name={signupWelcome.email.split('@')[0]}
+    email={signupWelcome.email}
+    message="Your email is on the approved Veritas MUN team list, and your account registration has been received."
+    nextStep="We sent a confirmation link to your inbox. Open that email and confirm your address before signing in."
+    actionLabel="Back to sign in"
+    onAction={()=>switchMode('in')}
+    secondaryLabel="Resend confirmation email"
+    onSecondary={()=>void resendConfirmation()}
+  />;
   return <form className="box" onSubmit={go}><h2 style={{margin:0}}>Veritas MUN</h2><h3>{t[mode]}</h3>
     {mode==='up'&&<p>Use the email you gave on the team form. Choose a password (at least {MIN_AUTH_PASSWORD_LENGTH} characters) and confirm your email before signing in.</p>}
     {mode!=='reset'&&<input type="email" required placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} aria-label="Email" autoComplete="email"/>}
@@ -585,7 +609,7 @@ function Roster({log}:any){
   const exportCsv=async()=>{const {data}=await sb.from('roster').select('full_name,email,phone,department,position');const h=['full_name','email','phone','department','position'];
     const csv=[h.join(',')].concat((data||[]).map((r:any)=>h.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='roster.csv';a.click();log('export roster')};
-  return <div><h2>Roster</h2><p>Only emails on this list can create an account. Roles are set automatically: department <b style={{fontSize:'1rem',display:'inline'}}>Secretaries</b> or <b style={{fontSize:'1rem',display:'inline'}}>IT</b> gets the admin panel; anyone with "head" in their position (for example "Head" or "Co-head") can review applications for their own department (Volunteers or Security). Staff accounts start inactive: tick Active in Accounts to approve them.</p>
+  return <div><h2>Roster</h2><p>Only emails on this list can create a direct team account. Position titles from the team sheet are preserved: Head, Co-head, SG, DSG and USG receive department-head access. Full administrator access is separate and is only assigned through an explicit admin flag; being in IT or Secretaries does not automatically grant it. New roster accounts are created active, and account access can be managed in Accounts.</p>
     <div className="toolbar"><label className="btn ghost">Import CSV<input type="file" accept=".csv" hidden onChange={e=>e.target.files?.[0]&&importCsv(e.target.files[0])}/></label><button className="btn ghost" onClick={exportCsv}>Export CSV</button><span className="msg">{msg}</span></div>
     <Crud key={tick} table="roster" order="full_name" log={log} cols={[{k:'full_name',l:'Name'},{k:'email',l:'Email'},{k:'phone',l:'Phone'},{k:'department',l:'Department'},{k:'position',l:'Position'}]}/></div>;
 }
@@ -808,7 +832,19 @@ function App(){
   const [profileError,setProfileError]=useState<string|null>(null);
   const [rec,setRec]=useState(false);
   const [authNotice,setAuthNotice]=useState<{text:string;isError:boolean}|null>(null);
+  const [showSignupWelcome,setShowSignupWelcome]=useState(()=>{try{return sessionStorage.getItem(SIGNUP_WELCOME_KEY)==='1'}catch{return false}});
   const [path,setPath]=useState<string>(()=>normalizeAuthPath(location.pathname));
+
+  useEffect(()=>{
+    const onSignupWelcome=()=>setShowSignupWelcome(true);
+    window.addEventListener(SIGNUP_WELCOME_EVENT,onSignupWelcome);
+    return()=>window.removeEventListener(SIGNUP_WELCOME_EVENT,onSignupWelcome);
+  },[]);
+
+  const dismissSignupWelcome=()=>{
+    try{sessionStorage.removeItem(SIGNUP_WELCOME_KEY)}catch{}
+    setShowSignupWelcome(false);
+  };
 
   useEffect(()=>{
     const onPop=()=>setPath(normalizeAuthPath(location.pathname));
@@ -921,6 +957,16 @@ function App(){
   if(gate==='access_denied'){
     return <div className="box"><h2>Access denied</h2><p>This area is for the Secretariat, IT and department heads.</p><div className="toolbar"><a className="btn" href="/account">My account</a><a className="btn ghost" href="/pass">My QR Pass</a></div></div>;
   }
+  if(showSignupWelcome&&(gate==='admin'||gate==='account'))return <WelcomeExperience
+    name={me?.full_name||''}
+    email={me?.email||s?.user?.email||''}
+    department={me?.department||''}
+    position={me?.position||me?.role||''}
+    message="Your Veritas MUN team account has been created successfully. Welcome aboard."
+    nextStep="Your assigned position and department are shown above. Continue to your workspace to access your team tools and announcements."
+    actionLabel="Enter your Veritas workspace"
+    onAction={dismissSignupWelcome}
+  />;
   if(gate==='admin')return <Admin me={me} path={path}/>;
   return <Account me={me}/>;
 }
