@@ -844,6 +844,10 @@ function App(){
   const dismissSignupWelcome=()=>{
     try{sessionStorage.removeItem(SIGNUP_WELCOME_KEY)}catch{}
     setShowSignupWelcome(false);
+    if(['/signup','/login'].includes(normalizeAuthPath(location.pathname))){
+      window.history.replaceState(null,'','/account');
+      setPath('/account');
+    }
   };
 
   useEffect(()=>{
