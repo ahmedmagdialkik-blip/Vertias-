@@ -3,6 +3,7 @@ import { CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
 import { extractInviteTokenFromUrl } from '../../utils/managementLogic';
 import { MIN_AUTH_PASSWORD_LENGTH } from '../../utils/portalAuthLogic';
 import { invokeEdgeFunction } from './invokeEdgeFunction';
+import { WelcomeExperience } from './WelcomeExperience';
 
 interface InviteOnboardingViewProps {
   sb: any;
@@ -150,30 +151,16 @@ export const InviteOnboardingView: React.FC<InviteOnboardingViewProps> = ({ sb, 
 
   if (claimedInfo) {
     return (
-      <div className="box">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#2F6B34', marginBottom: 10 }}>
-          <CheckCircle2 size={24} />
-          <h2 style={{ margin: 0 }}>Account Activated</h2>
-        </div>
-        <p>{claimedInfo.message}</p>
-        <div
-          style={{
-            padding: '10px 12px',
-            background: '#FAF6EE',
-            border: '1px solid #BAB1A0',
-            marginBottom: 14,
-            fontSize: 15
-          }}
-        >
-          <div><strong>Email:</strong> {claimedInfo.email}</div>
-          <div><strong>Assigned Role:</strong> {claimedInfo.role}</div>
-          <div><strong>Conference Pass:</strong> Automatically provisioned (available in My QR Pass)</div>
-        </div>
-        <div className="toolbar" style={{ margin: 0 }}>
-          <a className="btn" href="/login">Sign in to Veritas MUN Portal</a>
-          <a className="btn ghost" href="/">Public site</a>
-        </div>
-      </div>
+      <WelcomeExperience
+        name={invite?.recipient_name || fullName}
+        email={claimedInfo.email}
+        department={invite?.department || ''}
+        position={invite?.position || claimedInfo.role}
+        message="Your Veritas MUN portal account has been activated. Welcome to the team."
+        nextStep="Your conference QR pass has been provisioned. Sign in to open your portal and find it under My QR Pass."
+        actionLabel="Sign in to your portal"
+        actionHref="/login"
+      />
     );
   }
 
