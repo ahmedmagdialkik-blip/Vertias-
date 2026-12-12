@@ -15,7 +15,7 @@
 Veritas MUN provides a student-led diplomatic forum emphasizing rigorous research, verifiable treaty precedent, direct parliamentary debate, and coalition-based resolution writing across international councils.
 
 ## Secretariat
-- Secretary General (SG): Laila Mohammad
+- Secretary-General (SG): Laila Mohammad — official listing: https://vertias-gamma.vercel.app/secretary-general-laila-mohammad
 - Deputy Secretary General (DSG): Laya Shahwan
 - Under-Secretary General (USG): Zain Rawa sheda
 
@@ -31,4 +31,6 @@ Veritas MUN provides a student-led diplomatic forum emphasizing rigorous researc
 - Homepage: https://vertias-gamma.vercel.app/
 - MUN Conferences in Riyadh Guide: https://vertias-gamma.vercel.app/mun-conferences-riyadh
 - About Veritas MUN: https://vertias-gamma.vercel.app/about-veritas-mun
+- Secretary-General profile: https://vertias-gamma.vercel.app/secretary-general-laila-mohammad
+- Executive Board directory: https://vertias-gamma.vercel.app/executive-board
 - Comprehensive Reference: https://vertias-gamma.vercel.app/llms-full.txt
