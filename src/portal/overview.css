@@ -1,0 +1,75 @@
+/* Executive overview. Scoped under .admin-layout .ov so it never touches other admin pages. */
+.admin-layout .ov{display:grid;gap:20px;max-width:1120px;font-family:'Plus Jakarta Sans',Inter,ui-sans-serif,system-ui,sans-serif}
+.admin-layout .ov-head{display:grid;gap:2px}
+.admin-layout .ov-date{margin:0;color:#756B64;font-size:13px}
+.admin-layout .ov .ov-title{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(34px,4.2vw,46px);line-height:1.05;font-weight:600;letter-spacing:-.012em;color:#1A1217}
+.admin-layout .ov-warn{margin:0;padding:10px 14px;border-left:3px solid #B27B16;background:#F7ECD5;color:#6E4506;font-size:13px;border-radius:0 8px 8px 0}
+
+.admin-layout .ov-top{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:stretch}
+
+/* Hero: the one thing that needs you */
+.admin-layout .ov-hero{background:#1A1217;color:#EDE6D6;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 40px -22px rgba(26,18,23,.65)}
+.admin-layout .ov-hero-icon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#2F6B34;color:#FAF6EE;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.admin-layout .ov .ov-hero-title{margin:6px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(28px,3.2vw,36px);line-height:1.1;font-weight:600;color:#FAF6EE}
+.admin-layout .ov .ov-hero-sub{margin:0;color:#BAB1A0;font-size:14px;max-width:46ch}
+.admin-layout .ov-todo{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.admin-layout .ov-todo li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px;border:1px solid #51464A;border-radius:12px;background:#241B20}
+.admin-layout .ov-count{min-width:38px;height:38px;padding:0 8px;border-radius:10px;display:grid;place-items:center;background:#2F6B34;color:#FAF6EE;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.admin-layout .ov-count.soft{background:#3B3036;color:#D7CCBD}
+.admin-layout .ov-todo-copy{display:grid;gap:2px;min-width:0}
+.admin-layout .ov-todo-copy strong{font-size:14px;font-weight:650;color:#FAF6EE}
+.admin-layout .ov-todo-copy span{font-size:12.5px;color:#BAB1A0;line-height:1.4}
+.admin-layout .ov-btn{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 14px;border:1px solid #2F6B34;border-radius:9px;background:#2F6B34;color:#FAF6EE;font:inherit;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,transform .12s ease}
+.admin-layout .ov-btn:hover{background:#3A7F40;border-color:#3A7F40}
+.admin-layout .ov-btn:active{transform:translateY(1px)}
+.admin-layout .ov-btn.ghost{background:transparent;border-color:#51464A;color:#D7CCBD}
+.admin-layout .ov-btn.ghost:hover{background:#30262B;border-color:#80766F}
+.admin-layout .ov-btn:focus-visible,.admin-layout .ov-link:focus-visible{outline:2px solid #4F9A57;outline-offset:2px}
+
+/* Cards */
+.admin-layout .ov-card{background:#F7F2E6;border:1px solid #BAB1A0;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.admin-layout .ov-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.admin-layout .ov .ov-card-title{margin:0;font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;font-size:16px;font-weight:700;letter-spacing:0;color:#1A1217}
+.admin-layout .ov .ov-muted{margin:0;color:#756B64;font-size:13.5px;line-height:1.5}
+.admin-layout .ov .ov-empty{margin:0;padding:18px;border:1px dashed #BAB1A0;border-radius:12px;color:#756B64;font-size:13.5px;line-height:1.5;background:#FBF8F1}
+.admin-layout .ov-link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:2px 0;border:0;background:none;color:#2F6B34;font:inherit;font-size:13px;font-weight:650;cursor:pointer;border-bottom:1px solid transparent}
+.admin-layout .ov-link:hover{border-bottom-color:#2F6B34}
+
+/* Sign-up progress */
+.admin-layout .ov-reg{justify-content:center}
+.admin-layout .ov-reg-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.admin-layout .ov-reg-num span{font-family:'Cormorant Garamond',Georgia,serif;font-size:64px;line-height:.95;font-weight:600;color:#1A1217;font-variant-numeric:lining-nums tabular-nums}
+.admin-layout .ov-reg-num small{font-size:14px;color:#51464A}
+.admin-layout .ov-bar{height:8px;border-radius:99px;background:#E0D7C6;overflow:hidden}
+.admin-layout .ov-bar i{display:block;height:100%;min-width:4px;border-radius:99px;background:#2F6B34;transition:width .5s ease}
+
+/* Applications pipeline */
+.admin-layout .ov-pipe{display:flex;gap:4px;height:12px}
+.admin-layout .ov-pipe i{display:block;flex-basis:0;border-radius:99px;min-width:10px}
+.admin-layout .seg-heads{background:#B27B16}
+.admin-layout .seg-ready{background:#2F6B34}
+.admin-layout .seg-accepted{background:#1F4A25}
+.admin-layout .seg-rejected{background:#8A2B2B}
+.admin-layout .ov-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:4px 0 0}
+.admin-layout .ov-legend dt{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#51464A}
+.admin-layout .ov-legend dd{margin:4px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;line-height:1;font-weight:600;color:#1A1217;font-variant-numeric:lining-nums tabular-nums}
+.admin-layout .ov-legend .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+
+/* Activity feed */
+.admin-layout .ov-feed{list-style:none;margin:0;padding:0}
+.admin-layout .ov-feed li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #DDD4C4;font-size:13.5px;color:#1A1217}
+.admin-layout .ov-feed li:last-child{border-bottom:0;padding-bottom:0}
+.admin-layout .ov-feed time{color:#756B64;font-size:12px;white-space:nowrap}
+
+@media(max-width:960px){
+  .admin-layout .ov-top{grid-template-columns:1fr}
+  .admin-layout .ov-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .admin-layout .ov-hero,.admin-layout .ov-card{padding:20px}
+  .admin-layout .ov-todo li{grid-template-columns:auto minmax(0,1fr)}
+  .admin-layout .ov-todo li .ov-btn{grid-column:1 / -1;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-layout .ov-bar i,.admin-layout .ov-btn{transition:none}
+}
