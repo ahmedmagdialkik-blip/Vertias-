@@ -9,6 +9,8 @@
 - Official Website: https://vertias-gamma.vercel.app/
 - Riyadh MUN Information Page: https://vertias-gamma.vercel.app/mun-conferences-riyadh
 - About & Institutional Profile: https://vertias-gamma.vercel.app/about-veritas-mun
+- Secretary-General Profile: https://vertias-gamma.vercel.app/secretary-general-laila-mohammad
+- Public Executive Board Directory: https://vertias-gamma.vercel.app/executive-board
 - Official Contact Email: secretariat@veritasmun.org
 
 ## 2. Veritas MUN 2027 Conference Details
@@ -37,7 +39,8 @@ Attire Standard: Formal Western Business Attire is observed by all delegates, ch
 
 ## 5. Secretariat & Executive Board Structure
 ### Secretariat Officers
-- Secretary General (SG): Laila Mohammad (Head of Secretariat)
+- Secretary-General (SG): Laila Mohammad (Head of Secretariat)
+- Official leadership profile: https://vertias-gamma.vercel.app/secretary-general-laila-mohammad
 - Deputy Secretary General (DSG): Laya Shahwan
 - Under-Secretary General (USG): Zain Rawa sheda
 
@@ -55,7 +58,7 @@ Attire Standard: Formal Western Business Attire is observed by all delegates, ch
 11. Ceremonies
 12. PR
 
-Public Executive Board directory: https://vertias-gamma.vercel.app/#executive-board
+Public Executive Board directory: https://vertias-gamma.vercel.app/executive-board
 
 ## 6. Participation, Applications & Contact
 - Delegate Inquiries & School Advisors: Email secretariat@veritasmun.org.
