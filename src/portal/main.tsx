@@ -39,6 +39,7 @@ import {ConferenceCmsView} from './components/ConferenceCmsView';
 import {SupportAccessView} from './components/SupportAccessView';
 import {SupportSessionOverlay} from './components/SupportSessionOverlay';
 import {WelcomeExperience} from './components/WelcomeExperience';
+import {ExecutiveOverview} from './components/ExecutiveOverview';
 import {
   getAuthorizedManagementTabs,
   isQrScannerAuthorizedProfile,
@@ -192,21 +193,25 @@ fieldset.choice-group{border:0;padding:0;margin:0 0 18px}
 }
 
 /* Veritas administration dashboard: Willow-inspired structure, Veritas palette */
-.admin-layout{min-height:100vh;display:flex;background:#EDE6D6;color:#1A1217;font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.admin-layout{min-height:100vh;display:flex;background:#EDE6D6;color:#1A1217;font:15px/1.55 'Plus Jakarta Sans',Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .admin-sidebar{width:258px;min-width:258px;height:100vh;position:sticky;top:0;display:flex;flex-direction:column;overflow:hidden;background:#1A1217;border-right:1px solid #51464a;padding:19px 13px 13px;color:#EDE6D6}
 .admin-brand{padding:5px 10px 21px;border-bottom:1px solid #51464a}
 .admin-wordmark{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.075em;color:#EDE6D6}
 .admin-wordmark span{color:#BAB1A0}
 .admin-brand-sub{margin-top:4px;font-size:10px;letter-spacing:.22em;color:#BAB1A0;text-transform:uppercase}
-.admin-nav-scroll{flex:1;min-height:0;overflow-y:auto;padding:13px 0 18px}
+.admin-nav-scroll{flex:1;min-height:0;overflow-y:auto;padding:13px 0 18px;scrollbar-width:thin;scrollbar-color:#51464a transparent}
+.admin-nav-scroll::-webkit-scrollbar{width:6px}
+.admin-nav-scroll::-webkit-scrollbar-track{background:transparent}
+.admin-nav-scroll::-webkit-scrollbar-thumb{background:#51464a;border-radius:99px}
+.admin-nav-scroll::-webkit-scrollbar-thumb:hover{background:#80766F}
 .admin-nav-group{margin:0 0 17px}
 .admin-nav-group-title{padding:0 12px 7px;color:#BAB1A0;font-size:10px;font-weight:700;letter-spacing:.19em;text-transform:uppercase}
 .admin-nav-item{width:100%;display:flex;align-items:center;gap:12px;min-height:43px;margin:2px 0;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:#D7CCBD;font:inherit;text-align:left;cursor:pointer;position:relative}
 .admin-nav-item svg{color:#BAB1A0;flex:0 0 auto}
 .admin-nav-item:hover{background:#30262B;color:#EDE6D6}
-.admin-nav-item.active{background:#30262B;color:#EDE6D6;font-weight:650}
-.admin-nav-item.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:4px;background:#2F6B34}
-.admin-nav-item.active svg{color:#EDE6D6}
+.admin-nav-item.active{background:#3B3036;color:#FAF6EE;font-weight:650}
+.admin-nav-item.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:4px;background:#4F9A57}
+.admin-nav-item.active svg{color:#FAF6EE}
 .admin-sidebar-footer{border-top:1px solid #51464a;padding-top:12px}
 .admin-profile{display:flex;align-items:center;gap:10px;padding:10px 9px;border:1px solid #51464a;background:#30262B;border-radius:9px;min-width:0}
 .admin-avatar{width:34px;height:34px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:#51464a;color:#EDE6D6;font-size:11px;font-weight:750;border:1px solid #BAB1A0}
@@ -632,41 +637,6 @@ function Content({log}:any){
       <textarea id={'k_'+r.key} defaultValue={v}/><div className="toolbar"><button className="btn" onClick={()=>put(r.key,(document.getElementById('k_'+r.key) as HTMLTextAreaElement).value)}>Save</button><button className="btn red" onClick={()=>del(r.key)}>Delete</button></div></div>})}</div>;
 }
 
-function Overview(){
-  const [n,setN]=useState<any>({});
-  const [recent,setRecent]=useState<any[]>([]);
-  useEffect(()=>{(async()=>{
-    const c=async(t:string,f?:any)=>{let q=sb.from(t).select('id',{count:'exact',head:true});if(f)q=f(q);return (await q).count||0};
-    const [r,p,pend,wait,appr]=await Promise.all([
-      c('roster'),c('profiles'),
-      c('applications',(q:any)=>q.eq('status','pending')),
-      c('applications',(q:any)=>q.eq('status','pending').not('recommendation','is',null)),
-      c('profiles',(q:any)=>q.eq('active',false))
-    ]);
-    setN({r,p,w:Math.max(r-p,0),pend,wait,appr});
-    const {data}=await sb.from('audit_log').select('*').order('created_at',{ascending:false}).limit(8);
-    setRecent(data||[]);
-  })()},[]);
-  return <div className="admin-page">
-    <div className="admin-page-heading">
-      <div><p className="admin-kicker">VERITAS MUN / ADMINISTRATION</p><h1>Executive overview</h1><p>A central view of team access, application progress and recent administration activity.</p></div>
-    </div>
-    <div className="admin-stat-grid">
-      <div className="admin-stat-card"><div className="admin-stat-top"><span className="admin-stat-label">Accounts awaiting approval</span><UserRound className="admin-stat-icon" size={17}/></div><strong className="admin-stat-value">{n.appr??'-'}</strong></div>
-      <div className="admin-stat-card"><div className="admin-stat-top"><span className="admin-stat-label">Pending applications</span><ClipboardList className="admin-stat-icon" size={17}/></div><strong className="admin-stat-value">{n.pend??'-'}</strong></div>
-      <div className="admin-stat-card"><div className="admin-stat-top"><span className="admin-stat-label">Awaiting final decision</span><History className="admin-stat-icon" size={17}/></div><strong className="admin-stat-value">{n.wait??'-'}</strong></div>
-      <div className="admin-stat-card"><div className="admin-stat-top"><span className="admin-stat-label">On the team roster</span><Users className="admin-stat-icon" size={17}/></div><strong className="admin-stat-value">{n.r??'-'}</strong></div>
-    </div>
-    <div className="admin-stat-grid">
-      <div className="admin-stat-card"><div className="admin-stat-top"><span className="admin-stat-label">Registered accounts</span><UserRound className="admin-stat-icon" size={17}/></div><strong className="admin-stat-value">{n.p??'-'}</strong></div>
-      <div className="admin-stat-card"><div className="admin-stat-top"><span className="admin-stat-label">Not registered yet</span><Users className="admin-stat-icon" size={17}/></div><strong className="admin-stat-value">{n.w??'-'}</strong></div>
-    </div>
-    <div className="admin-panel admin-activity">
-      <p className="admin-kicker">ADMINISTRATION / HISTORY</p><h2>Recent activity</h2>
-      {recent.length?<div className="admin-activity-list">{recent.map(x=><div className="admin-activity-row" key={x.id}><span>{x.action}</span><time>{new Date(x.created_at).toLocaleString()}</time></div>)}</div>:<div className="admin-empty-state"><History size={22}/><strong>No activity recorded yet</strong><p>Changes made in the admin portal will appear here.</p></div>}
-    </div>
-  </div>;
-}
 const TAB_ICON_MAP:Record<PortalTabId,any>={
   overview:LayoutDashboard,
   applications:ClipboardList,
@@ -805,7 +775,7 @@ function Admin({me,path}:any){
         </div>
       </header>
       <main className="admin-content">
-        {tab==='overview'&&<Overview/>}
+        {tab==='overview'&&<ExecutiveOverview me={me} sb={sb} onNavigate={(id)=>setTab(id)}/>}
         {tab==='applications'&&<ApplicationsReviewView sb={sb} me={me} canIssueHrInvite={canIssueHrInvite} onNavigateTab={(id)=>setTab(id as PortalTabId)}/>}
         {tab==='applications_management'&&<ApplicationsManagementView sb={sb} log={log}/>}
         {tab==='hr_invites'&&<HrInvitesView sb={sb} me={me}/>}
