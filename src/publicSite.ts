@@ -1946,11 +1946,8 @@ function renderCommittees(
   if (!body) return;
   body.textContent = '';
 
-  const enabled = Array.isArray(committees)
-    ? committees
-        .filter(item => item && item.enabled !== false && String(item.name || '').trim().length > 0)
-        .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0))
-    : null;
+  // Committee listings are intentionally suppressed; keep the section in its TBA state.
+  const enabled: CommitteeRecord[] = [];
 
   const appendCommitteeNav = (container: HTMLElement) => {
     const navBar = document.createElement('div');
@@ -2193,26 +2190,7 @@ function renderCommittees(
       )
     );
 
-    const chamberTracks = [
-      {
-        meta: 'Assembly Chamber · Parliamentary Debate',
-        name: 'General Assemblies',
-        desc: 'Broad diplomatic chambers focused on multilateral treaty negotiation, moderated caucus speeches, and resolution drafting.',
-        brief: 'Requires formal position papers and collaborative bloc amendments under standard Veritas Rules of Procedure.'
-      },
-      {
-        meta: 'Specialized Organ · Policy Focus',
-        name: 'Specialized Agencies',
-        desc: 'Focused bodies examining technical legal, economic, and humanitarian mandates with targeted policy deliverables.',
-        brief: 'Emphasizes treaty citations, structured working papers, and detailed clause-by-clause diplomatic consensus.'
-      },
-      {
-        meta: 'Fast-Paced Chamber · Crisis Directives',
-        name: 'Crisis Councils',
-        desc: 'Dynamic chambers balancing public floor debate with real-time crisis updates and written directive responses.',
-        brief: 'Delegates coordinate rapid strategic directives alongside formal cabinet deliberations throughout each session.'
-      }
-    ];
+    const chamberTracks: Array<{ meta: string; name: string; desc: string; brief: string }> = [];
 
     const ledger = document.createElement('div');
     ledger.className = 'vm-comm-ledger';
