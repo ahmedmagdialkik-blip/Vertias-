@@ -80,7 +80,11 @@ export const DEFAULT_TEAM_CARDS: TeamCardRow[] = [
 ];
 
 export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+  return email
+    .normalize('NFKC')
+    .replace(/[\\u00AD\\u200B-\\u200F\\uFEFF]/g, '')
+    .trim()
+    .toLowerCase();
 }
 
 export function isValidEmailFormat(email: string): boolean {
