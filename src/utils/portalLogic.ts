@@ -82,7 +82,7 @@ export const DEFAULT_TEAM_CARDS: TeamCardRow[] = [
 export function normalizeEmail(email: string): string {
   return email
     .normalize('NFKC')
-    .replace(/[\\u00AD\\u200B-\\u200F\\uFEFF]/g, '')
+    .replace(/[\u00AD\u200B-\u200F\uFEFF]/g, '')
     .trim()
     .toLowerCase();
 }
