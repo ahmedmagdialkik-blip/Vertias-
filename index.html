@@ -162,7 +162,7 @@
     return;
   }
   var cleanP = p.replace(/\/+$/, '') || '/';
-  var isPortal = cleanP === '/login' || cleanP === '/signup' || cleanP === '/account' || cleanP === '/admin' || cleanP === '/apply' || cleanP === '/eb' || cleanP === '/staff' || cleanP === '/pass' || cleanP === '/scanner' || cleanP === '/invite' || cleanP.indexOf('/invite/') === 0 || cleanP === '/eb-signup' || cleanP === '/setup';
+  var isPortal = cleanP === '/login' || cleanP === '/signup' || cleanP === '/account' || cleanP === '/admin' || cleanP === '/delegate-application' || cleanP === '/apply' || cleanP === '/eb' || cleanP === '/staff' || cleanP === '/pass' || cleanP === '/scanner' || cleanP === '/invite' || cleanP.indexOf('/invite/') === 0 || cleanP === '/eb-signup' || cleanP === '/setup';
   if (isPortal) {
     document.documentElement.classList.add('is-portal-route');
     return;
@@ -955,7 +955,7 @@
         <div>
           <div class="vm-editorial-head-meta">
             <span class="vm-chapter-num" aria-hidden="true">09</span>
-            <span class="vm-chapter-kicker">Recruitment &amp; Operations</span>
+            <span class="vm-chapter-kicker">Delegate Registration &amp; Recruitment</span>
           </div>
           <h2 class="vm-chapter-title">APPLICATIONS</h2>
         </div>
@@ -966,6 +966,14 @@
       <div class="vm-green-rule" aria-hidden="true"></div>
 
       <div id="applyTracks" class="vm-apply-folios" aria-live="polite"></div>
+      <div class="vm-delegate-apply-callout">
+        <div class="vm-delegate-apply-copy">
+          <span class="vm-delegate-apply-kicker">Delegate Registration · 2027</span>
+          <h3>Take your place in the debate.</h3>
+          <p>Submit your delegate application, share your committee preferences, and begin your VERITAS MUN experience.</p>
+        </div>
+        <a href="/delegate-application" class="vm-btn-primary vm-btn-cta-lg">Apply as a Delegate <span aria-hidden="true">&#8594;</span></a>
+      </div>
     </div>
   </section>
 
@@ -1009,6 +1017,7 @@
           <h3 class="vm-footer-col-title">Portal &amp; Dispatch</h3>
           <div class="vm-footer-stack">
             <a href="/login" id="teamLoginLink">Team Portal Sign-In</a>
+            <a href="/delegate-application">Delegate Application</a>
             <a href="/apply?track=volunteers">Volunteer Track</a>
             <a href="/apply?track=security">Security Track</a>
             <a href="/apply?track=press">Press Track</a>
