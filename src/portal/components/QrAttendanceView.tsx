@@ -38,6 +38,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
   const canScan = isQrScannerAuthorizedProfile(me);
   const canViewRegistry = me.role === 'admin' || me.role === 'head' || canScan;
   const isAdmin = me.role === 'admin';
+  const canSuperAdmin = me.permissions?.['platform.super_admin'] === true;
 
   const resolvedDefaultMode =
     initialMode === 'scanner' && canScan
@@ -115,6 +116,8 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
     }
     if (isAdmin) {
       reqs.push(sb.from('qr_correction_logs').select('*').order('created_at', { ascending: false }).limit(30));
+    }
+    if (canSuperAdmin) {
       reqs.push(sb.from('qr_attendance_resets').select('*').order('created_at', { ascending: false }).limit(15));
     }
 
@@ -125,7 +128,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
     if (corrRes && !corrRes.error) setCorrections(corrRes.data || []);
     if (rstRes && !rstRes.error) setResets(rstRes.data || []);
     setLoading(false);
-  }, [sb, me.id, canViewRegistry, canScan, isAdmin]);
+  }, [sb, me.id, canViewRegistry, canScan, isAdmin, canSuperAdmin]);
 
   useEffect(() => {
     void loadData();
@@ -657,8 +660,8 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
           <div className="admin-filter-panel">
             <div className="admin-filter-heading">
               <span className="admin-kicker">ATTENDANCE REGISTRY ({filteredPasses.length})</span>
-              {isAdmin && (
-                <button type="button" className="btn red" onClick={() => setResetOpen(true)}>
+              {canSuperAdmin && (
+                <button type="button" className="btn red" onClick={() => setResetOpen(true)>
                   <RotateCcw size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
                   Global Attendance Reset
                 </button>
@@ -686,7 +689,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
             </div>
           </div>
 
-          {resetOpen && isAdmin && (
+          {resetOpen && canSuperAdmin && (
             <form
               className="admin-panel"
               onSubmit={handleGlobalReset}
@@ -821,7 +824,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
             </table>
           </div>
 
-          {isAdmin && (corrections.length > 0 || resets.length > 0) && (
+          {isAdmin && (corrections.length > 0 || (canSuperAdmin && resets.length > 0)) && (
             <section className="admin-panel" aria-label="Correction and reset audit logs">
               <p className="admin-kicker">ATTENDANCE CORRECTION &amp; RESET AUDIT TRAIL</p>
               {corrections.map(c => (
@@ -830,7 +833,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
                   <time>{new Date(c.created_at).toLocaleString()}</time>
                 </div>
               ))}
-              {resets.map(r => (
+              {canSuperAdmin && resets.map(r => (
                 <div key={r.id} className="admin-activity-row">
                   <span><strong>GLOBAL RESET</strong> — {r.affected_count} passes cleared ({r.reason}) by {r.reset_by_email}</span>
                   <time>{new Date(r.created_at).toLocaleString()}</time>
