@@ -69,11 +69,15 @@
     {
       "source": "/apply",
       "destination": "/portal/index"
+    },
+    {
+      "source": "/delegate-application",
+      "destination": "/portal/index"
     }
   ],
   "headers": [
     {
-      "source": "/(admin|eb|staff|pass|scanner|invite|eb-signup|setup|login|signup|account|apply)(.*)",
+      "source": "/(admin|eb|staff|pass|scanner|invite|eb-signup|setup|login|signup|account|apply|delegate-application)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
