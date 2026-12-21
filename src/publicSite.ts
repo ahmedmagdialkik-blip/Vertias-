@@ -2936,11 +2936,17 @@ function renderApplications(rawSettings?: ApplicationSettings) {
   }
 
   const noneVisible = tracks.length === 0;
-  applySection.hidden = noneVisible;
+  // Delegate registration remains available even while internal recruitment tracks are closed.
+  applySection.hidden = false;
   navApplyLinks.forEach(link => {
-    link.hidden = noneVisible;
+    link.hidden = false;
   });
-  if (noneVisible) return;
+  if (noneVisible) {
+    tracksHost.textContent = '';
+    tracksHost.hidden = true;
+    return;
+  }
+  tracksHost.hidden = false;
 
   if (descEl && settings.description.trim()) {
     descEl.textContent = settings.description.trim();
