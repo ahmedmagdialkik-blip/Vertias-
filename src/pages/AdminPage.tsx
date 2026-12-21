@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Bell,
+  ClipboardList,
   FileEdit,
   History,
   Image as ImageIcon,
@@ -25,6 +26,7 @@ import { SettingsTab } from '../components/admin/SettingsTab';
 import { TeamCardsTab } from '../components/admin/TeamCardsTab';
 import { PortalFrame } from '../components/PortalFrame';
 import { ExecutiveBoardManagementView } from '../portal/components/ExecutiveBoardManagementView';
+import { ApplicationsReviewView } from '../portal/components/ApplicationsReviewView';
 import { ToastStack, type ToastMessage } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { navigate, RouterLink } from '../lib/router';
@@ -34,6 +36,7 @@ import { computeAdminAccess } from '../utils/portalLogic';
 
 type AdminTab =
   | 'overview'
+  | 'applications'
   | 'roster'
   | 'members'
   | 'eb'
@@ -45,6 +48,7 @@ type AdminTab =
 
 const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'applications', label: 'Applications', icon: ClipboardList },
   { key: 'roster', label: 'Roster', icon: Users },
   { key: 'members', label: 'Members', icon: UserCheck },
   { key: 'eb', label: 'EB Members', icon: FileEdit },
@@ -58,6 +62,10 @@ const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType
 export const AdminPage: React.FC = () => {
   const { user, profile, loading: authLoading, signOut } = useAuth();
   const accessDecision = computeAdminAccess(authLoading, Boolean(user), profile);
+  const canManageAccounts = profile?.permissions?.['platform.super_admin'] === true;
+  const visibleNavItems = canManageAccounts
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter(item => item.key !== 'members' && item.key !== 'roster');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -116,6 +124,12 @@ export const AdminPage: React.FC = () => {
     }
   }, [accessDecision, loadAdminData]);
 
+  useEffect(() => {
+    if (!canManageAccounts && (activeTab === 'members' || activeTab === 'roster')) {
+      setActiveTab('overview');
+    }
+  }, [canManageAccounts, activeTab]);
+
   if (accessDecision === 'loading') {
     return (
       <PortalFrame title="Admin Panel" subtitle="Verifying permissions...">
@@ -168,7 +182,7 @@ export const AdminPage: React.FC = () => {
     );
   }
 
-  const currentNav = NAV_ITEMS.find(n => n.key === activeTab)!;
+  const currentNav = visibleNavItems.find(n => n.key === activeTab) ?? visibleNavItems[0];
 
   return (
     <div className="min-h-screen bg-[#EDE6D6] text-[#1A1217] flex">
@@ -211,7 +225,7 @@ export const AdminPage: React.FC = () => {
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-          {NAV_ITEMS.map(item => {
+          {visibleNavItems.map(item => {
             const Icon = item.icon;
             const isActive = activeTab === item.key;
             return (
@@ -307,11 +321,19 @@ export const AdminPage: React.FC = () => {
               profiles={profiles}
               auditLogs={auditLogs}
               loading={dataLoading}
-              onJumpToTab={tab => setActiveTab(tab)}
+              onJumpToTab={tab => {
+                if (canManageAccounts || (tab !== 'members' && tab !== 'roster')) {
+                  setActiveTab(tab);
+                }
+              }}
             />
           ) : null}
 
-          {activeTab === 'roster' ? (
+          {activeTab === 'applications' && supabase && profile ? (
+            <ApplicationsReviewView sb={supabase} me={profile} />
+          ) : null}
+
+          {activeTab === 'roster' && canManageAccounts ? (
             <RosterTab
               roster={roster}
               profiles={profiles}
@@ -321,7 +343,7 @@ export const AdminPage: React.FC = () => {
             />
           ) : null}
 
-          {activeTab === 'members' ? (
+          {activeTab === 'members' && canManageAccounts ? (
             <MembersTab
               profiles={profiles}
               currentUserId={user?.id || ''}
