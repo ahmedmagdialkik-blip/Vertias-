@@ -717,6 +717,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   canIssueHrInvite = false,
   onNavigateTab
 }) => {
+  const canManageHrInvites = me.role === 'admin' || canIssueHrInvite;
   const [rows, setRows] = useState<any[]>([]);
   const [templates, setTemplates] = useState<Record<string, { subject: string; body_text: string }>>({});
   const [q, setQ] = useState('');
@@ -928,7 +929,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             sb={sb}
             a={a}
             me={me}
-            canIssueHrInvite={canIssueHrInvite}
+            canIssueHrInvite={canManageHrInvites}
             canRecommend={canRecommend}
             templates={templates}
             onNavigateTab={onNavigateTab}
