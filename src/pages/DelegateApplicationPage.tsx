@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
   FileText,
-  GraduationCap,
   ShieldCheck,
   Upload,
   X
@@ -125,11 +124,6 @@ export const DelegateApplicationPage: React.FC = () => {
   const availableForSubmission = committees.length >= 3;
   const today = localToday();
   const selectedCount = preferences.filter(Boolean).length;
-  const chosenFilesLabel = useMemo(
-    () => proofFiles.map(file => file.name).join(', '),
-    [proofFiles]
-  );
-
   const setPreference = (rank: number, value: string) => {
     setPreferences(previous => previous.map((item, index) => (index === rank ? value : item)));
   };
