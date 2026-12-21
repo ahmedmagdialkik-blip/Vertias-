@@ -6,6 +6,7 @@ import {
   Building2,
   ClipboardList,
   FileEdit,
+  GraduationCap,
   History,
   Image as ImageIcon,
   LayoutDashboard,
@@ -33,6 +34,7 @@ import { TeamCardsTab } from '../components/admin/TeamCardsTab';
 import { PortalFrame } from '../components/PortalFrame';
 import { ExecutiveBoardManagementView } from '../portal/components/ExecutiveBoardManagementView';
 import { ApplicationsReviewView } from '../portal/components/ApplicationsReviewView';
+import { DelegateApplicationsReviewView } from '../portal/components/DelegateApplicationsReviewView';
 import { EmailCenterView } from '../portal/components/EmailCenterView';
 import { QrAttendanceView } from '../portal/components/QrAttendanceView';
 import { ToastStack, type ToastMessage } from '../components/Toast';
@@ -45,6 +47,7 @@ import { computeAdminAccess } from '../utils/portalLogic';
 type AdminTab =
   | 'overview'
   | 'applications'
+  | 'delegate_applications'
   | 'qr_attendance'
   | 'committees_management'
   | 'applications_management'
@@ -61,6 +64,7 @@ type AdminTab =
 const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'applications', label: 'Applications', icon: ClipboardList },
+  { key: 'delegate_applications', label: 'Delegate Applications', icon: GraduationCap },
   { key: 'qr_attendance', label: 'QR Attendance', icon: QrCode },
   { key: 'committees_management', label: 'Committees', icon: Building2 },
   { key: 'applications_management', label: 'Applications Management', icon: SlidersHorizontal },
@@ -358,6 +362,10 @@ export const AdminPage: React.FC = () => {
 
           {activeTab === 'applications' && supabase && profile ? (
             <ApplicationsReviewView sb={supabase} me={profile} />
+          ) : null}
+
+          {activeTab === 'delegate_applications' && supabase && profile ? (
+            <DelegateApplicationsReviewView sb={supabase} me={profile} />
           ) : null}
 
           {activeTab === 'qr_attendance' && supabase && profile ? (
