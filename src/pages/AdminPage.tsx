@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  QrCode,
   Settings,
   ShieldAlert,
   UserCheck,
@@ -27,6 +28,7 @@ import { TeamCardsTab } from '../components/admin/TeamCardsTab';
 import { PortalFrame } from '../components/PortalFrame';
 import { ExecutiveBoardManagementView } from '../portal/components/ExecutiveBoardManagementView';
 import { ApplicationsReviewView } from '../portal/components/ApplicationsReviewView';
+import { QrAttendanceView } from '../portal/components/QrAttendanceView';
 import { ToastStack, type ToastMessage } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { navigate, RouterLink } from '../lib/router';
@@ -37,6 +39,7 @@ import { computeAdminAccess } from '../utils/portalLogic';
 type AdminTab =
   | 'overview'
   | 'applications'
+  | 'qr_attendance'
   | 'roster'
   | 'members'
   | 'eb'
@@ -49,6 +52,7 @@ type AdminTab =
 const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'applications', label: 'Applications', icon: ClipboardList },
+  { key: 'qr_attendance', label: 'QR Attendance', icon: QrCode },
   { key: 'roster', label: 'Roster', icon: Users },
   { key: 'members', label: 'Members', icon: UserCheck },
   { key: 'eb', label: 'EB Members', icon: FileEdit },
@@ -331,6 +335,10 @@ export const AdminPage: React.FC = () => {
 
           {activeTab === 'applications' && supabase && profile ? (
             <ApplicationsReviewView sb={supabase} me={profile} />
+          ) : null}
+
+          {activeTab === 'qr_attendance' && supabase && profile ? (
+            <QrAttendanceView sb={supabase} me={profile} initialMode="registry" />
           ) : null}
 
           {activeTab === 'roster' && canManageAccounts ? (
