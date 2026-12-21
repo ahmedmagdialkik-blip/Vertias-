@@ -661,7 +661,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
             <div className="admin-filter-heading">
               <span className="admin-kicker">ATTENDANCE REGISTRY ({filteredPasses.length})</span>
               {canSuperAdmin && (
-                <button type="button" className="btn red" onClick={() => setResetOpen(true)>
+                <button type="button" className="btn red" onClick={() => setResetOpen(true)}>
                   <RotateCcw size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
                   Global Attendance Reset
                 </button>
