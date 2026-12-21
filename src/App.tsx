@@ -4,6 +4,7 @@ import { isPortalPathname, useLocationState } from './lib/router';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { AccountPage } from './pages/AccountPage';
 import { AdminPage } from './pages/AdminPage';
+import { DelegateApplicationPage } from './pages/DelegateApplicationPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import type { TeamCardRow } from './types/database';
@@ -105,6 +106,7 @@ const RouteView: React.FC = () => {
       {pathname === '/signup' ? <SignupPage /> : null}
       {pathname === '/account' ? <AccountPage /> : null}
       {pathname === '/admin' ? <AdminPage /> : null}
+      {pathname === '/delegate-application' ? <DelegateApplicationPage /> : null}
     </>
   );
 };
