@@ -115,6 +115,8 @@ export function getAuthorizedManagementTabs(
   const hasDeptAppTrack =
     isAdmin ||
     (isHead && /(security|volunteer|press|media)/i.test(profile.department || ''));
+  const canViewApplications =
+    hasDeptAppTrack || hasGranularPermission(profile, 'applications.view');
 
   return ALL_MANAGEMENT_TABS.filter(tab => {
     switch (tab.id) {
@@ -134,7 +136,7 @@ export function getAuthorizedManagementTabs(
       case 'support_access':
         return Boolean(isAdmin && options.supportAuthorized);
       case 'applications':
-        return hasDeptAppTrack;
+        return canViewApplications;
       case 'hr_invites':
         return isHr;
       case 'email_center':

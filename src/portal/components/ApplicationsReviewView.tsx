@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { countWords, exportApplicationsToCsv } from '../../utils/securityApplicationLogic';
 import { formatVolunteerFileSize } from '../../utils/volunteerApplicationLogic';
+import { hasGranularPermission } from '../../utils/managementLogic';
 import {
   buildGmailComposeUrl,
   canIssueApplicantInvite,
@@ -48,10 +49,11 @@ const AppDossierCard: React.FC<{
   a: any;
   me: any;
   canIssueHrInvite: boolean;
+  canRecommend: boolean;
   templates: Record<string, { subject: string; body_text: string }>;
   onNavigateTab?: (tabId: string) => void;
   reload: () => Promise<void>;
-}> = ({ sb, a, me, canIssueHrInvite, templates, onNavigateTab, reload }) => {
+}> = ({ sb, a, me, canIssueHrInvite, canRecommend, templates, onNavigateTab, reload }) => {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
@@ -61,6 +63,7 @@ const AppDossierCard: React.FC<{
   const [proofLoading, setProofLoading] = useState(false);
   const [lightbox, setLightbox] = useState<SignedProof | null>(null);
   const [history, setHistory] = useState<any[]>([]);
+  const [medicalConcerns, setMedicalConcerns] = useState('');
   const [confNotes, setConfNotes] = useState({
     medical_notes: '',
     welfare_flags: '',
@@ -71,6 +74,7 @@ const AppDossierCard: React.FC<{
   const [inviteBusy, setInviteBusy] = useState(false);
 
   const isAdmin = me.role === 'admin';
+  const canViewDecisionHistory = isAdmin || hasGranularPermission(me, 'applications.view');
   const proofCount = Array.isArray(a.proof_urls) ? a.proof_urls.length : 0;
 
   const loadSignedProofs = useCallback(async () => {
@@ -97,23 +101,26 @@ const AppDossierCard: React.FC<{
   }, [sb, a.proof_urls]);
 
   const loadDetails = useCallback(async () => {
-    const reqs: Promise<any>[] = [
-      sb
-        .from('application_decision_history')
-        .select('*')
-        .eq('application_id', a.id)
-        .order('created_at', { ascending: false })
-    ];
-    if (isAdmin) {
-      reqs.push(
-        sb
-          .from('application_confidential_notes')
-          .select('*')
-          .eq('application_id', a.id)
-          .maybeSingle()
-      );
-    }
-    const [histRes, confRes] = await Promise.all(reqs);
+    const [histRes, confRes, medicalRes] = await Promise.all([
+      canViewDecisionHistory
+        ? sb
+            .from('application_decision_history')
+            .select('*')
+            .eq('application_id', a.id)
+            .order('created_at', { ascending: false })
+        : Promise.resolve({ data: [], error: null }),
+      isAdmin
+        ? sb
+            .from('application_confidential_notes')
+            .select('*')
+            .eq('application_id', a.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      isAdmin
+        ? sb.rpc('get_application_medical_concerns', { p_application_id: a.id })
+        : Promise.resolve({ data: null, error: null })
+    ]);
+
     if (!histRes.error) setHistory(histRes.data || []);
     if (confRes && !confRes.error && confRes.data) {
       setConfNotes({
@@ -122,7 +129,10 @@ const AppDossierCard: React.FC<{
         internal_notes: confRes.data.internal_notes || ''
       });
     }
-  }, [sb, a.id, isAdmin]);
+    if (medicalRes && !medicalRes.error) {
+      setMedicalConcerns(typeof medicalRes.data === 'string' ? medicalRes.data : '');
+    }
+  }, [sb, a.id, isAdmin, canViewDecisionHistory]);
 
   useEffect(() => {
     if (open) {
@@ -390,7 +400,7 @@ const AppDossierCard: React.FC<{
             const equipmentVal = a.equipment ?? a.extra_answers?.equipment;
             const uploadAccessVal = a.upload_access ?? a.extra_answers?.upload_access;
             const mediaTeamWhyVal = a.extra_answers?.media_team_why || a.role_understanding;
-            const medicalVal = a.medical_concerns ?? a.extra_answers?.medical_concerns;
+            const medicalVal = isAdmin ? medicalConcerns : null;
 
             return (
               <>
@@ -565,7 +575,7 @@ const AppDossierCard: React.FC<{
             )}
 
             <div className="toolbar">
-              {a.status === 'pending' && (
+              {a.status === 'pending' && canRecommend && (
                 <>
                   <button type="button" className="btn" onClick={() => void callRecommend('accept')}>
                     Recommend accept
@@ -718,10 +728,27 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   const [st, setSt] = useState('pending');
   const [tr, setTr] = useState('all');
   const [err, setErr] = useState('');
+  const canViewAllApplications =
+    me.role === 'admin' || hasGranularPermission(me, 'applications.view');
+  const isDepartmentReviewer =
+    me.role === 'head' &&
+    !canViewAllApplications &&
+    /(security|volunteer|press|media)/i.test(String(me.department || ''));
+  const canRecommend = isDepartmentReviewer;
+  const headTrack = /security/i.test(String(me.department || ''))
+    ? 'Security'
+    : /volunteer/i.test(String(me.department || ''))
+      ? 'Volunteers'
+      : /press|media/i.test(String(me.department || ''))
+        ? 'Press'
+        : '';
+  const applicationSelect = canViewAllApplications
+    ? 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,decision_locked,last_override_reason,email_sent_at,email_status,birth_date,equipment,upload_access,attend_orientation,extra_answers'
+    : 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,birth_date,equipment,upload_access,attend_orientation,extra_answers';
 
   const load = useCallback(async () => {
     const [appsRes, tplRes] = await Promise.all([
-      sb.from('applications').select('*').order('created_at', { ascending: false }),
+      sb.from('applications').select(applicationSelect).order('created_at', { ascending: false }),
       sb.from('email_templates').select('template_key, subject, body_text')
     ]);
     setErr(appsRes.error ? appsRes.error.message : '');
@@ -733,20 +760,34 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
       }
       setTemplates(map);
     }
-  }, [sb]);
+  }, [sb, applicationSelect]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const headTrack = /security/i.test(String(me.department || ''))
-    ? 'Security'
-    : /volunteer/i.test(String(me.department || ''))
-      ? 'Volunteers'
-      : /press|media/i.test(String(me.department || ''))
-        ? 'Press'
-        : '';
-  const deptRows = me.role === 'head' ? rows.filter(r => r.track === headTrack) : rows;
+  // Match the reference review queue: refresh pending Head applications every 12 seconds,
+  // and also refresh when the reviewer returns to the tab or window.
+  useEffect(() => {
+    if (!isDepartmentReviewer) return;
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 12000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [isDepartmentReviewer, load]);
+
+  const deptRows = canViewAllApplications
+    ? rows
+    : isDepartmentReviewer
+      ? rows.filter(r => r.track === headTrack)
+      : [];
   const shown = deptRows.filter(
     r =>
       (st === 'all' || r.status === st) &&
@@ -775,13 +816,17 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
       <div className="admin-page-heading">
         <div>
           <p className="admin-kicker">
-            {me.role === 'admin' ? 'OPERATIONS / EXECUTIVE REVIEW' : 'DEPARTMENT REVIEW / RECOMMENDATIONS'}
+            {canViewAllApplications
+              ? me.role === 'admin' ? 'OPERATIONS / EXECUTIVE REVIEW' : 'SECRETARIAT / CROSS-DEPARTMENT APPLICATION VIEW'
+              : 'DEPARTMENT REVIEW / RECOMMENDATIONS'}
           </p>
           <h1>Applications</h1>
           <p>
             {me.role === 'admin'
               ? 'Review department recommendations, manage confidential EB notes, inspect decision audit history, and record final locked Executive Board decisions.'
-              : 'Review applications for your department and record a recommendation. The Executive Board records the final decision.'}
+              : canViewAllApplications
+                ? 'Read-only access to applications across all departments. Confidential medical disclosures and final decision controls remain restricted to authorized administrators.'
+                : 'Review pending applications for your department and record a recommendation. The Executive Board records the final decision.'}
           </p>
         </div>
         <div className="toolbar" style={{ margin: 0 }}>
@@ -840,7 +885,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             Showing {shown.length} of {deptRows.length}
           </span>
         </div>
-        <div className={'admin-filter-grid' + (me.role === 'admin' ? ' admin-filter-grid-wide' : '')}>
+        <div className={'admin-filter-grid' + (canViewAllApplications ? ' admin-filter-grid-wide' : '')}>
           <input
             placeholder="Search name, school, email..."
             value={q}
@@ -848,13 +893,19 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             aria-label="Search applications"
           />
           <select value={st} onChange={e => setSt(e.target.value)} aria-label="Status">
-            <option value="pending">Pending applications</option>
-            <option value="accepted">Accepted</option>
-            <option value="waitlisted">Waitlisted</option>
-            <option value="rejected">Rejected</option>
-            <option value="all">All statuses</option>
+            {isDepartmentReviewer ? (
+              <option value="pending">Pending applications for your department</option>
+            ) : (
+              <>
+                <option value="pending">Pending applications</option>
+                <option value="accepted">Accepted</option>
+                <option value="waitlisted">Waitlisted</option>
+                <option value="rejected">Rejected</option>
+                <option value="all">All statuses</option>
+              </>
+            )}
           </select>
-          {me.role === 'admin' && (
+          {canViewAllApplications && (
             <select value={tr} onChange={e => setTr(e.target.value)} aria-label="Department">
               <option value="all">All departments</option>
               <option value="Volunteers">Volunteers</option>
@@ -883,6 +934,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             a={a}
             me={me}
             canIssueHrInvite={canIssueHrInvite}
+            canRecommend={canRecommend}
             templates={templates}
             onNavigateTab={onNavigateTab}
             reload={load}
