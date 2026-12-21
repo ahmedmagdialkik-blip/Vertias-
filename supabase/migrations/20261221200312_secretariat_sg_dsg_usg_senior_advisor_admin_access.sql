@@ -43,7 +43,7 @@ BEGIN
         translate(
           coalesce(email, ''),
           U&'\\00AD\\200B\\200C\\200D\\200E\\200F\\FEFF',
-          '',
+          ''
         ),
         '^[[:space:]]+|[[:space:]]+$',
         '',
