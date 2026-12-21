@@ -63,8 +63,8 @@ const AppDossierCard: React.FC<{
   const [proofLoading, setProofLoading] = useState(false);
   const [lightbox, setLightbox] = useState<SignedProof | null>(null);
   const [history, setHistory] = useState<any[]>([]);
-  const [medicalConcerns, setMedicalConcerns] = useState('');
   const [confNotes, setConfNotes] = useState({
+    applicant_medical_disclosure: '',
     medical_notes: '',
     welfare_flags: '',
     internal_notes: ''
@@ -101,7 +101,7 @@ const AppDossierCard: React.FC<{
   }, [sb, a.proof_urls]);
 
   const loadDetails = useCallback(async () => {
-    const [histRes, confRes, medicalRes] = await Promise.all([
+    const [histRes, confRes] = await Promise.all([
       canViewDecisionHistory
         ? sb
             .from('application_decision_history')
@@ -115,22 +115,17 @@ const AppDossierCard: React.FC<{
             .select('*')
             .eq('application_id', a.id)
             .maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-      isAdmin
-        ? sb.rpc('get_application_medical_concerns', { p_application_id: a.id })
         : Promise.resolve({ data: null, error: null })
     ]);
 
     if (!histRes.error) setHistory(histRes.data || []);
     if (confRes && !confRes.error && confRes.data) {
       setConfNotes({
+        applicant_medical_disclosure: confRes.data.applicant_medical_disclosure || '',
         medical_notes: confRes.data.medical_notes || '',
         welfare_flags: confRes.data.welfare_flags || '',
         internal_notes: confRes.data.internal_notes || ''
       });
-    }
-    if (medicalRes && !medicalRes.error) {
-      setMedicalConcerns(typeof medicalRes.data === 'string' ? medicalRes.data : '');
     }
   }, [sb, a.id, isAdmin, canViewDecisionHistory]);
 
@@ -400,7 +395,7 @@ const AppDossierCard: React.FC<{
             const equipmentVal = a.equipment ?? a.extra_answers?.equipment;
             const uploadAccessVal = a.upload_access ?? a.extra_answers?.upload_access;
             const mediaTeamWhyVal = a.extra_answers?.media_team_why || a.role_understanding;
-            const medicalVal = isAdmin ? medicalConcerns : null;
+            const medicalVal = isAdmin ? confNotes.applicant_medical_disclosure : null;
 
             return (
               <>
