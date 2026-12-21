@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Bell,
+  Building2,
   ClipboardList,
   FileEdit,
   History,
@@ -13,6 +14,7 @@ import {
   QrCode,
   Settings,
   ShieldAlert,
+  SlidersHorizontal,
   UserCheck,
   Users,
   X
@@ -20,6 +22,8 @@ import {
 import { AnnouncementsTab } from '../components/admin/AnnouncementsTab';
 import { AuditLogTab } from '../components/admin/AuditLogTab';
 import { ContentTab } from '../components/admin/ContentTab';
+import { ApplicationsManagementView } from '../portal/components/ApplicationsManagementView';
+import { CommitteesManagementView } from '../portal/components/CommitteesManagementView';
 import { MembersTab } from '../components/admin/MembersTab';
 import { OverviewTab } from '../components/admin/OverviewTab';
 import { RosterTab } from '../components/admin/RosterTab';
@@ -40,6 +44,8 @@ type AdminTab =
   | 'overview'
   | 'applications'
   | 'qr_attendance'
+  | 'committees_management'
+  | 'applications_management'
   | 'roster'
   | 'members'
   | 'eb'
@@ -53,6 +59,8 @@ const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
   { key: 'applications', label: 'Applications', icon: ClipboardList },
   { key: 'qr_attendance', label: 'QR Attendance', icon: QrCode },
+  { key: 'committees_management', label: 'Committees', icon: Building2 },
+  { key: 'applications_management', label: 'Applications Management', icon: SlidersHorizontal },
   { key: 'roster', label: 'Roster', icon: Users },
   { key: 'members', label: 'Members', icon: UserCheck },
   { key: 'eb', label: 'EB Members', icon: FileEdit },
@@ -90,6 +98,17 @@ export const AdminPage: React.FC = () => {
       setToasts(prev => prev.filter(t => t.id !== id));
     }, 4500);
   }, []);
+
+  const logAdminAction = useCallback(async (action: string, details: Record<string, unknown> = {}) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('audit_log').insert({
+      user_id: user?.id || null,
+      user_email: profile?.email || '',
+      action,
+      details
+    });
+    if (error) pushToast('error', error.message || 'Could not write the audit entry.');
+  }, [user?.id, profile?.email, pushToast]);
 
   const loadAdminData = useCallback(async () => {
     if (!supabase || accessDecision !== 'allow') return;
@@ -339,6 +358,14 @@ export const AdminPage: React.FC = () => {
 
           {activeTab === 'qr_attendance' && supabase && profile ? (
             <QrAttendanceView sb={supabase} me={profile} initialMode="registry" />
+          ) : null}
+
+          {activeTab === 'committees_management' && supabase ? (
+            <CommitteesManagementView sb={supabase} log={logAdminAction} />
+          ) : null}
+
+          {activeTab === 'applications_management' && supabase ? (
+            <ApplicationsManagementView sb={supabase} log={logAdminAction} />
           ) : null}
 
           {activeTab === 'roster' && canManageAccounts ? (
