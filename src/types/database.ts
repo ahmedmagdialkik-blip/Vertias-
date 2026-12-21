@@ -26,6 +26,7 @@ export interface ProfileRow {
   position: string;
   role: UserRole;
   active: boolean;
+  permissions?: Record<string, boolean> | null;
   created_at: string;
 }
 
