@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   QrCode,
   Settings,
@@ -32,6 +33,7 @@ import { TeamCardsTab } from '../components/admin/TeamCardsTab';
 import { PortalFrame } from '../components/PortalFrame';
 import { ExecutiveBoardManagementView } from '../portal/components/ExecutiveBoardManagementView';
 import { ApplicationsReviewView } from '../portal/components/ApplicationsReviewView';
+import { EmailCenterView } from '../portal/components/EmailCenterView';
 import { QrAttendanceView } from '../portal/components/QrAttendanceView';
 import { ToastStack, type ToastMessage } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
@@ -46,6 +48,7 @@ type AdminTab =
   | 'qr_attendance'
   | 'committees_management'
   | 'applications_management'
+  | 'email_center'
   | 'roster'
   | 'members'
   | 'eb'
@@ -61,6 +64,7 @@ const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType
   { key: 'qr_attendance', label: 'QR Attendance', icon: QrCode },
   { key: 'committees_management', label: 'Committees', icon: Building2 },
   { key: 'applications_management', label: 'Applications Management', icon: SlidersHorizontal },
+  { key: 'email_center', label: 'Email Center', icon: Mail },
   { key: 'roster', label: 'Roster', icon: Users },
   { key: 'members', label: 'Members', icon: UserCheck },
   { key: 'eb', label: 'EB Members', icon: FileEdit },
@@ -366,6 +370,10 @@ export const AdminPage: React.FC = () => {
 
           {activeTab === 'applications_management' && supabase ? (
             <ApplicationsManagementView sb={supabase} log={logAdminAction} />
+          ) : null}
+
+          {activeTab === 'email_center' && supabase && profile ? (
+            <EmailCenterView sb={supabase} me={profile} log={logAdminAction} />
           ) : null}
 
           {activeTab === 'roster' && canManageAccounts ? (
