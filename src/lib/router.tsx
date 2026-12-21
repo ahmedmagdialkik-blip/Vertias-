@@ -7,6 +7,7 @@ export function isPortalPathname(pathname: string): boolean {
     p === '/signup' ||
     p === '/account' ||
     p === '/admin' ||
+    p === '/delegate-application' ||
     p === '/eb' ||
     p === '/staff' ||
     p === '/pass' ||
