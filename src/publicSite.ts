@@ -1946,8 +1946,11 @@ function renderCommittees(
   if (!body) return;
   body.textContent = '';
 
-  // Committee listings are intentionally suppressed; keep the section in its TBA state.
-  const enabled: CommitteeRecord[] = [];
+  // Use the live, enabled committee records supplied by Supabase.
+  // `null` means data has not loaded yet; an empty array means no committees are published.
+  const enabled: CommitteeRecord[] | null = Array.isArray(committees)
+    ? committees.filter(item => item.enabled && String(item.name || '').trim().length > 0)
+    : null;
 
   const appendCommitteeNav = (container: HTMLElement) => {
     const navBar = document.createElement('div');
