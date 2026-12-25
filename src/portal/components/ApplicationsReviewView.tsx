@@ -36,6 +36,47 @@ function isImageProof(name: string, mime?: string) {
   return /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(name);
 }
 
+function normalizeApplicationReviewerKey(value: unknown): string {
+  return String(value ?? '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+function isProfessionalITReviewer(profile: any): boolean {
+  const department = normalizeApplicationReviewerKey(profile?.department);
+  const position = normalizeApplicationReviewerKey(profile?.position);
+  const role = String(profile?.role ?? '').toLowerCase();
+  return profile?.active === true
+    && ['head', 'admin'].includes(role)
+    && ['it', 'informationtechnology'].includes(department)
+    && ['head', 'cohead', 'coheadofit', 'ithead', 'itcohead'].includes(position);
+}
+
+function isSecretariatApplicationReviewer(profile: any): boolean {
+  const department = normalizeApplicationReviewerKey(profile?.department);
+  const position = normalizeApplicationReviewerKey(profile?.position);
+  return profile?.active === true
+    && profile?.role === 'admin'
+    && ['secretaries', 'secretary', 'secretariat'].includes(department)
+    && [
+      'sg', 'secretarygeneral', 'dsg', 'deputysecretarygeneral',
+      'usg', 'undersecretarygeneral', 'senioradvisor', 'senioradviser'
+    ].includes(position);
+}
+
+function recommendationSourceLabel(source: unknown): string {
+  switch (source) {
+    case 'professional_it_team': return 'the Professional IT Team';
+    case 'secretariat': return 'the Secretariat';
+    case 'platform_super_admin': return 'the Platform Super Admin';
+    default: return 'the Department Head';
+  }
+}
+
+function centralReviewerLabel(profile: any): string {
+  if (isProfessionalITReviewer(profile)) return 'Professional IT Team';
+  if (isSecretariatApplicationReviewer(profile)) return 'Secretariat';
+  return 'Platform Super Admin';
+}
+
 interface ApplicationsReviewViewProps {
   sb: any;
   me: any;
@@ -75,7 +116,9 @@ const AppDossierCard: React.FC<{
   const [inviteBusy, setInviteBusy] = useState(false);
 
   const isAdmin = me.role === 'admin';
-  const canViewDecisionHistory = isAdmin;
+  const isITApplicationReviewer = isProfessionalITReviewer(me);
+  const canViewDecisionHistory = isAdmin || isITApplicationReviewer;
+  const reviewerTeamLabel = centralReviewerLabel(me);
   const proofCount = Array.isArray(a.proof_urls) ? a.proof_urls.length : 0;
 
   const loadSignedProofs = useCallback(async () => {
@@ -165,11 +208,11 @@ const AppDossierCard: React.FC<{
     setMsg('');
     const { error } = await sb.rpc('review_application', { app_id: a.id, note });
     if (error) {
-      setErr(error.message || 'Could not record Secretariat review.');
+      setErr(error.message || 'Could not record central review.');
       return;
     }
     setNote('');
-    setMsg('Secretariat review recorded. Final decision controls are now available.');
+    setMsg('Central review recorded. Final decision controls are now available.');
     await reload();
     await loadDetails();
   };
@@ -303,11 +346,11 @@ const AppDossierCard: React.FC<{
           )}
           {a.recommendation && (
             <span className={'tag ' + (a.recommendation === 'accept' ? 'g' : 'r')}>
-              Head recommends {a.recommendation}
+              Recommended by {recommendationSourceLabel(a.recommendation_source)} · {a.recommendation === 'accept' ? 'Accept' : 'Reject'}
             </span>
           )}
           {a.secretariat_reviewed_at && (
-            <span className="tag g">SG reviewed</span>
+            <span className="tag g">Central review complete</span>
           )}
           {a.attend_all_days === false && <span className="tag r">Cannot attend all days</span>}
           {proofCount > 0 && (
@@ -494,15 +537,15 @@ const AppDossierCard: React.FC<{
           })()}
 
           {a.recommendation_note && (
-            <p><i>Head&apos;s note: {a.recommendation_note}</i></p>
+            <p><i>{recommendationSourceLabel(a.recommendation_source)} recommendation note: {a.recommendation_note}</i></p>
           )}
           {a.decision_note && (
-            <p><i>Secretary General final-decision note: {a.decision_note}</i></p>
+            <p><i>Final-decision note: {a.decision_note}</i></p>
           )}
           {a.secretariat_reviewed_at && (
             <p>
               <i>
-                Secretariat review recorded {new Date(a.secretariat_reviewed_at).toLocaleString()}
+                Central review recorded {new Date(a.secretariat_reviewed_at).toLocaleString()}
                 {a.secretariat_review_note ? ' — ' + a.secretariat_review_note : ''}.
               </i>
             </p>
@@ -578,10 +621,10 @@ const AppDossierCard: React.FC<{
             <textarea
               placeholder={
                 canFinalize && a.status === 'pending' && a.recommendation && !a.secretariat_reviewed_at
-                  ? 'Secretary General review note (optional)'
+                  ? reviewerTeamLabel + ' review note (optional)'
                   : canFinalize && a.secretariat_reviewed_at
                     ? 'Final decision note (optional)'
-                    : 'Head recommendation note (optional)'
+                    : 'Recommendation note (optional)'
               }
               value={note}
               onChange={e => setNote(e.target.value)}
@@ -618,7 +661,7 @@ const AppDossierCard: React.FC<{
                     a.recommendation ? (
                       a.secretariat_reviewed_at ? (
                         <>
-                          <span style={{ opacity: 0.7 }}>Secretary General final decision:</span>
+                          <span style={{ opacity: 0.7 }}>{reviewerTeamLabel} final decision:</span>
                           <button type="button" className="btn" onClick={() => void callDecide('accepted')}>
                             Final Accept
                           </button>
@@ -632,22 +675,22 @@ const AppDossierCard: React.FC<{
                       ) : (
                         <>
                           <p className="hint" style={{ margin: '6px 0' }}>
-                            Head recommendation received. The Secretary General must review this application before the final decision can be recorded.
+                            Recommendation received. An authorized IT or Secretariat reviewer must complete central review before a final decision can be recorded.
                           </p>
                           <button type="button" className="btn" onClick={() => void callSecretariatReview()}>
-                            Mark as SG Reviewed
+                            {isProfessionalITReviewer(me) ? 'Mark as IT Team Reviewed' : 'Mark as Secretariat Reviewed'}
                           </button>
                         </>
                       )
                     ) : (
                       <p className="hint" style={{ margin: '6px 0' }}>
-                        Awaiting the Department Head&apos;s recommendation. Secretariat review and final decision remain locked until the Head submits Recommend Accept or Recommend Reject.
+                        Awaiting a recommendation. Central review and the final decision remain locked until an authorized Department Head, IT Team, or Secretariat reviewer submits Recommend Accept or Recommend Reject.
                       </p>
                     )
                   ) : (
                     canOverrideLockedDecision && (
                       <button type="button" className="btn ghost" onClick={() => void callDecide('pending')}>
-                        Reopen for Head re-review
+                        Reopen for a new recommendation
                       </button>
                     )
                   )}
@@ -778,20 +821,17 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   const [st, setSt] = useState('pending');
   const [tr, setTr] = useState('all');
   const [err, setErr] = useState('');
-  const normalizedDepartment = String(me.department || '').toLowerCase().replace(/[^a-z]/g, '');
-  const normalizedPosition = String(me.position || '').toLowerCase().replace(/[^a-z]/g, '');
   const isPlatformSuperAdmin = me.permissions?.['platform.super_admin'] === true;
-  const isSecretaryGeneral =
-    me.role === 'admin' &&
-    ['secretaries', 'secretary', 'secretariat'].includes(normalizedDepartment) &&
-    ['sg', 'secretarygeneral'].includes(normalizedPosition);
-  const canFinalizeApplications = isSecretaryGeneral || isPlatformSuperAdmin;
-  const canViewAllApplications = me.role === 'admin';
+  const isITApplicationReviewer = isProfessionalITReviewer(me);
+  const isSecretariatReviewer = isSecretariatApplicationReviewer(me);
+  const canFinalizeApplications =
+    isITApplicationReviewer || isSecretariatReviewer || isPlatformSuperAdmin;
+  const canViewAllApplications = me.role === 'admin' || isITApplicationReviewer;
   const isDepartmentReviewer =
     me.role === 'head' &&
     !canViewAllApplications &&
     /(security|volunteer|press|media)/i.test(String(me.department || ''));
-  const canRecommend = isDepartmentReviewer;
+  const canRecommend = isDepartmentReviewer || canFinalizeApplications;
   const headTrack = /security/i.test(String(me.department || ''))
     ? 'Security'
     : /volunteer/i.test(String(me.department || ''))
@@ -800,8 +840,8 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
         ? 'Press'
         : '';
   const applicationSelect = canViewAllApplications
-    ? 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,decision_locked,last_override_reason,secretariat_reviewed_by,secretariat_reviewed_at,secretariat_review_note,email_sent_at,email_status,birth_date,equipment,upload_access,attend_orientation,extra_answers'
-    : 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,birth_date,equipment,upload_access,attend_orientation,extra_answers';
+    ? 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_source,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,decision_locked,last_override_reason,secretariat_reviewed_by,secretariat_reviewed_at,secretariat_review_note,email_sent_at,email_status,birth_date,equipment,upload_access,attend_orientation,extra_answers'
+    : 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_source,recommendation_note,recommended_by,recommended_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,birth_date,equipment,upload_access,attend_orientation,extra_answers';
 
   const load = useCallback(async () => {
     const [appsRes, tplRes] = await Promise.all([
@@ -826,7 +866,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   // Match the reference review queue: refresh pending Head applications every 12 seconds,
   // and also refresh when the reviewer returns to the tab or window.
   useEffect(() => {
-    if (!isDepartmentReviewer) return;
+    if (!isDepartmentReviewer && !isITApplicationReviewer && !canFinalizeApplications) return;
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void load();
     };
@@ -838,7 +878,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
       window.removeEventListener('focus', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [isDepartmentReviewer, load]);
+  }, [isDepartmentReviewer, isITApplicationReviewer, canFinalizeApplications, load]);
 
   const deptRows = canViewAllApplications
     ? rows
@@ -874,18 +914,20 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
         <div>
           <p className="admin-kicker">
             {canFinalizeApplications
-              ? 'SECRETARIAT / SECRETARY GENERAL FINAL REVIEW'
+              ? isITApplicationReviewer
+                ? 'PROFESSIONAL IT TEAM / SECRETARIAT APPLICATION REVIEW'
+                : 'SECRETARIAT APPLICATION REVIEW'
               : canViewAllApplications
-                ? 'SECRETARIAT / CROSS-DEPARTMENT READ-ONLY REVIEW'
+                ? 'CROSS-DEPARTMENT APPLICATION REVIEW'
                 : 'DEPARTMENT REVIEW / STAGE 1 RECOMMENDATIONS'}
           </p>
           <h1>Applications</h1>
           <p>
             {canFinalizeApplications
-              ? 'Review each Department Head recommendation before recording the official final decision. An application cannot be accepted, rejected, or waitlisted until a Head has submitted a recommendation.'
+              ? 'The Professional IT Team and Secretariat can recommend outcomes, complete central review, and record final acceptance, rejection, or waitlisting. Each recommendation is attributed to its reviewing team for other reviewers.'
               : canViewAllApplications
-                ? 'Read-only access to cross-department applications and Head recommendations. The Secretary General records the final decision after the Head review.'
-                : 'Review only pending applications in your assigned department and, where assigned, your Male/Female division. Submit Recommend Accept or Recommend Reject; the Secretary General completes the final review.'}
+                ? 'Read-only access to cross-department applications and recommendations.'
+                : 'Review only pending applications in your assigned department and, where assigned, your Male/Female division. Submit Recommend Accept or Recommend Reject; authorized IT or Secretariat reviewers complete the central review.'}
           </p>
         </div>
         <div className="toolbar" style={{ margin: 0 }}>
