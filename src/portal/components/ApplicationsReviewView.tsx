@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { countWords, exportApplicationsToCsv } from '../../utils/securityApplicationLogic';
 import { formatVolunteerFileSize } from '../../utils/volunteerApplicationLogic';
-import { hasGranularPermission } from '../../utils/managementLogic';
 import {
   buildGmailComposeUrl,
   canIssueApplicantInvite,
@@ -50,10 +49,12 @@ const AppDossierCard: React.FC<{
   me: any;
   canIssueHrInvite: boolean;
   canRecommend: boolean;
+  canFinalize: boolean;
+  canOverrideLockedDecision: boolean;
   templates: Record<string, { subject: string; body_text: string }>;
   onNavigateTab?: (tabId: string) => void;
   reload: () => Promise<void>;
-}> = ({ sb, a, me, canIssueHrInvite, canRecommend, templates, onNavigateTab, reload }) => {
+}> = ({ sb, a, me, canIssueHrInvite, canRecommend, canFinalize, canOverrideLockedDecision, templates, onNavigateTab, reload }) => {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
@@ -74,7 +75,7 @@ const AppDossierCard: React.FC<{
   const [inviteBusy, setInviteBusy] = useState(false);
 
   const isAdmin = me.role === 'admin';
-  const canViewDecisionHistory = isAdmin || hasGranularPermission(me, 'applications.view');
+  const canViewDecisionHistory = isAdmin;
   const proofCount = Array.isArray(a.proof_urls) ? a.proof_urls.length : 0;
 
   const loadSignedProofs = useCallback(async () => {
@@ -479,7 +480,15 @@ const AppDossierCard: React.FC<{
             <p><i>Head&apos;s note: {a.recommendation_note}</i></p>
           )}
           {a.decision_note && (
-            <p><i>Decision note: {a.decision_note}</i></p>
+            <p><i>Secretary General final-decision note: {a.decision_note}</i></p>
+          )}
+          {a.secretariat_reviewed_at && (
+            <p>
+              <i>
+                Secretariat review recorded {new Date(a.secretariat_reviewed_at).toLocaleString()}
+                {a.secretariat_review_note ? ' — ' + a.secretariat_review_note : ''}.
+              </i>
+            </p>
           )}
           {a.last_override_reason && (
             <p style={{ color: '#6B1F1F' }}>
@@ -580,22 +589,33 @@ const AppDossierCard: React.FC<{
                   </button>
                 </>
               )}
-              {isAdmin && (
+              {canFinalize && (
                 <>
-                  <span style={{ opacity: 0.7 }}>Final decision:</span>
-                  <button type="button" className="btn" onClick={() => void callDecide('accepted')}>
-                    Accept
-                  </button>
-                  <button type="button" className="btn ghost" onClick={() => void callDecide('waitlisted')}>
-                    Waitlist
-                  </button>
-                  <button type="button" className="btn red" onClick={() => void callDecide('rejected')}>
-                    Reject
-                  </button>
-                  {a.status !== 'pending' && (
-                    <button type="button" className="btn ghost" onClick={() => void callDecide('pending')}>
-                      Reopen
-                    </button>
+                  {a.status === 'pending' ? (
+                    a.recommendation ? (
+                      <>
+                        <span style={{ opacity: 0.7 }}>Secretary General final decision:</span>
+                        <button type="button" className="btn" onClick={() => void callDecide('accepted')}>
+                          Final Accept
+                        </button>
+                        <button type="button" className="btn ghost" onClick={() => void callDecide('waitlisted')}>
+                          Waitlist
+                        </button>
+                        <button type="button" className="btn red" onClick={() => void callDecide('rejected')}>
+                          Final Reject
+                        </button>
+                      </>
+                    ) : (
+                      <p className="hint" style={{ margin: '6px 0' }}>
+                        Awaiting the Department Head&apos;s recommendation. Final review is locked until the Head submits Recommend Accept or Recommend Reject.
+                      </p>
+                    )
+                  ) : (
+                    canOverrideLockedDecision && (
+                      <button type="button" className="btn ghost" onClick={() => void callDecide('pending')}>
+                        Reopen for Head re-review
+                      </button>
+                    )
                   )}
                 </>
               )}
@@ -724,8 +744,15 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   const [st, setSt] = useState('pending');
   const [tr, setTr] = useState('all');
   const [err, setErr] = useState('');
-  const canViewAllApplications =
-    me.role === 'admin' || hasGranularPermission(me, 'applications.view');
+  const normalizedDepartment = String(me.department || '').toLowerCase().replace(/[^a-z]/g, '');
+  const normalizedPosition = String(me.position || '').toLowerCase().replace(/[^a-z]/g, '');
+  const isPlatformSuperAdmin = me.permissions?.['platform.super_admin'] === true;
+  const isSecretaryGeneral =
+    me.role === 'admin' &&
+    ['secretaries', 'secretary', 'secretariat'].includes(normalizedDepartment) &&
+    ['sg', 'secretarygeneral'].includes(normalizedPosition);
+  const canFinalizeApplications = isSecretaryGeneral || isPlatformSuperAdmin;
+  const canViewAllApplications = me.role === 'admin';
   const isDepartmentReviewer =
     me.role === 'head' &&
     !canViewAllApplications &&
@@ -739,7 +766,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
         ? 'Press'
         : '';
   const applicationSelect = canViewAllApplications
-    ? 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,decision_locked,last_override_reason,email_sent_at,email_status,birth_date,equipment,upload_access,attend_orientation,extra_answers'
+    ? 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,decision_locked,last_override_reason,secretariat_reviewed_by,secretariat_reviewed_at,secretariat_review_note,email_sent_at,email_status,birth_date,equipment,upload_access,attend_orientation,extra_answers'
     : 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_note,recommended_by,recommended_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,birth_date,equipment,upload_access,attend_orientation,extra_answers';
 
   const load = useCallback(async () => {
@@ -812,17 +839,19 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
       <div className="admin-page-heading">
         <div>
           <p className="admin-kicker">
-            {canViewAllApplications
-              ? me.role === 'admin' ? 'OPERATIONS / EXECUTIVE REVIEW' : 'SECRETARIAT / CROSS-DEPARTMENT APPLICATION VIEW'
-              : 'DEPARTMENT REVIEW / RECOMMENDATIONS'}
+            {canFinalizeApplications
+              ? 'SECRETARIAT / SECRETARY GENERAL FINAL REVIEW'
+              : canViewAllApplications
+                ? 'SECRETARIAT / CROSS-DEPARTMENT READ-ONLY REVIEW'
+                : 'DEPARTMENT REVIEW / STAGE 1 RECOMMENDATIONS'}
           </p>
           <h1>Applications</h1>
           <p>
-            {me.role === 'admin'
-              ? 'Review department recommendations, manage confidential EB notes, inspect decision audit history, and record final locked Executive Board decisions.'
+            {canFinalizeApplications
+              ? 'Review each Department Head recommendation before recording the official final decision. An application cannot be accepted, rejected, or waitlisted until a Head has submitted a recommendation.'
               : canViewAllApplications
-                ? 'Read-only access to applications across all departments. Confidential medical disclosures and final decision controls remain restricted to authorized administrators.'
-                : 'Review pending applications for your department and record a recommendation. The Executive Board records the final decision.'}
+                ? 'Read-only access to cross-department applications and Head recommendations. The Secretary General records the final decision after the Head review.'
+                : 'Review only pending applications in your assigned department and, where assigned, your Male/Female division. Submit Recommend Accept or Recommend Reject; the Secretary General completes the final review.'}
           </p>
         </div>
         <div className="toolbar" style={{ margin: 0 }}>
@@ -931,6 +960,8 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             me={me}
             canIssueHrInvite={canManageHrInvites}
             canRecommend={canRecommend}
+            canFinalize={canFinalizeApplications}
+            canOverrideLockedDecision={!Boolean(a.decision_locked) || a.decided_by === me.id || isPlatformSuperAdmin}
             templates={templates}
             onNavigateTab={onNavigateTab}
             reload={load}
