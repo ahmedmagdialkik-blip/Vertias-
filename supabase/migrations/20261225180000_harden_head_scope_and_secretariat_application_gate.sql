@@ -144,6 +144,32 @@ WHERE coalesce(trim(p.section), '') = ''
     OR regexp_replace(lower(coalesce(p.position, '')), '[^a-z]', '', 'g') LIKE '%male%'
   );
 
+-- Division membership is authorization data: users must not be able to broaden their own scope.
+CREATE OR REPLACE FUNCTION public.prevent_profile_self_escalation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.is_platform_super_admin() THEN
+    IF NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.active IS DISTINCT FROM OLD.active
+       OR NEW.roster_id IS DISTINCT FROM OLD.roster_id
+       OR NEW.permissions IS DISTINCT FROM OLD.permissions
+       OR NEW.eb_rank IS DISTINCT FROM OLD.eb_rank
+       OR NEW.department IS DISTINCT FROM OLD.department
+       OR NEW.position IS DISTINCT FROM OLD.position
+       OR NEW.section IS DISTINCT FROM OLD.section
+       OR NEW.suspended_reason IS DISTINCT FROM OLD.suspended_reason THEN
+      RAISE EXCEPTION 'Only the platform Super Admin can modify account roles, permissions, department, division, or status.'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 -- Keep future roster-based signups aligned with division-aware Head permissions.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
