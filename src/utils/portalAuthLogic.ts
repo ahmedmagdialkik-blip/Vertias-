@@ -155,9 +155,15 @@ export function mapAuthErrorMessage(
         showResend: false
       };
     }
-    if (/database error|not on the team|isn't on the team/i.test(raw)) {
+    if (/not on (?:the )?team(?: list)?|team list|not on the roster|database error saving new user|could not find.*roster/i.test(raw)) {
       return {
-        message: "This email isn't on the team list. Use the exact email you gave on the team form, or ask an admin to add it.",
+        message: "We couldn't link this signup to an approved Veritas team-roster entry. Double-check that you are using the exact email address on the roster. If it is already listed, ask the Secretariat to verify that roster entry before trying again.",
+        showResend: false
+      };
+    }
+    if (/failed to fetch|network|timed out|timeout|offline|load failed/i.test(raw)) {
+      return {
+        message: "The connection was interrupted before signup could finish. Check your connection and try again. If the page reports that the account already exists, use Sign In or Forgot Password rather than creating another account.",
         showResend: false
       };
     }
