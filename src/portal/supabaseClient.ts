@@ -55,6 +55,7 @@ export interface PortalApplication {
   extra_answers?: Record<string, unknown> | null;
   status: 'pending' | 'accepted' | 'rejected';
   recommendation: 'accept' | 'reject' | null;
+  recommendation_source?: 'department_head' | 'professional_it_team' | 'secretariat' | 'platform_super_admin' | null;
   recommendation_note: string;
   recommended_by: string | null;
   recommended_at: string | null;
