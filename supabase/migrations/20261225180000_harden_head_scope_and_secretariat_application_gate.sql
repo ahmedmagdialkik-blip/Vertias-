@@ -153,7 +153,7 @@ CREATE OR REPLACE FUNCTION public.prevent_profile_self_escalation()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $function$
 BEGIN
   IF auth.uid() IS NOT NULL AND NOT public.is_platform_super_admin() THEN
@@ -179,7 +179,7 @@ CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   r public.roster%rowtype;
@@ -392,7 +392,7 @@ CREATE OR REPLACE FUNCTION public.recommend_application(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   app_rec public.applications%rowtype;
@@ -476,7 +476,7 @@ CREATE OR REPLACE FUNCTION public.decide_application(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   app_rec public.applications%rowtype;
