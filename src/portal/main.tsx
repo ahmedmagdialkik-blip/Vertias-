@@ -405,7 +405,18 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
           password:pw,
           options:{emailRedirectTo:location.origin+'/login'}
         });
-        const outcome=resolveSignupOutcome(result);
+        let outcome=resolveSignupOutcome(result);
+        // Auth may return a confirmed user without a session when project confirmation
+        // settings differ between environments. The database roster trigger auto-confirms
+        // approved team members, so complete the same password sign-in once in that case.
+        if(outcome.status==='confirm_email'&&result.data?.user?.email_confirmed_at){
+          const {error:signInError}=await sb.auth.signInWithPassword({email:em,password:pw});
+          if(!signInError){
+            outcome={status:'signed_in',message:'Account created and confirmed. Signing you in...',canResend:false};
+          }else{
+            outcome={status:'error',message:'Your account was created and your email is already confirmed, but automatic sign-in did not complete. Use Sign In with the same email and password, or choose Forgot Password.',canResend:false};
+          }
+        }
         if(outcome.status==='signed_in'){
           setMsg('');
           setIsErr(false);
@@ -439,6 +450,15 @@ function Auth({recovery,path,initialMessage,initialIsError}:any){
           setTimeout(()=>{location.href='/account'},800);
         }
       }
+    }catch(caught:any){
+      if(mode==='up'){
+        try{sessionStorage.removeItem(SIGNUP_WELCOME_KEY)}catch{}
+      }
+      const raw=String(caught?.message||'');
+      const mapped=mapAuthErrorMessage(mode,{message:raw||'The request could not be completed. Check your connection and try again.'});
+      setIsErr(true);
+      setMsg(mapped.message);
+      if(mapped.showResend)setResendEmail(em);
     }finally{
       setBusy(false);
     }

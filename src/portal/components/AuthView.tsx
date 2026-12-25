@@ -22,9 +22,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ recovery, initialMode = 'in'
     setIsErr(false);
     const em = email.trim().toLowerCase();
 
-    if ((mode === 'up' || mode === 'reset') && pw.length < 10) {
+    if ((mode === 'up' || mode === 'reset') && pw.length < 6) {
       setIsErr(true);
-      setMsg('Your password must be at least 10 characters.');
+      setMsg('Your password must be at least 6 characters.');
       return;
     }
     if ((mode === 'up' || mode === 'reset') && pw !== pw2) {
@@ -81,6 +81,16 @@ export const AuthView: React.FC<AuthViewProps> = ({ recovery, initialMode = 'in'
           }, 800);
         }
       }
+    } catch (cause: any) {
+      setIsErr(true);
+      const raw = String(cause?.message || 'The request could not be completed. Check your connection and try again.');
+      setMsg(
+        /not on (?:the )?team|team list|roster|database error saving new user/i.test(raw)
+          ? "We couldn't link this signup to an approved Veritas team-roster entry. Double-check the exact email address on the roster. If it is already listed, ask the Secretariat to verify the roster entry."
+          : /failed to fetch|network|timed out|timeout|offline|load failed/i.test(raw)
+            ? 'The connection was interrupted before signup could finish. Check your connection and try again. If the account already exists, sign in or use Forgot Password.'
+            : raw
+      );
     } finally {
       setBusy(false);
     }
@@ -148,7 +158,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ recovery, initialMode = 'in'
           {mode !== 'forgot' && (
             <div>
               <label htmlFor="auth-pw" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#1A1217]/80">
-                {mode === 'in' ? 'Password' : 'New Password (10+ characters)'}
+                {mode === 'in' ? 'Password' : 'New Password (6+ characters)'}
               </label>
               <input
                 id="auth-pw"
@@ -156,7 +166,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ recovery, initialMode = 'in'
                 required
                 value={pw}
                 onChange={e => setPw(e.target.value)}
-                placeholder={mode === 'in' ? 'Enter password' : 'Minimum 10 characters'}
+                placeholder={mode === 'in' ? 'Enter password' : 'Minimum 6 characters'}
                 autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
                 className="v-input"
               />
