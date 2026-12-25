@@ -369,8 +369,13 @@ DECLARE
   actor_email_val text := '';
   clean_note text := left(coalesce(trim(note), ''), 3000);
 BEGIN
-  IF auth.uid() IS NULL OR NOT public.is_head_or_admin() THEN
-    RAISE EXCEPTION 'Only active department Heads or Secretariat reviewers can recommend applications.'
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid()
+      AND p.active = true
+      AND p.role = 'head'
+  ) THEN
+    RAISE EXCEPTION 'Only active department Heads can submit Stage 1 recommendations.'
       USING ERRCODE = '42501';
   END IF;
 
@@ -391,8 +396,7 @@ BEGIN
   END IF;
 
   -- Evaluate department/division first so out-of-scope Heads cannot probe application status.
-  IF NOT public.is_admin()
-     AND NOT public.head_can_access_application(app_rec.track, app_rec.gender) THEN
+  IF NOT public.head_can_access_application(app_rec.track, app_rec.gender) THEN
     RAISE EXCEPTION 'This application is outside your assigned department or division.'
       USING ERRCODE = '42501';
   END IF;
