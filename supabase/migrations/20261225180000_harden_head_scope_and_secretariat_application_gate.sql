@@ -15,14 +15,18 @@ GRANT SELECT (
 CREATE INDEX IF NOT EXISTS idx_applications_head_review_queue
   ON public.applications (track, status, gender, recommendation, created_at DESC);
 
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
 -- Derive division from explicit profile.section first, then the roster position.
 -- Female is checked before Male because "female" contains the substring "male".
-CREATE OR REPLACE FUNCTION public.current_application_section()
+CREATE OR REPLACE FUNCTION private.current_application_section()
 RETURNS text
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
   SELECT CASE
     WHEN lower(trim(coalesce(p.section, ''))) IN ('male', 'female')
@@ -41,7 +45,7 @@ $$;
 
 -- A Head can review only their own intake department and assigned gender division.
 -- Unknown departments are denied; a blank section means the Head is not division-restricted.
-CREATE OR REPLACE FUNCTION public.head_can_access_application(
+CREATE OR REPLACE FUNCTION private.head_can_access_application(
   p_track text,
   p_gender text
 )
@@ -49,7 +53,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
@@ -67,20 +71,20 @@ AS $$
         ELSE false
       END
       AND (
-        public.current_application_section() = ''
-        OR lower(trim(coalesce(p_gender, ''))) = public.current_application_section()
+        private.current_application_section() = ''
+        OR lower(trim(coalesce(p_gender, ''))) = private.current_application_section()
       )
   );
 $$;
 
 -- Cross-department application readers are the actual Secretariat leadership accounts.
 -- This intentionally does not treat a generic applications.view JSON flag on a Head as global access.
-CREATE OR REPLACE FUNCTION public.is_secretariat_application_viewer()
+CREATE OR REPLACE FUNCTION private.is_secretariat_application_viewer()
 RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
@@ -102,12 +106,12 @@ $$;
 
 -- Final acceptance/rejection is reserved for the Secretary General.
 -- The designated platform Super Admin retains exceptional operational recovery authority.
-CREATE OR REPLACE FUNCTION public.is_secretary_general_reviewer()
+CREATE OR REPLACE FUNCTION private.is_secretary_general_reviewer()
 RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
@@ -121,15 +125,15 @@ AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.current_application_section() FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.head_can_access_application(text, text) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.is_secretariat_application_viewer() FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.is_secretary_general_reviewer() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.current_application_section() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.head_can_access_application(text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.is_secretariat_application_viewer() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.is_secretary_general_reviewer() FROM PUBLIC, anon;
 
-GRANT EXECUTE ON FUNCTION public.current_application_section() TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.head_can_access_application(text, text) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.is_secretariat_application_viewer() TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.is_secretary_general_reviewer() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.current_application_section() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.head_can_access_application(text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_secretariat_application_viewer() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_secretary_general_reviewer() TO authenticated, service_role;
 
 -- Backfill current division-specific Heads from their existing roster titles.
 UPDATE public.profiles p
@@ -303,7 +307,7 @@ ON public.applications
 FOR SELECT TO authenticated
 USING (
   status = 'pending'
-  AND public.head_can_access_application(track, gender)
+  AND private.head_can_access_application(track, gender)
 );
 
 DROP POLICY IF EXISTS app_volunteer_head_read ON public.applications;
@@ -312,7 +316,7 @@ ON public.applications
 FOR SELECT TO authenticated
 USING (
   status = 'pending'
-  AND public.head_can_access_application(track, gender)
+  AND private.head_can_access_application(track, gender)
 );
 
 DROP POLICY IF EXISTS applications_press_head_read ON public.applications;
@@ -321,7 +325,7 @@ ON public.applications
 FOR SELECT TO authenticated
 USING (
   status = 'pending'
-  AND public.head_can_access_application(track, gender)
+  AND private.head_can_access_application(track, gender)
 );
 
 -- Heads cannot obtain global application access from an accidentally assigned JSON permission.
@@ -330,7 +334,7 @@ CREATE POLICY applications_secretariat_global_read
 ON public.applications
 FOR SELECT TO authenticated
 USING (
-  public.is_secretariat_application_viewer()
+  private.is_secretariat_application_viewer()
   OR public.is_platform_super_admin()
 );
 
@@ -340,7 +344,7 @@ CREATE POLICY app_decision_history_select
 ON public.application_decision_history
 FOR SELECT TO authenticated
 USING (
-  public.is_secretariat_application_viewer()
+  private.is_secretariat_application_viewer()
   OR public.is_platform_super_admin()
 );
 
@@ -368,7 +372,7 @@ USING (
           AND p.active = true
           AND p.role = 'head'
           AND a.status = 'pending'
-          AND public.head_can_access_application(a.track, a.gender)
+          AND private.head_can_access_application(a.track, a.gender)
           AND (
             (a.track = 'Security' AND name LIKE 'security-proofs/%')
             OR (a.track = 'Volunteers' AND name LIKE 'volunteer-proofs/%')
@@ -422,7 +426,7 @@ BEGIN
   END IF;
 
   -- Evaluate department/division first so out-of-scope Heads cannot probe application status.
-  IF NOT public.head_can_access_application(app_rec.track, app_rec.gender) THEN
+  IF NOT private.head_can_access_application(app_rec.track, app_rec.gender) THEN
     RAISE EXCEPTION 'This application is outside your assigned department or division.'
       USING ERRCODE = '42501';
   END IF;
@@ -483,7 +487,7 @@ DECLARE
 BEGIN
   IF auth.uid() IS NULL
      OR NOT (
-       public.is_secretary_general_reviewer()
+       private.is_secretary_general_reviewer()
        OR public.is_platform_super_admin()
      ) THEN
     RAISE EXCEPTION 'Only the Secretary General can record the final application decision.'
