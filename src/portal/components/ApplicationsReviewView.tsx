@@ -160,6 +160,20 @@ const AppDossierCard: React.FC<{
     await loadDetails();
   };
 
+  const callSecretariatReview = async () => {
+    setErr('');
+    setMsg('');
+    const { error } = await sb.rpc('review_application', { app_id: a.id, note });
+    if (error) {
+      setErr(error.message || 'Could not record Secretariat review.');
+      return;
+    }
+    setNote('');
+    setMsg('Secretariat review recorded. Final decision controls are now available.');
+    await reload();
+    await loadDetails();
+  };
+
   const callDecide = async (decision: 'accepted' | 'rejected' | 'waitlisted' | 'pending') => {
     setErr('');
     setMsg('');
@@ -291,6 +305,9 @@ const AppDossierCard: React.FC<{
             <span className={'tag ' + (a.recommendation === 'accept' ? 'g' : 'r')}>
               Head recommends {a.recommendation}
             </span>
+          )}
+          {a.secretariat_reviewed_at && (
+            <span className="tag g">SG reviewed</span>
           )}
           {a.attend_all_days === false && <span className="tag r">Cannot attend all days</span>}
           {proofCount > 0 && (
@@ -559,7 +576,13 @@ const AppDossierCard: React.FC<{
 
           <div style={{ marginTop: 12 }}>
             <textarea
-              placeholder="Reviewer / Decision note (optional)"
+              placeholder={
+                canFinalize && a.status === 'pending' && a.recommendation && !a.secretariat_reviewed_at
+                  ? 'Secretary General review note (optional)'
+                  : canFinalize && a.secretariat_reviewed_at
+                    ? 'Final decision note (optional)'
+                    : 'Head recommendation note (optional)'
+              }
               value={note}
               onChange={e => setNote(e.target.value)}
               aria-label="Reviewer note"
@@ -593,21 +616,32 @@ const AppDossierCard: React.FC<{
                 <>
                   {a.status === 'pending' ? (
                     a.recommendation ? (
-                      <>
-                        <span style={{ opacity: 0.7 }}>Secretary General final decision:</span>
-                        <button type="button" className="btn" onClick={() => void callDecide('accepted')}>
-                          Final Accept
-                        </button>
-                        <button type="button" className="btn ghost" onClick={() => void callDecide('waitlisted')}>
-                          Waitlist
-                        </button>
-                        <button type="button" className="btn red" onClick={() => void callDecide('rejected')}>
-                          Final Reject
-                        </button>
-                      </>
+                      a.secretariat_reviewed_at ? (
+                        <>
+                          <span style={{ opacity: 0.7 }}>Secretary General final decision:</span>
+                          <button type="button" className="btn" onClick={() => void callDecide('accepted')}>
+                            Final Accept
+                          </button>
+                          <button type="button" className="btn ghost" onClick={() => void callDecide('waitlisted')}>
+                            Waitlist
+                          </button>
+                          <button type="button" className="btn red" onClick={() => void callDecide('rejected')}>
+                            Final Reject
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="hint" style={{ margin: '6px 0' }}>
+                            Head recommendation received. The Secretary General must review this application before the final decision can be recorded.
+                          </p>
+                          <button type="button" className="btn" onClick={() => void callSecretariatReview()}>
+                            Mark as SG Reviewed
+                          </button>
+                        </>
+                      )
                     ) : (
                       <p className="hint" style={{ margin: '6px 0' }}>
-                        Awaiting the Department Head&apos;s recommendation. Final review is locked until the Head submits Recommend Accept or Recommend Reject.
+                        Awaiting the Department Head&apos;s recommendation. Secretariat review and final decision remain locked until the Head submits Recommend Accept or Recommend Reject.
                       </p>
                     )
                   ) : (
