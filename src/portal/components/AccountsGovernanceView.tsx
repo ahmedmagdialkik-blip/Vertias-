@@ -16,6 +16,7 @@ const PERM_KEYS = [
 ] as const;
 
 export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ sb, me, log }) => {
+  const isPlatformSuperAdmin = me?.role === 'admin' && me?.active !== false && me?.permissions?.['platform.super_admin'] === true;
   const [rows, setRows] = useState<any[]>([]);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<any | null>(null);
@@ -45,16 +46,27 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     setMsg('');
     setBusy(true);
     try {
+      const previousRow = rows.find(r => r.id === editing.id);
+      const prevSuperAdmin = previousRow?.permissions?.['platform.super_admin'] === true;
+      const nextSuperAdmin = editing.permissions?.['platform.super_admin'] === true;
+      const nextPermissions = { ...(editing.permissions || {}) };
+      if (!isPlatformSuperAdmin) {
+        if (prevSuperAdmin) nextPermissions['platform.super_admin'] = true;
+        else delete nextPermissions['platform.super_admin'];
+      }
+      const nextRole = nextSuperAdmin && isPlatformSuperAdmin ? 'admin' : editing.role;
+      const nextActive = nextSuperAdmin && isPlatformSuperAdmin ? true : Boolean(editing.active);
+
       const payload = {
         action: 'update_account',
         target_user_id: editing.id,
-        role: editing.role,
+        role: nextRole,
         department: editing.department,
         position: editing.position,
         section: editing.section || '',
         eb_rank: editing.eb_rank || 'member',
-        permissions: editing.permissions || {},
-        active: Boolean(editing.active),
+        permissions: nextPermissions,
+        active: nextActive,
         suspended_reason: editing.suspended_reason || ''
       };
 
@@ -77,7 +89,7 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           setErr(dbErr.message);
           return;
         }
-        await log('update_account', { target_id: editing.id, role: payload.role, active: payload.active });
+        await log('update_account', { target_id: editing.id, role: payload.role, active: payload.active, platform_super_admin: Boolean(nextPermissions['platform.super_admin']) });
         setMsg(`Updated ${editing.full_name} in Postgres (deploy veritas-admin-ops to also sync Auth session bans).`);
       } else if (res.error) {
         setErr(res.error);
@@ -85,6 +97,17 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
       } else {
         setMsg(`Updated ${editing.full_name}. Original password remains unchanged.`);
       }
+
+      if (isPlatformSuperAdmin && editing.roster_id && prevSuperAdmin !== nextSuperAdmin) {
+        const { error: rosterErr } = await sb
+          .from('roster')
+          .update({ make_admin: nextSuperAdmin })
+          .eq('id', editing.roster_id);
+        if (rosterErr) {
+          setMsg(prev => `${prev} (Note: roster make_admin flag was not synced: ${rosterErr.message})`);
+        }
+      }
+
       setEditing(null);
       await load();
     } finally {
@@ -216,7 +239,31 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
                 {pk.label}
               </label>
             ))}
+            {isPlatformSuperAdmin && (
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: editing.id === me.id ? 'not-allowed' : 'pointer', fontWeight: 600, color: '#1F4A25' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(editing.permissions?.['platform.super_admin'])}
+                  disabled={editing.id === me.id}
+                  onChange={e => {
+                    const checked = e.target.checked;
+                    setEditing({
+                      ...editing,
+                      role: checked ? 'admin' : editing.role,
+                      active: checked ? true : editing.active,
+                      permissions: { ...(editing.permissions || {}), 'platform.super_admin': checked }
+                    });
+                  }}
+                />
+                Platform Super Admin
+              </label>
+            )}
           </div>
+          {!isPlatformSuperAdmin && (
+            <p style={{ fontSize: 13, opacity: 0.78, margin: '0 0 12px' }}>
+              Only an active Platform Super Admin can change roles, permissions, or grant Super Admin access.
+            </p>
+          )}
 
           <div className="toolbar" style={{ margin: 0 }}>
             <button type="submit" className="btn" disabled={busy}>
@@ -282,12 +329,17 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
                   {r.eb_rank && r.eb_rank !== 'member' ? ` · ${r.eb_rank}` : ''}
                 </td>
                 <td>
+                  {r.permissions?.['platform.super_admin'] === true && (
+                    <span className="badge g" style={{ marginLeft: 0, marginRight: 4 }}>
+                      Super Admin
+                    </span>
+                  )}
                   {PERM_KEYS.filter(pk => r.permissions?.[pk.key]).map(pk => (
                     <span key={pk.key} className="badge" style={{ marginLeft: 0, marginRight: 4 }}>
                       {pk.label}
                     </span>
                   ))}
-                  {!PERM_KEYS.some(pk => r.permissions?.[pk.key]) && (
+                  {!r.permissions?.['platform.super_admin'] && !PERM_KEYS.some(pk => r.permissions?.[pk.key]) && (
                     <span style={{ opacity: 0.65 }}>{r.role === 'admin' ? 'All (Admin)' : 'Standard'}</span>
                   )}
                 </td>

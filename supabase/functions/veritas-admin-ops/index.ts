@@ -30,12 +30,26 @@ serve(async (req: Request) => {
   const action = String(body.action || '').trim();
 
   if (action === 'update_account') {
+    const isPlatformSuperAdmin =
+      ctx.profile.role === 'admin' && ctx.profile.permissions?.['platform.super_admin'] === true;
+    if (!isPlatformSuperAdmin) {
+      return jsonResponse(req, { error: 'Platform Super Admin access required to modify account roles or permissions.' }, 403, allowedOrigins);
+    }
+
     const targetId = String(body.target_user_id || '').trim();
     if (!targetId) {
       return jsonResponse(req, { error: 'target_user_id is required.' }, 400, allowedOrigins);
     }
     if (targetId === ctx.userId && body.active === false) {
       return jsonResponse(req, { error: 'You cannot suspend your own active administrator account.' }, 400, allowedOrigins);
+    }
+    if (
+      targetId === ctx.userId &&
+      body.permissions &&
+      typeof body.permissions === 'object' &&
+      body.permissions['platform.super_admin'] === false
+    ) {
+      return jsonResponse(req, { error: 'You cannot remove your own Platform Super Admin permission.' }, 400, allowedOrigins);
     }
 
     const patch: Record<string, unknown> = {};
