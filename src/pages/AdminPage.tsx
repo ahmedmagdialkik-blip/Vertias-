@@ -82,10 +82,13 @@ const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType
 export const AdminPage: React.FC = () => {
   const { user, profile, loading: authLoading, signOut } = useAuth();
   const accessDecision = computeAdminAccess(authLoading, Boolean(user), profile);
+  const isDepartmentHead = profile?.role === 'head';
   const canManageAccounts = profile?.permissions?.['platform.super_admin'] === true;
-  const visibleNavItems = canManageAccounts
-    ? NAV_ITEMS
-    : NAV_ITEMS.filter(item => item.key !== 'members' && item.key !== 'roster');
+  const visibleNavItems = isDepartmentHead
+    ? NAV_ITEMS.filter(item => item.key === 'applications')
+    : canManageAccounts
+      ? NAV_ITEMS
+      : NAV_ITEMS.filter(item => item.key !== 'members' && item.key !== 'roster');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -151,15 +154,25 @@ export const AdminPage: React.FC = () => {
 
   useEffect(() => {
     if (accessDecision === 'allow') {
-      loadAdminData();
+      if (isDepartmentHead) {
+        setDataLoading(false);
+      } else {
+        loadAdminData();
+      }
     }
-  }, [accessDecision, loadAdminData]);
+  }, [accessDecision, isDepartmentHead, loadAdminData]);
 
   useEffect(() => {
     if (!canManageAccounts && (activeTab === 'members' || activeTab === 'roster')) {
       setActiveTab('overview');
     }
   }, [canManageAccounts, activeTab]);
+
+  useEffect(() => {
+    if (isDepartmentHead && activeTab !== 'applications') {
+      setActiveTab('applications');
+    }
+  }, [isDepartmentHead, activeTab]);
 
   if (accessDecision === 'loading') {
     return (
@@ -179,7 +192,7 @@ export const AdminPage: React.FC = () => {
     return (
       <PortalFrame
         title="Access denied"
-        subtitle="Administrator permissions are required to view this area."
+        subtitle="An active administrator or Department Head account is required to view this area."
       >
         <div className="border border-[#EDE6D6]/20 bg-[#EDE6D6] p-6 sm:p-8 text-[#1A1217] space-y-5">
           <div className="flex items-start gap-3">
@@ -189,7 +202,7 @@ export const AdminPage: React.FC = () => {
                 Access denied
               </h2>
               <p className="mt-1 font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/85">
-                Your account ({user?.email}) does not have active administrator privileges.
+                Your account ({user?.email}) does not have active administrator or Department Head permissions.
               </p>
             </div>
           </div>
@@ -241,7 +254,7 @@ export const AdminPage: React.FC = () => {
                 Veritas MUN
               </span>
               <span className="block font-['Cormorant_Garamond',Georgia,serif] text-sm italic text-[#4F9A57]">
-                Admin Console
+                {isDepartmentHead ? 'Department Workspace' : 'Admin Console'}
               </span>
             </div>
           </RouterLink>
@@ -286,7 +299,7 @@ export const AdminPage: React.FC = () => {
               {profile?.full_name}
             </p>
             <p className="font-['Cormorant_Garamond',Georgia,serif] text-sm italic text-[#EDE6D6]/70 truncate">
-              {profile?.position} &middot; Admin
+              {isDepartmentHead ? `${profile?.position} · ${profile?.department}` : `${profile?.position} · Admin`}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

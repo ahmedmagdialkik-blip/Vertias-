@@ -120,11 +120,23 @@ export type AdminAccessDecision = 'redirect_login' | 'access_denied' | 'allow';
 export function computeAdminAccess(
   loading: boolean,
   isAuthenticated: boolean,
-  profile: Pick<ProfileRow, 'role' | 'active'> | null
+  profile: Pick<ProfileRow, 'role' | 'active' | 'department'> | null
 ): AdminAccessDecision | 'loading' {
   if (loading) return 'loading';
   if (!isAuthenticated) return 'redirect_login';
-  if (!profile || !profile.active || profile.role !== 'admin') return 'access_denied';
+
+  const canReviewDepartmentApplications =
+    profile?.role === 'head' &&
+    /security|volunteer|press|media|\bit\b|information\s*technology/i.test(String(profile.department || ''));
+
+  if (
+    !profile ||
+    !profile.active ||
+    (profile.role !== 'admin' && !canReviewDepartmentApplications)
+  ) {
+    return 'access_denied';
+  }
+
   return 'allow';
 }
 

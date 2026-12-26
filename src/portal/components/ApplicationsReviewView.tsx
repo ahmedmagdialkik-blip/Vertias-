@@ -91,11 +91,12 @@ const AppDossierCard: React.FC<{
   canIssueHrInvite: boolean;
   canRecommend: boolean;
   canFinalize: boolean;
+  canDecideDepartment: boolean;
   canOverrideLockedDecision: boolean;
   templates: Record<string, { subject: string; body_text: string }>;
   onNavigateTab?: (tabId: string) => void;
   reload: () => Promise<void>;
-}> = ({ sb, a, me, canIssueHrInvite, canRecommend, canFinalize, canOverrideLockedDecision, templates, onNavigateTab, reload }) => {
+}> = ({ sb, a, me, canIssueHrInvite, canRecommend, canFinalize, canDecideDepartment, canOverrideLockedDecision, templates, onNavigateTab, reload }) => {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
@@ -117,7 +118,7 @@ const AppDossierCard: React.FC<{
 
   const isAdmin = me.role === 'admin';
   const isITApplicationReviewer = isProfessionalITReviewer(me);
-  const canViewDecisionHistory = isAdmin || isITApplicationReviewer;
+  const canViewDecisionHistory = isAdmin || isITApplicationReviewer || canDecideDepartment;
   const reviewerTeamLabel = centralReviewerLabel(me);
   const proofCount = Array.isArray(a.proof_urls) ? a.proof_urls.length : 0;
 
@@ -620,7 +621,9 @@ const AppDossierCard: React.FC<{
           <div style={{ marginTop: 12 }}>
             <textarea
               placeholder={
-                canFinalize && a.status === 'pending' && a.recommendation && !a.secretariat_reviewed_at
+                canDecideDepartment && a.status === 'pending'
+                  ? 'Department decision note (optional)'
+                  : canFinalize && a.status === 'pending' && a.recommendation && !a.secretariat_reviewed_at
                   ? reviewerTeamLabel + ' review note (optional)'
                   : canFinalize && a.secretariat_reviewed_at
                     ? 'Final decision note (optional)'
@@ -645,6 +648,30 @@ const AppDossierCard: React.FC<{
             )}
 
             <div className="toolbar">
+              {canDecideDepartment && (
+                <>
+                  {a.status === 'pending' ? (
+                    <>
+                      <span style={{ opacity: 0.7 }}>Department decision:</span>
+                      <button type="button" className="btn" onClick={() => void callDecide('accepted')}>
+                        Accept applicant
+                      </button>
+                      <button type="button" className="btn ghost" onClick={() => void callDecide('waitlisted')}>
+                        Waitlist
+                      </button>
+                      <button type="button" className="btn red" onClick={() => void callDecide('rejected')}>
+                        Reject applicant
+                      </button>
+                    </>
+                  ) : (
+                    canOverrideLockedDecision && (
+                      <button type="button" className="btn ghost" onClick={() => void callDecide('pending')}>
+                        Reopen application
+                      </button>
+                    )
+                  )}
+                </>
+              )}
               {a.status === 'pending' && canRecommend && (
                 <>
                   <button type="button" className="btn" onClick={() => void callRecommend('accept')}>
@@ -818,7 +845,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   const [rows, setRows] = useState<any[]>([]);
   const [templates, setTemplates] = useState<Record<string, { subject: string; body_text: string }>>({});
   const [q, setQ] = useState('');
-  const [st, setSt] = useState('pending');
+  const [st, setSt] = useState(me.role === 'head' ? 'all' : 'pending');
   const [tr, setTr] = useState('all');
   const [err, setErr] = useState('');
   const isPlatformSuperAdmin = me.permissions?.['platform.super_admin'] === true;
@@ -831,7 +858,8 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
     me.role === 'head' &&
     !canViewAllApplications &&
     /(security|volunteer|press|media)/i.test(String(me.department || ''));
-  const canRecommend = isDepartmentReviewer || canFinalizeApplications;
+  const canDecideDepartmentApplications = isDepartmentReviewer;
+  const canRecommend = canFinalizeApplications;
   const headTrack = /security/i.test(String(me.department || ''))
     ? 'Security'
     : /volunteer/i.test(String(me.department || ''))
@@ -841,7 +869,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
         : '';
   const applicationSelect = canViewAllApplications
     ? 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_source,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,decision_locked,last_override_reason,secretariat_reviewed_by,secretariat_reviewed_at,secretariat_review_note,email_sent_at,email_status,birth_date,equipment,upload_access,attend_orientation,extra_answers'
-    : 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_source,recommendation_note,recommended_by,recommended_at,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,birth_date,equipment,upload_access,attend_orientation,extra_answers';
+    : 'id,track,full_name,email,phone,school,grade,experience,why,status,recommendation,recommendation_source,recommendation_note,recommended_by,recommended_at,decision_note,decided_by,decided_at,decision_locked,last_override_reason,secretariat_reviewed_by,secretariat_reviewed_at,secretariat_review_note,created_at,emergency_contact,gender,proof_urls,role_understanding,fight_precautions,rules_enforcement,attend_all_days,issues_note,section,birth_date,equipment,upload_access,attend_orientation,extra_answers';
 
   const load = useCallback(async () => {
     const [appsRes, tplRes] = await Promise.all([
@@ -913,21 +941,25 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
       <div className="admin-page-heading">
         <div>
           <p className="admin-kicker">
-            {canFinalizeApplications
-              ? isITApplicationReviewer
-                ? 'PROFESSIONAL IT TEAM / SECRETARIAT APPLICATION REVIEW'
-                : 'SECRETARIAT APPLICATION REVIEW'
-              : canViewAllApplications
-                ? 'CROSS-DEPARTMENT APPLICATION REVIEW'
-                : 'DEPARTMENT REVIEW / STAGE 1 RECOMMENDATIONS'}
+            {canDecideDepartmentApplications
+              ? 'DEPARTMENT APPLICATION REVIEW'
+              : canFinalizeApplications
+                ? isITApplicationReviewer
+                  ? 'PROFESSIONAL IT TEAM / SECRETARIAT APPLICATION REVIEW'
+                  : 'SECRETARIAT APPLICATION REVIEW'
+                : canViewAllApplications
+                  ? 'CROSS-DEPARTMENT APPLICATION REVIEW'
+                  : 'APPLICATION REVIEW'}
           </p>
           <h1>Applications</h1>
           <p>
-            {canFinalizeApplications
-              ? 'The Professional IT Team and Secretariat can recommend outcomes, complete central review, and record final acceptance, rejection, or waitlisting. Each recommendation is attributed to its reviewing team for other reviewers.'
-              : canViewAllApplications
-                ? 'Read-only access to cross-department applications and recommendations.'
-                : 'Review only pending applications in your assigned department and, where assigned, your Male/Female division. Submit Recommend Accept or Recommend Reject; authorized IT or Secretariat reviewers complete the central review.'}
+            {canDecideDepartmentApplications
+              ? 'Review applicants assigned to your department and division. You can accept, reject, or waitlist each applicant directly; other departments and confidential welfare notes remain restricted.'
+              : canFinalizeApplications
+                ? 'The Professional IT Team and Secretariat can review recommendations, complete central review, and record final acceptance, rejection, or waitlisting.'
+                : canViewAllApplications
+                  ? 'Read-only access to cross-department applications and recommendations.'
+                  : 'Review the applications available to your account.'}
           </p>
         </div>
         <div className="toolbar" style={{ margin: 0 }}>
@@ -994,17 +1026,13 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             aria-label="Search applications"
           />
           <select value={st} onChange={e => setSt(e.target.value)} aria-label="Status">
-            {isDepartmentReviewer ? (
-              <option value="pending">Pending applications for your department</option>
-            ) : (
-              <>
-                <option value="pending">Pending applications</option>
-                <option value="accepted">Accepted</option>
-                <option value="waitlisted">Waitlisted</option>
-                <option value="rejected">Rejected</option>
-                <option value="all">All statuses</option>
-              </>
-            )}
+            <>
+              <option value="pending">Pending applications</option>
+              <option value="accepted">Accepted</option>
+              <option value="waitlisted">Waitlisted</option>
+              <option value="rejected">Rejected</option>
+              <option value="all">All statuses</option>
+            </>
           </select>
           {canViewAllApplications && (
             <select value={tr} onChange={e => setTr(e.target.value)} aria-label="Department">
@@ -1037,6 +1065,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
             canIssueHrInvite={canManageHrInvites}
             canRecommend={canRecommend}
             canFinalize={canFinalizeApplications}
+            canDecideDepartment={canDecideDepartmentApplications}
             canOverrideLockedDecision={!Boolean(a.decision_locked) || a.decided_by === me.id || isPlatformSuperAdmin}
             templates={templates}
             onNavigateTab={onNavigateTab}
