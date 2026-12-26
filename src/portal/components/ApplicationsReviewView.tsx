@@ -845,7 +845,7 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   const [rows, setRows] = useState<any[]>([]);
   const [templates, setTemplates] = useState<Record<string, { subject: string; body_text: string }>>({});
   const [q, setQ] = useState('');
-  const [st, setSt] = useState('pending');
+  const [st, setSt] = useState(me.role === 'head' ? 'all' : 'pending');
   const [tr, setTr] = useState('all');
   const [err, setErr] = useState('');
   const isPlatformSuperAdmin = me.permissions?.['platform.super_admin'] === true;
