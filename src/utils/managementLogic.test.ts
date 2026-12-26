@@ -8,6 +8,7 @@ import {
   getAuthorizedManagementTabs,
   inferInviteRoleAndRank,
   interpolateEmailTemplate,
+  isHrFullAccessProfile,
   isQrScannerAuthorizedProfile,
   normalizeQrTokenInput,
   summarizeQrAttendance,
@@ -68,15 +69,54 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   assert.equal(secHeadTabs.some(t => t.id === 'applications'), true);
   assert.equal(secHeadTabs.some(t => t.id === 'qr_scanner'), true);
 
-  // HR Head sees HR & Onboarding + Email Center
-  const hrHeadTabs = getAuthorizedManagementTabs({
+  // An ordinary HR Head gets HR-specific tools, not the HR Executive tier.
+  const hrHead = {
     id: 'u5',
     role: 'head',
     department: 'HR',
     active: true
-  });
+  };
+  const hrHeadTabs = getAuthorizedManagementTabs(hrHead);
   assert.equal(hrHeadTabs.some(t => t.id === 'hr_invites'), true);
   assert.equal(hrHeadTabs.some(t => t.id === 'email_center'), true);
+  assert.equal(hrHeadTabs.some(t => t.id === 'applications'), false);
+  assert.equal(hrHeadTabs.some(t => t.id === 'accounts'), false);
+
+  // HR Executive gets the operational feature set while remaining a Head, not an Admin.
+  const hrExecutive = {
+    id: 'u7',
+    role: 'head',
+    department: 'Human Resources',
+    position: 'Co-Head',
+    active: true,
+    permissions: { hr_full_access: true }
+  };
+  const hrExecutiveTabs = getAuthorizedManagementTabs(hrExecutive);
+  assert.equal(isHrFullAccessProfile(hrExecutive), true);
+  for (const tabId of [
+    'overview', 'applications', 'applications_management', 'hr_invites',
+    'email_center', 'announcements', 'qr_attendance', 'qr_scanner',
+    'my_pass', 'operations', 'departments', 'roster', 'signup_emails',
+    'committees_management', 'conference_cms', 'team_cards'
+  ]) {
+    assert.equal(hrExecutiveTabs.some(t => t.id === tabId), true, `HR Executive should see ${tabId}`);
+  }
+  for (const tabId of ['accounts', 'support_access', 'audit_log']) {
+    assert.equal(hrExecutiveTabs.some(t => t.id === tabId), false, `HR Executive must not see ${tabId}`);
+  }
+  assert.equal(isQrScannerAuthorizedProfile(hrExecutive), true);
+  assert.equal(isHrFullAccessProfile({ ...hrExecutive, active: false }), false);
+  assert.equal(hrExecutive.role, 'head');
+
+  // IT Heads also receive the global Applications navigation that their backend reviewer role supports.
+  const itHeadTabs = getAuthorizedManagementTabs({
+    id: 'u8',
+    role: 'head',
+    department: 'IT',
+    position: 'Head',
+    active: true
+  });
+  assert.equal(itHeadTabs.some(t => t.id === 'applications'), true);
 
   // Inactive user sees nothing
   assert.equal(getAuthorizedManagementTabs({ id: 'u6', role: 'admin', active: false }).length, 0);
