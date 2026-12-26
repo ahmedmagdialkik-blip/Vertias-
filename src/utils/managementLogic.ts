@@ -83,6 +83,12 @@ export function isHrFullAccessProfile(profile: ManagementProfileLike | null | un
   );
 }
 
+export function isDccConferenceManagerProfile(profile: ManagementProfileLike | null | undefined): boolean {
+  if (!profile || profile.active !== true || profile.role !== 'head') return false;
+  const department = (profile.department || '').toLowerCase().replace(/[^a-z]/g, '');
+  return department === 'dcc';
+}
+
 export function isITApplicationReviewerProfile(profile: ManagementProfileLike | null | undefined): boolean {
   if (!profile || profile.active !== true || !['head', 'admin'].includes(profile.role)) return false;
   const department = (profile.department || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -120,7 +126,12 @@ export function isQrScannerAuthorizedProfile(profile: ManagementProfileLike | nu
 
 export function isCmsAuthorizedProfile(profile: ManagementProfileLike | null | undefined): boolean {
   if (!profile || profile.active !== true) return false;
-  return profile.role === 'admin' || hasGranularPermission(profile, 'cms_manage') || isHrFullAccessProfile(profile);
+  return (
+    profile.role === 'admin' ||
+    hasGranularPermission(profile, 'cms_manage') ||
+    isHrFullAccessProfile(profile) ||
+    isDccConferenceManagerProfile(profile)
+  );
 }
 
 export function getAuthorizedManagementTabs(
@@ -152,6 +163,7 @@ export function getAuthorizedManagementTabs(
       case 'roster':
       case 'signup_emails':
       case 'team_cards':
+        return isAdmin || isHrExecutive || isDccConferenceManagerProfile(profile);
       case 'announcements':
         return isAdmin || isHrExecutive;
       case 'accounts':
