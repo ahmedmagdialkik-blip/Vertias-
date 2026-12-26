@@ -94,7 +94,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   const hrExecutiveTabs = getAuthorizedManagementTabs(hrExecutive);
   assert.equal(isHrFullAccessProfile(hrExecutive), true);
   for (const tabId of [
-    'overview', 'applications', 'applications_management', 'hr_invites',
+    'overview', 'applications', 'delegate_applications', 'applications_management', 'hr_invites',
     'email_center', 'announcements', 'qr_attendance', 'qr_scanner',
     'my_pass', 'operations', 'departments', 'roster', 'signup_emails',
     'committees_management', 'conference_cms', 'team_cards'
