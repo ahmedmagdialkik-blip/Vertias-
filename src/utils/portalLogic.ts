@@ -127,7 +127,7 @@ export function computeAdminAccess(
 
   const canReviewDepartmentApplications =
     profile?.role === 'head' &&
-    /security|volunteer|press|media|\\bit\\b|information\\s*technology/i.test(String(profile.department || ''));
+    /security|volunteer|press|media|\bit\b|information\s*technology/i.test(String(profile.department || ''));
 
   if (
     !profile ||
