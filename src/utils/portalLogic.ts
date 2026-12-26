@@ -124,7 +124,7 @@ export function computeAdminAccess(
 ): AdminAccessDecision | 'loading' {
   if (loading) return 'loading';
   if (!isAuthenticated) return 'redirect_login';
-  if (!profile || !profile.active || profile.role !== 'admin') return 'access_denied';
+  if (!profile || !profile.active || (profile.role !== 'admin' && profile.role !== 'head')) return 'access_denied';
   return 'allow';
 }
 
