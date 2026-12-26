@@ -50,6 +50,14 @@ function isProfessionalITReviewer(profile: any): boolean {
     && ['head', 'cohead', 'coheadofit', 'ithead', 'itcohead'].includes(position);
 }
 
+function isHrFullAccessReviewer(profile: any): boolean {
+  const department = normalizeApplicationReviewerKey(profile?.department);
+  return profile?.active === true
+    && profile?.role === 'head'
+    && ['hr', 'humanresources'].includes(department)
+    && profile?.permissions?.hr_full_access === true;
+}
+
 function isSecretariatApplicationReviewer(profile: any): boolean {
   const department = normalizeApplicationReviewerKey(profile?.department);
   const position = normalizeApplicationReviewerKey(profile?.position);
@@ -68,6 +76,7 @@ function recommendationSourceLabel(source: unknown): string {
   switch (source) {
     case 'professional_it_team': return 'the Professional IT Team';
     case 'secretariat': return 'the Secretariat';
+    case 'human_resources': return 'Human Resources';
     case 'platform_super_admin': return 'the Platform Super Admin';
     default: return 'the Department Head';
   }
@@ -76,6 +85,7 @@ function recommendationSourceLabel(source: unknown): string {
 function centralReviewerLabel(profile: any): string {
   if (isProfessionalITReviewer(profile)) return 'Professional IT Team';
   if (isSecretariatApplicationReviewer(profile)) return 'Secretariat';
+  if (isHrFullAccessReviewer(profile)) return 'Human Resources';
   return 'Platform Super Admin';
 }
 
@@ -120,7 +130,7 @@ const AppDossierCard: React.FC<{
 
   const isAdmin = me.role === 'admin';
   const isITApplicationReviewer = isProfessionalITReviewer(me);
-  const canViewDecisionHistory = isAdmin || isITApplicationReviewer || canDecideDepartment;
+  const canViewDecisionHistory = isAdmin || isITApplicationReviewer || isHrFullAccessReviewer(me) || canDecideDepartment;
   const reviewerTeamLabel = centralReviewerLabel(me);
   const proofCount = Array.isArray(a.proof_urls) ? a.proof_urls.length : 0;
 
@@ -704,16 +714,16 @@ const AppDossierCard: React.FC<{
                       ) : (
                         <>
                           <p className="hint" style={{ margin: '6px 0' }}>
-                            Recommendation received. An authorized IT or Secretariat reviewer must complete central review before a final decision can be recorded.
+                            Recommendation received. An authorized IT, HR or Secretariat reviewer must complete central review before a final decision can be recorded.
                           </p>
                           <button type="button" className="btn" onClick={() => void callSecretariatReview()}>
-                            {isProfessionalITReviewer(me) ? 'Mark as IT Team Reviewed' : 'Mark as Secretariat Reviewed'}
+                            {isProfessionalITReviewer(me) ? 'Mark as IT Team Reviewed' : isHrFullAccessReviewer(me) ? 'Mark as HR Reviewed' : 'Mark as Secretariat Reviewed'}
                           </button>
                         </>
                       )
                     ) : (
                       <p className="hint" style={{ margin: '6px 0' }}>
-                        Awaiting a recommendation. Central review and the final decision remain locked until an authorized Department Head, IT Team, or Secretariat reviewer submits Recommend Accept or Recommend Reject.
+                        Awaiting a recommendation. Central review and the final decision remain locked until an authorized Department Head, IT Team, HR or Secretariat reviewer submits Recommend Accept or Recommend Reject.
                       </p>
                     )
                   ) : (
@@ -853,9 +863,10 @@ export const ApplicationsReviewView: React.FC<ApplicationsReviewViewProps> = ({
   const isPlatformSuperAdmin = me.permissions?.['platform.super_admin'] === true;
   const isITApplicationReviewer = isProfessionalITReviewer(me);
   const isSecretariatReviewer = isSecretariatApplicationReviewer(me);
+  const isHrReviewer = isHrFullAccessReviewer(me);
   const canFinalizeApplications =
-    isITApplicationReviewer || isSecretariatReviewer || isPlatformSuperAdmin;
-  const canViewAllApplications = me.role === 'admin' || isITApplicationReviewer;
+    isITApplicationReviewer || isSecretariatReviewer || isHrReviewer || isPlatformSuperAdmin;
+  const canViewAllApplications = me.role === 'admin' || isITApplicationReviewer || isHrReviewer;
   const isDepartmentReviewer =
     me.role === 'head' &&
     !canViewAllApplications &&

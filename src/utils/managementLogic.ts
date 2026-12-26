@@ -72,12 +72,32 @@ export function hasGranularPermission(
   return Boolean(profile.permissions && profile.permissions[permKey] === true);
 }
 
+export function isHrFullAccessProfile(profile: ManagementProfileLike | null | undefined): boolean {
+  if (!profile || profile.active !== true || profile.role !== 'head') return false;
+  const department = (profile.department || '').toLowerCase().replace(/[^a-z]/g, '');
+  return (
+    ['hr', 'humanresources'].includes(department) &&
+    profile.permissions?.hr_full_access === true
+  );
+}
+
+export function isITApplicationReviewerProfile(profile: ManagementProfileLike | null | undefined): boolean {
+  if (!profile || profile.active !== true || !['head', 'admin'].includes(profile.role)) return false;
+  const department = (profile.department || '').toLowerCase().replace(/[^a-z]/g, '');
+  const position = (profile.position || '').toLowerCase().replace(/[^a-z]/g, '');
+  return (
+    ['it', 'informationtechnology'].includes(department) &&
+    ['head', 'cohead', 'coheadofit', 'ithead', 'itcohead'].includes(position)
+  );
+}
+
 export function isHrAuthorizedProfile(profile: ManagementProfileLike | null | undefined): boolean {
   if (!profile || profile.active !== true) return false;
   if (profile.role === 'admin' || hasGranularPermission(profile, 'hr_invites')) return true;
   return (
-    profile.role === 'head' &&
-    /(^|[^a-z])hr([^a-z]|$)|human resources/i.test(profile.department || '')
+    isHrFullAccessProfile(profile) ||
+    (profile.role === 'head' &&
+      /(^|[^a-z])hr([^a-z]|$)|human resources/i.test(profile.department || ''))
   );
 }
 
@@ -93,12 +113,12 @@ export function isEmailAuthorizedProfile(profile: ManagementProfileLike | null |
 export function isQrScannerAuthorizedProfile(profile: ManagementProfileLike | null | undefined): boolean {
   if (!profile || profile.active !== true) return false;
   if (profile.role === 'admin' || hasGranularPermission(profile, 'qr_scanner')) return true;
-  return /security/i.test(profile.department || '');
+  return /security/i.test(profile.department || '') || isHrFullAccessProfile(profile);
 }
 
 export function isCmsAuthorizedProfile(profile: ManagementProfileLike | null | undefined): boolean {
   if (!profile || profile.active !== true) return false;
-  return profile.role === 'admin' || hasGranularPermission(profile, 'cms_manage');
+  return profile.role === 'admin' || hasGranularPermission(profile, 'cms_manage') || isHrFullAccessProfile(profile);
 }
 
 export function getAuthorizedManagementTabs(
@@ -109,11 +129,15 @@ export function getAuthorizedManagementTabs(
   const isAdmin = profile.role === 'admin';
   const isHead = profile.role === 'head';
   const isHr = isHrAuthorizedProfile(profile);
+  const isHrExecutive = isHrFullAccessProfile(profile);
+  const isITApplicationReviewer = isITApplicationReviewerProfile(profile);
   const isEmail = isEmailAuthorizedProfile(profile);
   const isScanner = isQrScannerAuthorizedProfile(profile);
   const isCms = isCmsAuthorizedProfile(profile);
   const hasDeptAppTrack =
     isAdmin ||
+    isHrExecutive ||
+    isITApplicationReviewer ||
     (isHead && /(security|volunteer|press|media)/i.test(profile.department || ''));
   const canViewApplications =
     hasDeptAppTrack || hasGranularPermission(profile, 'applications.view');
@@ -125,10 +149,11 @@ export function getAuthorizedManagementTabs(
       case 'departments':
       case 'roster':
       case 'signup_emails':
-      case 'accounts':
-      case 'audit_log':
       case 'team_cards':
       case 'announcements':
+        return isAdmin || isHrExecutive;
+      case 'accounts':
+      case 'audit_log':
         return isAdmin;
       case 'committees_management':
       case 'conference_cms':

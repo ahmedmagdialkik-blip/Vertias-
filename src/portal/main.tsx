@@ -42,6 +42,8 @@ import {WelcomeExperience} from './components/WelcomeExperience';
 import {ExecutiveOverview} from './components/ExecutiveOverview';
 import {
   getAuthorizedManagementTabs,
+  isCmsAuthorizedProfile,
+  isHrFullAccessProfile,
   isQrScannerAuthorizedProfile,
   type PortalTabId
 } from '../utils/managementLogic';
@@ -768,7 +770,7 @@ function Admin({me,path}:any){
 
   const activeTabDef=authorizedTabs.find(t=>t.id===tab);
   const initials=(me.full_name||'VM').split(' ').filter(Boolean).slice(0,2).map((part:string)=>part[0]).join('').toUpperCase();
-  const roleBadgeLabel=admin?'ADMIN':me.role==='head'?(me.eb_rank==='co_head'?'CO-HEAD':'DEPARTMENT HEAD'):'STAFF MEMBER';
+  const roleBadgeLabel=admin?'ADMIN':isHrFullAccessProfile(me)?'HR EXECUTIVE':me.role==='head'?(me.eb_rank==='co_head'?'CO-HEAD':'DEPARTMENT HEAD'):'STAFF MEMBER';
   const canIssueHrInvite=authorizedTabs.some(t=>t.id==='hr_invites');
 
   return <div className="admin-layout">
@@ -806,7 +808,7 @@ function Admin({me,path}:any){
         {tab==='operations'&&<OperationsWorkspaceView sb={sb} me={me} log={log}/>}
         {tab==='departments'&&<DepartmentsRegistryView sb={sb} me={me} log={log}/>}
         {tab==='committees_management'&&<CommitteesManagementView sb={sb} log={log}/>}
-        {tab==='conference_cms'&&<ConferenceCmsView sb={sb} log={log} siteContentPanel={admin?<div className="admin-panel" style={{marginTop:14}}><Content log={log}/></div>:undefined}/>}
+        {tab==='conference_cms'&&<ConferenceCmsView sb={sb} log={log} siteContentPanel={isCmsAuthorizedProfile(me)?<div className="admin-panel" style={{marginTop:14}}><Content log={log}/></div>:undefined}/>}
         {tab==='accounts'&&<AccountsGovernanceView sb={sb} me={me} log={log}/>}
         {tab==='support_access'&&supportAuthorized&&<SupportAccessView sb={sb} me={me} onSessionStarted={(s)=>setActiveSupportSession(s)}/>}
         {tab==='roster'&&<div className="admin-page"><div className="admin-page-heading"><div><p className="admin-kicker">TEAM MANAGEMENT / DIRECTORY</p><h1>Team roster</h1><p>Manage roster records and import the approved team list.</p></div></div><Roster log={log}/></div>}
