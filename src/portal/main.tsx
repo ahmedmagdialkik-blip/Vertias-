@@ -42,6 +42,8 @@ import {WelcomeExperience} from './components/WelcomeExperience';
 import {ExecutiveOverview} from './components/ExecutiveOverview';
 import {
   getAuthorizedManagementTabs,
+  isCmsAuthorizedProfile,
+  isHrFullAccessProfile,
   isQrScannerAuthorizedProfile,
   type PortalTabId
 } from '../utils/managementLogic';
@@ -768,7 +770,7 @@ function Admin({me,path}:any){
 
   const activeTabDef=authorizedTabs.find(t=>t.id===tab);
   const initials=(me.full_name||'VM').split(' ').filter(Boolean).slice(0,2).map((part:string)=>part[0]).join('').toUpperCase();
-  const roleBadgeLabel=admin?'ADMIN':me.role==='head'?(me.eb_rank==='co_head'?'CO-HEAD':'DEPARTMENT HEAD'):'STAFF MEMBER';
+  const roleBadgeLabel=admin?'ADMIN':isHrFullAccessProfile(me)?'HR EXECUTIVE':me.role==='head'?(me.eb_rank==='co_head'?'CO-HEAD':'DEPARTMENT HEAD'):'STAFF MEMBER';
   const canIssueHrInvite=authorizedTabs.some(t=>t.id==='hr_invites');
 
   return <div className="admin-layout">
