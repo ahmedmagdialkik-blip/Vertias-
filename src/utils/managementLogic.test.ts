@@ -108,6 +108,21 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   assert.equal(isHrFullAccessProfile({ ...hrExecutive, active: false }), false);
   assert.equal(hrExecutive.role, 'head');
 
+  // DCC Heads and Co-Heads receive conference-content management, not global staff administration.
+  const dccHeadTabs = getAuthorizedManagementTabs({
+    id: 'u9',
+    role: 'head',
+    department: 'DCC',
+    position: 'Head',
+    active: true
+  });
+  for (const tabId of ['committees_management', 'conference_cms', 'team_cards', 'operations', 'my_pass']) {
+    assert.equal(dccHeadTabs.some(t => t.id === tabId), true, `DCC should see ${tabId}`);
+  }
+  for (const tabId of ['applications', 'delegate_applications', 'applications_management', 'accounts', 'support_access', 'audit_log', 'announcements', 'hr_invites']) {
+    assert.equal(dccHeadTabs.some(t => t.id === tabId), false, `DCC must not see ${tabId}`);
+  }
+
   // IT Heads also receive the global Applications navigation that their backend reviewer role supports.
   const itHeadTabs = getAuthorizedManagementTabs({
     id: 'u8',
