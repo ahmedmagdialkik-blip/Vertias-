@@ -162,6 +162,7 @@ export function getAuthorizedManagementTabs(
       case 'departments':
       case 'roster':
       case 'signup_emails':
+        return isAdmin || isHrExecutive;
       case 'team_cards':
         return isAdmin || isHrExecutive || isDccConferenceManagerProfile(profile);
       case 'announcements':
