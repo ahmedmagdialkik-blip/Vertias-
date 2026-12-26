@@ -4,6 +4,7 @@
 export type PortalTabId =
   | 'overview'
   | 'applications'
+  | 'delegate_applications'
   | 'applications_management'
   | 'departments'
   | 'committees_management'
@@ -44,6 +45,7 @@ export interface PortalTabDef {
 export const ALL_MANAGEMENT_TABS: readonly PortalTabDef[] = [
   { id: 'overview', label: 'Overview', group: 'Operations' },
   { id: 'applications', label: 'Applications', group: 'Applications & HR' },
+  { id: 'delegate_applications', label: 'Delegate Applications', group: 'Applications & HR' },
   { id: 'applications_management', label: 'Applications Management', group: 'Applications & HR' },
   { id: 'hr_invites', label: 'HR & Onboarding', group: 'Applications & HR' },
   { id: 'email_center', label: 'Email Center', group: 'Communications' },
@@ -162,6 +164,8 @@ export function getAuthorizedManagementTabs(
         return Boolean(isAdmin && options.supportAuthorized);
       case 'applications':
         return canViewApplications;
+      case 'delegate_applications':
+        return isAdmin || isHrExecutive;
       case 'hr_invites':
         return isHr;
       case 'email_center':

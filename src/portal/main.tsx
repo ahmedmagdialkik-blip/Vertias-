@@ -28,6 +28,7 @@ import {
 import {CommitteesManagementView} from './components/CommitteesManagementView';
 import {ApplicationsManagementView} from './components/ApplicationsManagementView';
 import {ApplicationsReviewView} from './components/ApplicationsReviewView';
+import {DelegateApplicationsReviewView} from './components/DelegateApplicationsReviewView';
 import {InviteOnboardingView} from './components/InviteOnboardingView';
 import {HrInvitesView} from './components/HrInvitesView';
 import {EmailCenterView} from './components/EmailCenterView';
@@ -662,6 +663,7 @@ function Content({log}:any){
 const TAB_ICON_MAP:Record<PortalTabId,any>={
   overview:LayoutDashboard,
   applications:ClipboardList,
+  delegate_applications:Users,
   applications_management:SlidersHorizontal,
   hr_invites:UserPlus,
   email_center:Mail,
@@ -799,6 +801,7 @@ function Admin({me,path}:any){
       <main className="admin-content">
         {tab==='overview'&&<ExecutiveOverview me={me} sb={sb} onNavigate={(id)=>setTab(id)}/>}
         {tab==='applications'&&<ApplicationsReviewView sb={sb} me={me} canIssueHrInvite={canIssueHrInvite} onNavigateTab={(id)=>setTab(id as PortalTabId)}/>}
+        {tab==='delegate_applications'&&<DelegateApplicationsReviewView sb={sb} me={me}/>}
         {tab==='applications_management'&&<ApplicationsManagementView sb={sb} log={log}/>}
         {tab==='hr_invites'&&<HrInvitesView sb={sb} me={me}/>}
         {tab==='email_center'&&<EmailCenterView sb={sb} me={me} log={log}/>}
