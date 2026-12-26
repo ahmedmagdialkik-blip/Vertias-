@@ -55,7 +55,9 @@ function isSecretariatApplicationReviewer(profile: any): boolean {
   const position = normalizeApplicationReviewerKey(profile?.position);
   return profile?.active === true
     && profile?.role === 'admin'
-    && ['secretaries', 'secretary', 'secretariat'].includes(department)
+    && [
+      'secretaries', 'secretary', 'secretariat', 'senioradvisors', 'senioradvisor'
+    ].includes(department)
     && [
       'sg', 'secretarygeneral', 'dsg', 'deputysecretarygeneral',
       'usg', 'undersecretarygeneral', 'senioradvisor', 'senioradviser'
