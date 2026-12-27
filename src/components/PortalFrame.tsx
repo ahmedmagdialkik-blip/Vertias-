@@ -18,48 +18,46 @@ export const PortalFrame: React.FC<PortalFrameProps> = ({
   children
 }) => {
   return (
-    <div className="min-h-screen bg-[#1A1217] text-[#EDE6D6] flex flex-col">
-      <header className="border-b border-[#EDE6D6]/15 bg-[#1A1217]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-3.5 min-w-0">
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex flex-col font-sans">
+      <header className="sticky top-0 z-20 border-b border-black/8 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-8">
+          <div className="flex items-center gap-3 min-w-0">
             <RouterLink
               to="/"
-              className="flex items-center gap-3 text-[#EDE6D6] no-underline group focus-visible:outline-2 focus-visible:outline-[#4F9A57]"
+              className="flex items-center gap-2.5 text-[#1D1D1F] no-underline focus-visible:outline-2 focus-visible:outline-[#6B1D2A] rounded-lg"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#4F9A57]/60 bg-[#EDE6D6] p-0.5">
-                <img
-                  src="/logo.png"
-                  alt="Veritas MUN"
-                  className="h-full w-full rounded-full object-cover"
-                />
-              </span>
-              <span className="font-['Cinzel',serif] text-sm font-semibold tracking-[0.12em] uppercase text-[#EDE6D6] group-hover:text-[#4F9A57] transition-colors whitespace-nowrap">
+              <img
+                src="/logo.png"
+                alt="Veritas MUN"
+                className="h-8 w-8 shrink-0 rounded-lg border border-black/10 object-cover bg-white"
+              />
+              <span className="text-[14px] font-semibold tracking-tight text-[#1D1D1F] whitespace-nowrap">
                 Veritas MUN
               </span>
             </RouterLink>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2.5">
             {headerRight}
             <RouterLink
               to="/"
-              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap font-['Cormorant_Garamond',Georgia,serif] text-base font-semibold text-[#EDE6D6]/85 hover:text-[#4F9A57] transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/12 bg-white px-3 text-[12.5px] font-medium text-[#1D1D1F] no-underline hover:bg-[#F5F5F7] transition-colors"
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Public site</span>
             </RouterLink>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 px-4 py-10 sm:px-8 sm:py-14">
+      <main className="flex-1 px-4 py-8 sm:px-8 sm:py-10">
         <div className={`mx-auto w-full ${maxWidthClass}`}>
-          <div className="mb-8 border-l-2 border-[#4F9A57] pl-4">
-            <h1 className="font-['Cinzel',serif] text-2xl sm:text-3xl font-semibold tracking-[0.04em] text-[#EDE6D6]">
+          <div className="mb-6">
+            <h1 className="text-[24px] font-semibold tracking-tight text-[#1D1D1F]">
               {title}
             </h1>
             {subtitle ? (
-              <p className="mt-1.5 font-['Cormorant_Garamond',Georgia,serif] text-lg italic text-[#EDE6D6]/80">
+              <p className="mt-1 text-[13.5px] text-[#6E6E73]">
                 {subtitle}
               </p>
             ) : null}

@@ -109,7 +109,7 @@ export const SupportSessionOverlay: React.FC<SupportSessionOverlayProps> = ({
   const remaining = formatRemainingTime(session.expires_at, nowMs);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#EDE6D6', color: '#1A1217' }}>
+    <div style={{ minHeight: '100vh', background: '#F5F5F7', color: '#1D1D1F' }}>
       <div
         role="region"
         aria-label="Active support access banner"
@@ -117,9 +117,9 @@ export const SupportSessionOverlay: React.FC<SupportSessionOverlayProps> = ({
           position: 'sticky',
           top: 0,
           zIndex: 50,
-          background: '#1A1217',
-          color: '#EDE6D6',
-          borderBottom: '2px solid #4F9A57',
+          background: '#1D1D1F',
+          color: '#F5F5F7',
+          borderBottom: '1px solid rgba(0,0,0,0.08)',
           padding: '12px 24px',
           display: 'flex',
           alignItems: 'center',
@@ -136,14 +136,13 @@ export const SupportSessionOverlay: React.FC<SupportSessionOverlayProps> = ({
                 alignItems: 'center',
                 gap: 6,
                 padding: '2px 10px',
-                background: '#2F6B34',
-                color: '#EDE6D6',
-                fontFamily: 'Cinzel, serif',
-                fontSize: 11,
+                background: '#6B1D2A',
+                color: '#FFFFFF',
                 fontWeight: 600,
-                letterSpacing: '0.1em',
+                fontSize: 11,
+                letterSpacing: '0.06em',
                 textTransform: 'uppercase',
-                borderRadius: 2
+                borderRadius: 6
               }}
             >
               <ShieldAlert size={12} aria-hidden="true" />
@@ -152,14 +151,14 @@ export const SupportSessionOverlay: React.FC<SupportSessionOverlayProps> = ({
             <span style={{ fontSize: 15, fontWeight: 600 }}>
               Viewing as {target?.full_name || session.target_full_name} ({target?.email || session.target_email})
             </span>
-            <span style={{ fontSize: 13, color: '#BAB1A0' }}>
+            <span style={{ fontSize: 13, color: '#D2D2D7' }}>
               {target?.role || session.target_role}
               {(target?.department || session.target_department)
                 ? ` · ${target?.department || session.target_department}`
                 : ''}
             </span>
           </div>
-          <div style={{ fontSize: 13, color: '#BAB1A0', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 13, color: '#D2D2D7', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
             <span>Operator: {operatorName}</span>
             <span>Reason: {session.reason}</span>
             <span style={{ color: '#8FE096', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -175,10 +174,10 @@ export const SupportSessionOverlay: React.FC<SupportSessionOverlayProps> = ({
           onClick={() => void handleEndAccess('manual_exit')}
           disabled={ending}
           style={{
-            background: '#4F9A57',
-            color: '#1A1217',
-            borderColor: '#4F9A57',
-            fontWeight: 700
+            background: '#6B1D2A',
+            color: '#FFFFFF',
+            borderColor: '#6B1D2A',
+            fontWeight: 600
           }}
         >
           <ArrowLeft size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
@@ -212,9 +211,9 @@ export const SupportSessionOverlay: React.FC<SupportSessionOverlayProps> = ({
             <div
               style={{
                 padding: '10px 14px',
-                background: '#FAF6EE',
-                border: '1px solid #BAB1A0',
-                borderLeft: '4px solid #2F6B34',
+                background: '#FBFBFD',
+                border: '1px solid #D2D2D7',
+                borderLeft: '1px solid #E5E5EA',
                 marginBottom: 18,
                 display: 'flex',
                 justifyContent: 'space-between',

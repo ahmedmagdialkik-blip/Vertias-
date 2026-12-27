@@ -436,7 +436,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
                 style={{
                   padding: 18,
                   background: '#FFFFFF',
-                  border: '2px solid #1A1217',
+                  border: '2px solid #1D1D1F',
                   borderRadius: 10
                 }}
               >
@@ -445,11 +445,11 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
 
               <div>
                 <h2 style={{ margin: '0 0 4px' }}>{myPass.full_name}</h2>
-                <div style={{ color: '#51464A', fontSize: 15 }}>
+                <div style={{ color: '#6E6E73', fontSize: 15 }}>
                   {myPass.role_label}{myPass.department ? ` · ${myPass.department}` : ''}
                 </div>
                 <div style={{ marginTop: 6 }}>
-                  <code style={{ padding: '4px 10px', background: '#EDE6D6', border: '1px solid #BAB1A0', borderRadius: 4, fontWeight: 700 }}>
+                  <code style={{ padding: '4px 10px', background: '#F5F5F7', border: '1px solid #D2D2D7', borderRadius: 4, fontWeight: 700 }}>
                     {myPass.pass_code}
                   </code>
                 </div>
@@ -462,7 +462,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
                   gridTemplateColumns: '1fr 1fr',
                   gap: 10,
                   paddingTop: 10,
-                  borderTop: '1px solid #D2C9BB',
+                  borderTop: '1px solid #E5E5EA',
                   fontSize: 13
                 }}
               >
@@ -529,7 +529,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
 
             <div
               style={{
-                background: '#1A1217',
+                background: '#1D1D1F',
                 borderRadius: 8,
                 overflow: 'hidden',
                 marginBottom: 14,
@@ -572,17 +572,17 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
                   marginTop: 14,
                   padding: 14,
                   borderRadius: 8,
-                  border: `1px solid ${scanResult.ok ? '#2F6B34' : '#8A2B2B'}`,
-                  background: scanResult.ok ? '#E6EDE2' : '#F1DFDC'
+                  border: `1px solid ${scanResult.ok ? '#6B1D2A' : '#C62828'}`,
+                  background: scanResult.ok ? '#EDF7F0' : '#FDF0F0'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-                  {scanResult.ok ? <CheckCircle2 size={18} color="#2F6B34" /> : <XCircle size={18} color="#8A2B2B" />}
+                  {scanResult.ok ? <CheckCircle2 size={18} color="#6B1D2A" /> : <XCircle size={18} color="#C62828" />}
                   <span style={{ textTransform: 'uppercase', fontSize: 12 }}>{scanResult.outcome}</span>
                 </div>
-                <p style={{ margin: '6px 0 0', fontWeight: 600, color: '#1A1217' }}>{scanResult.message}</p>
+                <p style={{ margin: '6px 0 0', fontWeight: 600, color: '#1D1D1F' }}>{scanResult.message}</p>
                 {scanResult.pass && (
-                  <div style={{ fontSize: 13, marginTop: 4, color: '#51464A' }}>
+                  <div style={{ fontSize: 13, marginTop: 4, color: '#6E6E73' }}>
                     Pass: <code>{scanResult.pass.pass_code}</code> · {scanResult.pass.department} · {scanResult.pass.role_label}
                   </div>
                 )}
@@ -695,11 +695,11 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
               onSubmit={handleGlobalReset}
               role="dialog"
               aria-label="Confirm global attendance reset"
-              style={{ borderColor: '#8A2B2B', background: '#FBF3F1' }}
+              style={{ borderColor: '#C62828', background: '#FDF0F0' }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#6B1F1F', marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#C62828', marginBottom: 6 }}>
                 <ShieldAlert size={18} />
-                <strong style={{ fontFamily: 'Cinzel, serif' }}>CONFIRM GLOBAL ATTENDANCE RESET</strong>
+                <strong style={{ fontWeight: 600 }}>CONFIRM GLOBAL ATTENDANCE RESET</strong>
               </div>
               <p style={{ marginTop: 0 }}>
                 Clears all check-in and check-out timestamps across all passes (preserving pass codes and history in audit logs). Type <strong>RESET</strong> to confirm.
@@ -736,7 +736,7 @@ export const QrAttendanceView: React.FC<QrAttendanceViewProps> = ({
             <form
               className="admin-panel"
               onSubmit={handleManualCorrect}
-              style={{ borderColor: '#2F6B34' }}
+              style={{ borderColor: '#6B1D2A' }}
             >
               <p className="admin-kicker">MANUAL ATTENDANCE CORRECTION — {corrTarget.full_name}</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>

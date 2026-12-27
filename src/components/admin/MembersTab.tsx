@@ -111,33 +111,33 @@ export const MembersTab: React.FC<MembersTabProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1A1217]/15 bg-[#FAF6EE] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1D1D1F]/15 bg-[#FFFFFF] p-4">
         <input
           type="search"
           aria-label="Search member accounts"
           placeholder="Filter signed-up accounts..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="w-full max-w-md min-h-[42px] border border-[#1A1217]/20 bg-[#EDE6D6]/50 px-3.5 py-1.5 font-['Cormorant_Garamond',Georgia,serif] text-base text-[#1A1217] focus:border-[#2F6B34] focus:outline-none"
+          className="w-full max-w-md min-h-[42px] border border-[#1D1D1F]/20 bg-[#F5F5F7]/50 px-3.5 py-1.5 font-sans text-base text-[#1D1D1F] focus:border-[#6B1D2A] focus:outline-none"
         />
-        <span className="font-['Cormorant_Garamond',Georgia,serif] text-base tabular-nums text-[#1A1217]/75">
+        <span className="font-sans text-base tabular-nums text-[#1D1D1F]/75">
           {filtered.length} signed-up {filtered.length === 1 ? 'account' : 'accounts'}
         </span>
       </div>
 
-      <div className="border border-[#1A1217]/15 bg-[#FAF6EE] overflow-x-auto">
+      <div className="border border-[#1D1D1F]/15 bg-[#FFFFFF] overflow-x-auto">
         {loading ? (
-          <p className="p-6 font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/75">
+          <p className="p-6 font-sans text-lg text-[#1D1D1F]/75">
             Loading accounts...
           </p>
         ) : filtered.length === 0 ? (
-          <p className="p-8 text-center font-['Cormorant_Garamond',Georgia,serif] text-xl italic text-[#1A1217]/75">
+          <p className="p-8 text-center font-sans text-xl italic text-[#1D1D1F]/75">
             No signed-up accounts match your search.
           </p>
         ) : (
           <table className="w-full min-w-[780px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#1A1217]/15 bg-[#EDE6D6]/60 font-['Cinzel',serif] text-[11px] font-semibold tracking-[0.08em] uppercase text-[#1A1217]/80">
+              <tr className="border-b border-[#1D1D1F]/15 bg-[#F5F5F7]/60 font-sans text-[11px] font-semibold tracking-[0.08em] uppercase text-[#1D1D1F]/80">
                 <th className="px-4 py-3">Member</th>
                 <th className="px-4 py-3">Department / Position</th>
                 <th className="px-4 py-3">Role</th>
@@ -145,18 +145,18 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                 <th className="px-4 py-3 text-right">Security</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1A1217]/10 font-['Cormorant_Garamond',Georgia,serif] text-base">
+            <tbody className="divide-y divide-[#1D1D1F]/10 font-sans text-base">
               {filtered.map(profile => {
                 const isSelf = profile.id === currentUserId;
                 return (
-                  <tr key={profile.id} className="hover:bg-[#EDE6D6]/40">
+                  <tr key={profile.id} className="hover:bg-[#F5F5F7]/40">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#1A1217]">
+                      <p className="font-semibold text-[#1D1D1F]">
                         {profile.full_name} {isSelf ? '(You)' : ''}
                       </p>
-                      <p className="text-sm text-[#1A1217]/70">{profile.email}</p>
+                      <p className="text-sm text-[#1D1D1F]/70">{profile.email}</p>
                     </td>
-                    <td className="px-4 py-3 text-[#1A1217]/85">
+                    <td className="px-4 py-3 text-[#1D1D1F]/85">
                       {profile.position || 'Member'}
                       {profile.department ? ` · ${profile.department}` : ''}
                     </td>
@@ -171,7 +171,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                             setPendingAction({ kind: 'role', profile, nextRole });
                           }
                         }}
-                        className="min-h-[36px] border border-[#1A1217]/25 bg-[#EDE6D6] px-2.5 py-1 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#1A1217]"
+                        className="min-h-[36px] border border-[#1D1D1F]/25 bg-[#F5F5F7] px-2.5 py-1 font-sans text-xs font-semibold uppercase tracking-wider text-[#1D1D1F]"
                       >
                         <option value="member">Member</option>
                         <option value="head">Head</option>
@@ -190,9 +190,9 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                             nextActive: !profile.active
                           })
                         }
-                        className={`min-h-[36px] border px-3 py-1 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider transition ${
+                        className={`min-h-[36px] border px-3 py-1 font-sans text-xs font-semibold uppercase tracking-wider transition ${
                           profile.active
-                            ? 'border-[#2F6B34]/40 bg-[#EAF4EC] text-[#1F4A25] hover:border-[#2F6B34]'
+                            ? 'border-[#6B1D2A]/40 bg-[#EAF4EC] text-[#551520] hover:border-[#6B1D2A]'
                             : 'border-[#7C1E21]/40 bg-[#FBECEC] text-[#6E171B] hover:border-[#7C1E21]'
                         }`}
                       >
@@ -204,7 +204,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({
                         type="button"
                         disabled={busyId === profile.id}
                         onClick={() => handleSendPasswordReset(profile)}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap border border-[#1A1217]/20 bg-[#EDE6D6] px-3 py-1 font-['Cinzel',serif] text-[11px] font-semibold uppercase tracking-wider text-[#1A1217] hover:border-[#1A1217]"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap border border-[#1D1D1F]/20 bg-[#F5F5F7] px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-[#1D1D1F] hover:border-[#1D1D1F]"
                       >
                         <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Send Password Reset</span>

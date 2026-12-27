@@ -149,7 +149,7 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
           <strong style={{ display: 'block', marginTop: 8, fontSize: 16 }}>
             {me.full_name}
           </strong>
-          <span style={{ fontSize: 12, color: '#61575A' }}>
+          <span style={{ fontSize: 12, color: '#6E6E73' }}>
             {me.position || 'Co-Head of IT'} &middot; {me.email}
           </span>
         </div>
@@ -167,10 +167,10 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
             <span className="admin-stat-label">Password Policy</span>
             <KeyRound className="admin-stat-icon" size={17} />
           </div>
-          <span style={{ display: 'block', marginTop: 8, fontSize: 13, fontWeight: 600, color: '#1F4A25' }}>
+          <span style={{ display: 'block', marginTop: 8, fontSize: 13, fontWeight: 600, color: '#1A7F37' }}>
             Original passwords untouched
           </span>
-          <span style={{ fontSize: 12, color: '#61575A' }}>
+          <span style={{ fontSize: 12, color: '#6E6E73' }}>
             Zero credentials exposed or modified
           </span>
         </div>
@@ -203,7 +203,7 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
                 Search registered users
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Search size={14} aria-hidden="true" style={{ color: '#61575A', flexShrink: 0 }} />
+                <Search size={14} aria-hidden="true" style={{ color: '#6E6E73', flexShrink: 0 }} />
                 <input
                   id="support-user-search"
                   placeholder="Name, email, department, position..."
@@ -267,35 +267,26 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
                     style={{
                       textAlign: 'left',
                       padding: '10px 12px',
-                      background: isSelected ? '#1A1217' : '#FAF6EE',
-                      color: isSelected ? '#EDE6D6' : '#1A1217',
-                      border: isSelected ? '1px solid #2F6B34' : '1px solid #BAB1A0',
-                      borderLeft: isSelected ? '4px solid #4F9A57' : '1px solid #BAB1A0',
-                      borderRadius: 2,
+                      background: isSelected ? '#F8F0F2' : '#FFFFFF',
+                      color: '#1D1D1F',
+                      border: isSelected ? '1px solid #6B1D2A' : '1px solid rgba(0,0,0,0.08)',
+                      borderRadius: 8,
                       cursor: 'pointer',
                       font: 'inherit'
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: 15 }}>{user.full_name}</strong>
+                      <strong style={{ fontSize: 14, color: isSelected ? '#6B1D2A' : '#1D1D1F' }}>{user.full_name}</strong>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <span
                           className={user.role === 'admin' ? 'badge g' : 'badge'}
-                          style={{
-                            marginLeft: 0,
-                            background: isSelected ? '#EDE6D622' : undefined,
-                            color: isSelected ? '#EDE6D6' : undefined
-                          }}
+                          style={{ marginLeft: 0 }}
                         >
                           {user.role}
                         </span>
                         <span
                           className={user.active ? 'badge g' : 'badge r'}
-                          style={{
-                            marginLeft: 0,
-                            background: isSelected ? '#EDE6D622' : undefined,
-                            color: isSelected ? '#EDE6D6' : undefined
-                          }}
+                          style={{ marginLeft: 0 }}
                         >
                           {user.active ? 'Active' : 'Pending'}
                         </span>
@@ -320,8 +311,8 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
             <div
               style={{
                 padding: 12,
-                background: '#FAF6EE',
-                border: '1px solid #BAB1A0',
+                background: '#FBFBFD',
+                border: '1px solid #D2D2D7',
                 borderRadius: 2,
                 marginBottom: 14
               }}
@@ -331,14 +322,14 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
                 <div style={{ marginTop: 4 }}>
                   <strong>{selectedUser.full_name}</strong>
                   <div style={{ fontSize: 14, color: '#4B4145' }}>{selectedUser.email}</div>
-                  <div style={{ fontSize: 13, color: '#61575A', marginTop: 2 }}>
+                  <div style={{ fontSize: 13, color: '#6E6E73', marginTop: 2 }}>
                     Role: <strong>{selectedUser.role}</strong>
                     {selectedUser.department ? ` · Department: ${selectedUser.department}` : ''}
                     {selectedUser.position ? ` · ${selectedUser.position}` : ''}
                   </div>
                 </div>
               ) : (
-                <p style={{ margin: '4px 0 0', fontSize: 14, color: '#61575A' }}>
+                <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6E6E73' }}>
                   Select a registered user from the directory on the left to inspect their dashboard.
                 </p>
               )}
@@ -393,11 +384,11 @@ export const SupportAccessView: React.FC<SupportAccessViewProps> = ({
             <p className="admin-kicker">AUDIT HISTORY</p>
             <h2 style={{ margin: 0, fontSize: 19 }}>Recent Support Access Sessions</h2>
           </div>
-          <History size={17} style={{ color: '#61575A' }} aria-hidden="true" />
+          <History size={17} style={{ color: '#6E6E73' }} aria-hidden="true" />
         </div>
 
         {sessions.length === 0 ? (
-          <p style={{ margin: '12px 0 0', fontSize: 15, color: '#61575A' }}>
+          <p style={{ margin: '12px 0 0', fontSize: 15, color: '#6E6E73' }}>
             No temporary support access sessions have been recorded yet.
           </p>
         ) : (

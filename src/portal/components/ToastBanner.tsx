@@ -15,6 +15,8 @@ interface ToastBannerProps {
 export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) => {
   if (!toast) return null;
 
+  const isError = toast.kind === 'error';
+
   return (
     <div
       className="fixed right-4 bottom-4 z-50 w-[min(92vw,380px)]"
@@ -22,26 +24,26 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) =>
       aria-atomic="true"
     >
       <div
-        role={toast.kind === 'error' ? 'alert' : 'status'}
-        className={`flex items-start gap-3 border px-4 py-3 shadow-xl ${
-          toast.kind === 'success'
-            ? 'border-[#2F6B34] bg-[#1A1217] text-[#EDE6D6]'
-            : 'border-[#B9383C] bg-[#2B1215] text-[#EDE6D6]'
+        role={isError ? 'alert' : 'status'}
+        className={`flex items-start gap-2.5 rounded-xl border bg-white px-4 py-3 text-[#1D1D1F] shadow-lg ${
+          isError ? 'border-[#F0C4C4]' : 'border-[#C6E6CF]'
         }`}
       >
-        {toast.kind === 'success' ? (
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4F9A57]" aria-hidden="true" />
+        {isError ? (
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C62828]" aria-hidden="true" />
         ) : (
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F28B82]" aria-hidden="true" />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1A7F37]" aria-hidden="true" />
         )}
-        <p className="min-w-0 flex-1 text-sm leading-snug text-[#EDE6D6]">{toast.text}</p>
+        <p className="m-0 min-w-0 flex-1 text-[13px] font-medium leading-snug text-[#1D1D1F]">
+          {toast.text}
+        </p>
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className="shrink-0 p-1 text-[#EDE6D6]/70 hover:text-[#EDE6D6]"
+          className="shrink-0 rounded-md border-0 bg-transparent p-1 text-[#6E6E73] hover:bg-[#F0F0F3] hover:text-[#1D1D1F] cursor-pointer"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -179,14 +179,14 @@ export const InviteOnboardingView: React.FC<InviteOnboardingViewProps> = ({ sb, 
 
   return (
     <form className="box" onSubmit={handleClaim} style={{ maxWidth: 480 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#2F6B34', marginBottom: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#6B1D2A', marginBottom: 6 }}>
         <ShieldCheck size={18} />
-        <span style={{ fontFamily: 'Cinzel, serif', fontSize: 12, letterSpacing: '0.12em', fontWeight: 600 }}>
+        <span style={{ fontWeight: 600, fontSize: 12, letterSpacing: '0.06em' }}>
           VERITAS MUN ONBOARDING
         </span>
       </div>
       <h2 style={{ margin: '0 0 6px' }}>Complete Your Account Setup</h2>
-      <p style={{ margin: '0 0 14px', color: '#51464A', fontSize: 16 }}>
+      <p style={{ margin: '0 0 14px', color: '#6E6E73', fontSize: 16 }}>
         {invite.invite_kind === 'applicant_personal'
           ? 'Your application was accepted. Confirm your email and choose a password to activate your Veritas MUN account and digital QR pass.'
           : 'You have been invited to join the Veritas MUN staff portal.'}
@@ -195,9 +195,9 @@ export const InviteOnboardingView: React.FC<InviteOnboardingViewProps> = ({ sb, 
       <div
         style={{
           padding: '10px 12px',
-          background: '#FAF6EE',
-          border: '1px solid #BAB1A0',
-          borderLeft: '3px solid #2F6B34',
+          background: '#FBFBFD',
+          border: '1px solid #D2D2D7',
+          borderLeft: '1px solid #E5E5EA',
           marginBottom: 14,
           fontSize: 15
         }}

@@ -508,13 +508,13 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
                     width: 64,
                     height: 64,
                     objectFit: 'contain',
-                    background: '#1A1217',
-                    border: '1px solid #BAB1A0',
+                    background: '#1D1D1F',
+                    border: '1px solid #D2D2D7',
                     borderRadius: 6,
                     padding: 6
                   }}
                 />
-                <span style={{ fontSize: 12, color: '#61575A' }}>Logo preview</span>
+                <span style={{ fontSize: 12, color: '#6E6E73' }}>Logo preview</span>
               </div>
             )}
           </div>
@@ -546,9 +546,9 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
           role="dialog"
           aria-modal="false"
           aria-label={`Confirm deletion of ${deleteTarget.name}`}
-          style={{ borderColor: '#8A2B2B', background: '#FBF3F1' }}
+          style={{ borderColor: '#C62828', background: '#FDF0F0' }}
         >
-          <p className="admin-kicker" style={{ color: '#6B1F1F' }}>CONFIRM DELETION</p>
+          <p className="admin-kicker" style={{ color: '#C62828' }}>CONFIRM DELETION</p>
           <h3 style={{ margin: '0 0 6px' }}>Delete &ldquo;{deleteTarget.name}&rdquo;?</h3>
           <p style={{ margin: '0 0 14px' }}>
             This permanently removes the committee from Supabase and from the public homepage.
@@ -601,9 +601,9 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
                         width: 58,
                         height: 58,
                         objectFit: 'contain',
-                        background: '#1A1217',
+                        background: '#1D1D1F',
                         borderRadius: 8,
-                        border: '1px solid #BAB1A0',
+                        border: '1px solid #D2D2D7',
                         padding: 6,
                         flexShrink: 0
                       }}
@@ -615,10 +615,10 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
                         width: 58,
                         height: 58,
                         borderRadius: 8,
-                        border: '1px dashed #BAB1A0',
+                        border: '1px dashed #D2D2D7',
                         display: 'grid',
                         placeItems: 'center',
-                        color: '#756B64',
+                        color: '#6E6E73',
                         flexShrink: 0
                       }}
                     >
@@ -640,7 +640,7 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
                       {item.capacity ? <span className="badge" style={{ marginLeft: 0 }}>{item.capacity} seats</span> : null}
                     </div>
                     {(item.chair_name || item.vice_chair_name) && (
-                      <div style={{ fontSize: 13, color: '#51464A', marginTop: 4 }}>
+                      <div style={{ fontSize: 13, color: '#6E6E73', marginTop: 4 }}>
                         {item.chair_name ? `Chair: ${item.chair_name}` : ''}
                         {item.chair_name && item.vice_chair_name ? ' · ' : ''}
                         {item.vice_chair_name ? `Co-Chair: ${item.vice_chair_name}` : ''}
@@ -648,7 +648,7 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
                     )}
                     <p style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>{item.description}</p>
                     {Array.isArray(item.topics) && item.topics.length > 0 && (
-                      <div style={{ marginTop: 6, fontSize: 13, color: '#1F4A25' }}>
+                      <div style={{ marginTop: 6, fontSize: 13, color: '#1A7F37' }}>
                         <strong>Topics:</strong> {item.topics.join(' | ')}
                       </div>
                     )}

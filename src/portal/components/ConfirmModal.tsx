@@ -39,7 +39,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1217]/70 px-4 py-6"
+      className="vmp-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="v-confirm-title"
@@ -48,45 +48,48 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       }}
     >
       <div
-        className="w-full max-w-md border border-[#1A1217]/20 bg-[#FAF6EE] p-6 text-[#1A1217] shadow-2xl rounded-[2px] v-animate-in"
-        onClick={e => e.stopPropagation()}
+        className="vmp-modal is-sm"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#1A1217]/12 pb-3.5">
-          <div className="flex items-center gap-2.5">
+        <div className="vmp-modal-head">
+          <div className="flex items-center gap-2.5 min-w-0">
             {danger ? (
-              <AlertTriangle className="h-5 w-5 shrink-0 text-[#8A2B2B]" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FDF0F0] text-[#C62828]">
+                <AlertTriangle size={15} aria-hidden="true" />
+              </span>
             ) : null}
-            <h2 id="v-confirm-title" className="font-display text-base font-semibold uppercase tracking-wide text-[#1A1217]">
-              {title}
-            </h2>
+            <h3 id="v-confirm-title">{title}</h3>
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
             aria-label="Close confirmation dialog"
-            className="p-1 text-[#1A1217]/60 hover:text-[#1A1217]"
+            className="vmp-collapse-btn"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-[#1A1217]/85">{description}</p>
+        <div className="vmp-modal-body">
+          <p className="m-0 text-[13.5px] leading-relaxed text-[#6E6E73]">{description}</p>
+        </div>
 
-        <div className="mt-6 flex items-center justify-end gap-2.5">
+        <div className="vmp-modal-foot">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="v-btn v-btn-secondary"
+            className="vmp-btn is-secondary"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             disabled={busy}
+            aria-busy={busy}
             onClick={onConfirm}
-            className={`v-btn ${danger ? 'v-btn-danger' : 'v-btn-primary'}`}
+            className={`vmp-btn ${danger ? 'is-danger' : ''}`}
           >
             {busy ? 'Working...' : confirmLabel}
           </button>

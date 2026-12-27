@@ -564,7 +564,7 @@ const AppDossierCard: React.FC<{
             </p>
           )}
           {a.last_override_reason && (
-            <p style={{ color: '#6B1F1F' }}>
+            <p style={{ color: '#C62828' }}>
               <strong>Last Override Justification:</strong> {a.last_override_reason}
             </p>
           )}
@@ -574,14 +574,14 @@ const AppDossierCard: React.FC<{
               style={{
                 marginTop: 14,
                 padding: 14,
-                background: '#FBF3F1',
-                border: '1px solid #C5A19A',
+                background: '#FDF0F0',
+                border: '1px solid #F0C4C4',
                 borderRadius: 8
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <ShieldAlert size={16} color="#6B1F1F" />
-                <strong style={{ fontFamily: 'Cinzel, serif', fontSize: 13 }}>
+                <ShieldAlert size={16} color="#C62828" />
+                <strong style={{ fontWeight: 600, fontSize: 13 }}>
                   Confidential Medical &amp; Welfare Notes (Admins Only)
                 </strong>
               </div>
@@ -777,8 +777,8 @@ const AppDossierCard: React.FC<{
                 style={{
                   marginTop: 8,
                   padding: '8px 12px',
-                  background: '#E6EDE2',
-                  border: '1px solid #9CAF91',
+                  background: '#EDF7F0',
+                  border: '1px solid #C6E6CF',
                   borderRadius: 6,
                   fontSize: 13
                 }}
@@ -805,8 +805,8 @@ const AppDossierCard: React.FC<{
                       gap: 10,
                       fontSize: 13,
                       padding: '6px 10px',
-                      background: h.is_override ? '#FBF3F1' : '#FAF6EE',
-                      border: '1px solid #D2C9BB',
+                      background: h.is_override ? '#FDF0F0' : '#FBFBFD',
+                      border: '1px solid #E5E5EA',
                       borderRadius: 6
                     }}
                   >
@@ -831,10 +831,10 @@ const AppDossierCard: React.FC<{
           <img src={lightbox.url} alt={lightbox.name} onClick={e => e.stopPropagation()} />
           <div className="lightbox-bar" onClick={e => e.stopPropagation()}>
             <span>{lightbox.name}</span>
-            <a className="btn ghost" style={{ color: '#EDE6D6', borderColor: '#EDE6D6' }} href={lightbox.url} target="_blank" rel="noopener noreferrer">
+            <a className="btn ghost" style={{ color: '#F5F5F7', borderColor: '#F5F5F7' }} href={lightbox.url} target="_blank" rel="noopener noreferrer">
               Open original
             </a>
-            <a className="btn ghost" style={{ color: '#EDE6D6', borderColor: '#EDE6D6' }} href={lightbox.url} download={lightbox.name} rel="noopener noreferrer">
+            <a className="btn ghost" style={{ color: '#F5F5F7', borderColor: '#F5F5F7' }} href={lightbox.url} download={lightbox.name} rel="noopener noreferrer">
               Download
             </a>
             <button type="button" className="btn" onClick={() => setLightbox(null)}>

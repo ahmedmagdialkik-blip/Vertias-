@@ -557,8 +557,8 @@ export const EmailCenterView: React.FC<EmailCenterViewProps> = ({ sb, me, log })
                     key={d.id}
                     style={{
                       padding: 14,
-                      background: '#FBF8F1',
-                      border: '1px solid #C5A19A',
+                      background: '#FFFFFF',
+                      border: '1px solid #F0C4C4',
                       borderRadius: 8
                     }}
                   >
@@ -573,7 +573,7 @@ export const EmailCenterView: React.FC<EmailCenterViewProps> = ({ sb, me, log })
                       </span>
                     </div>
                     {d.error_message && (
-                      <p style={{ margin: '6px 0', color: '#6B1F1F', fontSize: 13 }}>
+                      <p style={{ margin: '6px 0', color: '#C62828', fontSize: 13 }}>
                         Error: {d.error_message}
                       </p>
                     )}
@@ -679,7 +679,7 @@ export const EmailCenterView: React.FC<EmailCenterViewProps> = ({ sb, me, log })
         <section className="admin-panel" aria-label="Email templates editor">
           <p className="admin-kicker">POSTGRES EMAIL TEMPLATES</p>
           {editingTpl && (
-            <form onSubmit={handleSaveTemplate} style={{ marginBottom: 18, padding: 14, background: '#FAF6EE', border: '1px solid #2F6B34', borderRadius: 8 }}>
+            <form onSubmit={handleSaveTemplate} style={{ marginBottom: 18, padding: 14, background: '#FBFBFD', border: '1px solid #6B1D2A', borderRadius: 8 }}>
               <h3 style={{ margin: '0 0 10px' }}>Editing Template: {editingTpl.template_key}</h3>
               <div className="field">
                 <label htmlFor="tpl-name">Template Name</label>
@@ -701,11 +701,11 @@ export const EmailCenterView: React.FC<EmailCenterViewProps> = ({ sb, me, log })
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {templates.map(t => (
-              <article key={t.id} style={{ padding: 14, background: '#FBF8F1', border: '1px solid #BAB1A0', borderRadius: 8 }}>
+              <article key={t.id} style={{ padding: 14, background: '#FFFFFF', border: '1px solid #D2D2D7', borderRadius: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                   <div>
                     <strong>{t.name}</strong> <code>({t.template_key})</code>
-                    <div style={{ fontSize: 13, color: '#51464A', marginTop: 4 }}>Subject: {t.subject}</div>
+                    <div style={{ fontSize: 13, color: '#6E6E73', marginTop: 4 }}>Subject: {t.subject}</div>
                   </div>
                   <button type="button" className="btn ghost" onClick={() => setEditingTpl({ ...t })}>
                     Edit Template

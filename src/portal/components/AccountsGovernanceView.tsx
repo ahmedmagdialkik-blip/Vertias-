@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Mail, RefreshCw, Shield, UserCheck } from 'lucide-react';
 import { invokeEdgeFunction } from './invokeEdgeFunction';
+import {
+  Modal,
+  PageHeader,
+  SearchInput,
+  StatusBadge
+} from './ui/UiPrimitives';
 
 interface AccountsGovernanceViewProps {
   sb: any;
@@ -16,7 +22,10 @@ const PERM_KEYS = [
 ] as const;
 
 export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ sb, me, log }) => {
-  const isPlatformSuperAdmin = me?.role === 'admin' && me?.active !== false && me?.permissions?.['platform.super_admin'] === true;
+  const isPlatformSuperAdmin =
+    me?.role === 'admin' &&
+    me?.active !== false &&
+    me?.permissions?.['platform.super_admin'] === true;
   const [rows, setRows] = useState<any[]>([]);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<any | null>(null);
@@ -28,7 +37,9 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     setErr('');
     const { data, error } = await sb
       .from('profiles')
-      .select('id, roster_id, email, full_name, department, position, role, eb_rank, section, permissions, active, suspended_reason, created_at')
+      .select(
+        'id, roster_id, email, full_name, department, position, role, eb_rank, section, permissions, active, suspended_reason, created_at'
+      )
       .order('active')
       .order('full_name');
     if (error) setErr(error.message);
@@ -46,7 +57,7 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     setMsg('');
     setBusy(true);
     try {
-      const previousRow = rows.find(r => r.id === editing.id);
+      const previousRow = rows.find((r) => r.id === editing.id);
       const prevSuperAdmin = previousRow?.permissions?.['platform.super_admin'] === true;
       const nextSuperAdmin = editing.permissions?.['platform.super_admin'] === true;
       const nextPermissions = { ...(editing.permissions || {}) };
@@ -89,8 +100,15 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           setErr(dbErr.message);
           return;
         }
-        await log('update_account', { target_id: editing.id, role: payload.role, active: payload.active, platform_super_admin: Boolean(nextPermissions['platform.super_admin']) });
-        setMsg(`Updated ${editing.full_name} in Postgres (deploy veritas-admin-ops to also sync Auth session bans).`);
+        await log('update_account', {
+          target_id: editing.id,
+          role: payload.role,
+          active: payload.active,
+          platform_super_admin: Boolean(nextPermissions['platform.super_admin'])
+        });
+        setMsg(
+          `Updated ${editing.full_name} in Postgres (deploy veritas-admin-ops to also sync Auth session bans).`
+        );
       } else if (res.error) {
         setErr(res.error);
         return;
@@ -104,7 +122,9 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           .update({ make_admin: nextSuperAdmin })
           .eq('id', editing.roster_id);
         if (rosterErr) {
-          setMsg(prev => `${prev} (Note: roster make_admin flag was not synced: ${rosterErr.message})`);
+          setMsg(
+            (prev) => `${prev} (Note: roster make_admin flag was not synced: ${rosterErr.message})`
+          );
         }
       }
 
@@ -146,163 +166,57 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     }
   };
 
-  const shown = rows.filter(r => {
+  const shown = rows.filter((r) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    return `${r.full_name} ${r.email} ${r.department} ${r.position} ${r.role}`.toLowerCase().includes(q);
+    return `${r.full_name} ${r.email} ${r.department} ${r.position} ${r.role}`
+      .toLowerCase()
+      .includes(q);
   });
 
   return (
-    <div className="admin-page">
-      <div className="admin-page-heading">
-        <div>
-          <p className="admin-kicker">TEAM MANAGEMENT / ACCESS GOVERNANCE</p>
-          <h1>Accounts &amp; Permissions</h1>
-          <p>
-            Approve or suspend accounts, assign department heads and granular capabilities, and trigger standard Supabase recovery emails without ever exposing or modifying existing passwords.
-          </p>
+    <div className="vmp-page">
+      <PageHeader
+        kicker="Team & Governance"
+        title="Accounts & Roles"
+        subtitle="Approve or suspend accounts, assign department heads and granular capabilities, and send standard password recovery emails."
+        actions={
+          <button type="button" className="vmp-btn is-secondary" onClick={() => void load()}>
+            <RefreshCw size={14} />
+            Refresh
+          </button>
+        }
+      />
+
+      {msg ? (
+        <div className="vmp-alert is-success" role="status">
+          {msg}
         </div>
-        <button type="button" className="btn ghost" onClick={() => void load()}>
-          <RefreshCw size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-          Refresh
-        </button>
-      </div>
-
-      {msg && <div className="msg" role="status" style={{ fontWeight: 600 }}>{msg}</div>}
-      {err && <div className="err" role="alert">{err}</div>}
-
-      {editing && (
-        <form className="admin-panel" onSubmit={handleSave} style={{ borderColor: '#2F6B34' }}>
-          <p className="admin-kicker">EDIT ACCOUNT GOVERNANCE — {editing.email}</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
-            <div className="field">
-              <label htmlFor="acc-role">Role</label>
-              <select id="acc-role" value={editing.role} onChange={e => setEditing({ ...editing, role: e.target.value })}>
-                <option value="member">member</option>
-                <option value="head">head</option>
-                <option value="admin">admin</option>
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="acc-rank">EB Rank</label>
-              <select id="acc-rank" value={editing.eb_rank || 'member'} onChange={e => setEditing({ ...editing, eb_rank: e.target.value })}>
-                <option value="member">member</option>
-                <option value="co_head">co_head</option>
-                <option value="head">head</option>
-                <option value="executive">executive</option>
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="acc-dept">Department</label>
-              <input id="acc-dept" value={editing.department || ''} onChange={e => setEditing({ ...editing, department: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor="acc-pos">Position</label>
-              <input id="acc-pos" value={editing.position || ''} onChange={e => setEditing({ ...editing, position: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor="acc-sec">Security Section</label>
-              <select id="acc-sec" value={editing.section || ''} onChange={e => setEditing({ ...editing, section: e.target.value })}>
-                <option value="">Not assigned</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="acc-susp">Suspension Note (if inactive)</label>
-              <input id="acc-susp" value={editing.suspended_reason || ''} onChange={e => setEditing({ ...editing, suspended_reason: e.target.value })} placeholder="Reason if suspended" />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', margin: '6px 0 14px' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
-              <input
-                type="checkbox"
-                checked={Boolean(editing.active)}
-                disabled={editing.id === me.id}
-                onChange={e => setEditing({ ...editing, active: e.target.checked })}
-              />
-              Account Active
-            </label>
-            {PERM_KEYS.map(pk => (
-              <label key={pk.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(editing.permissions?.[pk.key])}
-                  onChange={e =>
-                    setEditing({
-                      ...editing,
-                      permissions: { ...(editing.permissions || {}), [pk.key]: e.target.checked }
-                    })
-                  }
-                />
-                {pk.label}
-              </label>
-            ))}
-            {isPlatformSuperAdmin && (
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: editing.id === me.id ? 'not-allowed' : 'pointer', fontWeight: 600, color: '#1F4A25' }}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(editing.permissions?.['platform.super_admin'])}
-                  disabled={editing.id === me.id}
-                  onChange={e => {
-                    const checked = e.target.checked;
-                    setEditing({
-                      ...editing,
-                      role: checked ? 'admin' : editing.role,
-                      active: checked ? true : editing.active,
-                      permissions: { ...(editing.permissions || {}), 'platform.super_admin': checked }
-                    });
-                  }}
-                />
-                Platform Super Admin
-              </label>
-            )}
-          </div>
-          {!isPlatformSuperAdmin && (
-            <p style={{ fontSize: 13, opacity: 0.78, margin: '0 0 12px' }}>
-              Only an active Platform Super Admin can change roles, permissions, or grant Super Admin access.
-            </p>
-          )}
-
-          <div className="toolbar" style={{ margin: 0 }}>
-            <button type="submit" className="btn" disabled={busy}>
-              <UserCheck size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-              {busy ? 'Saving...' : 'Save Account Governance'}
-            </button>
-            <button
-              type="button"
-              className="btn ghost"
-              disabled={busy}
-              onClick={() => void handleSendRecovery(editing.email)}
-            >
-              <Mail size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-              Send Password Recovery Email
-            </button>
-            <button type="button" className="btn ghost" onClick={() => setEditing(null)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="admin-filter-panel">
-        <div className="admin-filter-heading">
-          <span className="admin-kicker">REGISTERED PORTAL ACCOUNTS ({shown.length})</span>
-          <span style={{ fontSize: 12, color: '#2F6B34', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <KeyRound size={13} /> Passwords strictly managed by Supabase Auth
-          </span>
+      ) : null}
+      {err ? (
+        <div className="vmp-alert is-danger" role="alert">
+          {err}
         </div>
-        <input
-          placeholder="Search name, email, department, role..."
+      ) : null}
+
+      <div className="vmp-card vmp-card-pad flex flex-wrap items-center justify-between gap-3">
+        <SearchInput
           value={query}
-          onChange={e => setQuery(e.target.value)}
-          style={{ width: '100%' }}
+          onChange={setQuery}
+          placeholder="Search name, email, department, or role..."
+          ariaLabel="Search accounts"
         />
+        <div className="flex items-center gap-3 text-[12px] text-[#6E6E73]">
+          <span className="inline-flex items-center gap-1.5">
+            <KeyRound size={13} className="text-[#6B1D2A]" />
+            Passwords managed by Supabase Auth
+          </span>
+          <span className="tabular-nums font-medium">{shown.length} account{shown.length === 1 ? '' : 's'}</span>
+        </div>
       </div>
 
-      <div className="tw">
-        <table>
+      <div className="vmp-table-wrap">
+        <table className="vmp-table">
           <thead>
             <tr>
               <th>Account</th>
@@ -310,51 +224,61 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
               <th>Role / Rank</th>
               <th>Permissions</th>
               <th>Status</th>
-              <th>Actions</th>
+              <th className="text-right">Action</th>
             </tr>
           </thead>
           <tbody>
-            {shown.map(r => (
+            {shown.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <strong>{r.full_name}</strong>
-                  <div style={{ fontSize: 12, opacity: 0.78 }}>{r.email}</div>
+                  <div className="font-medium text-[#1D1D1F]">{r.full_name}</div>
+                  <div className="text-[12px] text-[#6E6E73]">{r.email}</div>
                 </td>
-                <td>
-                  {r.department || '-'} · {r.position || 'Member'}
+                <td className="text-[#3A3A3C]">
+                  {r.department || '—'} · {r.position || 'Member'}
                   {r.section ? ` (${r.section})` : ''}
                 </td>
                 <td>
-                  <span className={r.role === 'admin' ? 'badge g' : 'badge'} style={{ marginLeft: 0 }}>{r.role}</span>
-                  {r.eb_rank && r.eb_rank !== 'member' ? ` · ${r.eb_rank}` : ''}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge
+                      label={r.role}
+                      tone={r.role === 'admin' ? 'accent' : r.role === 'head' ? 'info' : 'neutral'}
+                    />
+                    {r.eb_rank && r.eb_rank !== 'member' ? (
+                      <span className="text-[12px] text-[#6E6E73]">{r.eb_rank}</span>
+                    ) : null}
+                  </div>
                 </td>
                 <td>
-                  {r.permissions?.['platform.super_admin'] === true && (
-                    <span className="badge g" style={{ marginLeft: 0, marginRight: 4 }}>
-                      Super Admin
-                    </span>
-                  )}
-                  {PERM_KEYS.filter(pk => r.permissions?.[pk.key]).map(pk => (
-                    <span key={pk.key} className="badge" style={{ marginLeft: 0, marginRight: 4 }}>
-                      {pk.label}
-                    </span>
-                  ))}
-                  {!r.permissions?.['platform.super_admin'] && !PERM_KEYS.some(pk => r.permissions?.[pk.key]) && (
-                    <span style={{ opacity: 0.65 }}>{r.role === 'admin' ? 'All (Admin)' : 'Standard'}</span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {r.permissions?.['platform.super_admin'] === true && (
+                      <StatusBadge label="Super Admin" tone="success" />
+                    )}
+                    {PERM_KEYS.filter((pk) => r.permissions?.[pk.key]).map((pk) => (
+                      <StatusBadge key={pk.key} label={pk.label} />
+                    ))}
+                    {!r.permissions?.['platform.super_admin'] &&
+                      !PERM_KEYS.some((pk) => r.permissions?.[pk.key]) && (
+                        <span className="text-[12.5px] text-[#86868B]">
+                          {r.role === 'admin' ? 'All (Admin)' : 'Standard'}
+                        </span>
+                      )}
+                  </div>
                 </td>
                 <td>
-                  <span className={r.active ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-                    {r.active ? 'Active' : 'Inactive / Suspended'}
-                  </span>
+                  <StatusBadge
+                    label={r.active ? 'Active' : 'Suspended'}
+                    tone={r.active ? 'success' : 'danger'}
+                    dot
+                  />
                 </td>
-                <td>
+                <td className="text-right">
                   <button
                     type="button"
-                    className="btn ghost"
+                    className="vmp-btn is-secondary is-sm"
                     onClick={() => setEditing({ ...r, permissions: r.permissions || {} })}
                   >
-                    <Shield size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                    <Shield size={13} />
                     Manage
                   </button>
                 </td>
@@ -363,6 +287,200 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           </tbody>
         </table>
       </div>
+
+      <Modal
+        open={Boolean(editing)}
+        title={editing ? `Manage ${editing.full_name}` : 'Manage Account'}
+        subtitle={editing?.email}
+        size="lg"
+        onClose={() => {
+          if (!busy) setEditing(null);
+        }}
+        footer={
+          editing ? (
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                className="vmp-btn is-secondary is-sm"
+                disabled={busy}
+                onClick={() => void handleSendRecovery(editing.email)}
+              >
+                <Mail size={13} />
+                Send recovery email
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="vmp-btn is-secondary"
+                  disabled={busy}
+                  onClick={() => setEditing(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="vmp-account-form"
+                  className="vmp-btn"
+                  disabled={busy}
+                  aria-busy={busy}
+                >
+                  <UserCheck size={14} />
+                  {busy ? 'Saving...' : 'Save changes'}
+                </button>
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        {editing ? (
+          <form id="vmp-account-form" onSubmit={handleSave} className="space-y-5">
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="vmp-field">
+                <label className="vmp-label" htmlFor="acc-role">Role</label>
+                <select
+                  id="acc-role"
+                  className="vmp-select w-full"
+                  value={editing.role}
+                  onChange={(e) => setEditing({ ...editing, role: e.target.value })}
+                >
+                  <option value="member">Member</option>
+                  <option value="head">Department Head</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div className="vmp-field">
+                <label className="vmp-label" htmlFor="acc-rank">EB Rank</label>
+                <select
+                  id="acc-rank"
+                  className="vmp-select w-full"
+                  value={editing.eb_rank || 'member'}
+                  onChange={(e) => setEditing({ ...editing, eb_rank: e.target.value })}
+                >
+                  <option value="member">Member</option>
+                  <option value="co_head">Co-Head</option>
+                  <option value="head">Head</option>
+                  <option value="executive">Executive</option>
+                </select>
+              </div>
+              <div className="vmp-field">
+                <label className="vmp-label" htmlFor="acc-dept">Department</label>
+                <input
+                  id="acc-dept"
+                  className="vmp-input w-full"
+                  value={editing.department || ''}
+                  onChange={(e) => setEditing({ ...editing, department: e.target.value })}
+                />
+              </div>
+              <div className="vmp-field">
+                <label className="vmp-label" htmlFor="acc-pos">Position</label>
+                <input
+                  id="acc-pos"
+                  className="vmp-input w-full"
+                  value={editing.position || ''}
+                  onChange={(e) => setEditing({ ...editing, position: e.target.value })}
+                />
+              </div>
+              <div className="vmp-field">
+                <label className="vmp-label" htmlFor="acc-sec">Security Section</label>
+                <select
+                  id="acc-sec"
+                  className="vmp-select w-full"
+                  value={editing.section || ''}
+                  onChange={(e) => setEditing({ ...editing, section: e.target.value })}
+                >
+                  <option value="">Not assigned</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+              <div className="vmp-field">
+                <label className="vmp-label" htmlFor="acc-susp">Suspension Note</label>
+                <input
+                  id="acc-susp"
+                  className="vmp-input w-full"
+                  value={editing.suspended_reason || ''}
+                  onChange={(e) => setEditing({ ...editing, suspended_reason: e.target.value })}
+                  placeholder="Optional note if inactive"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-black/8 bg-[#FBFBFD] p-4 space-y-3">
+              <div className="text-[12px] font-semibold text-[#6E6E73]">Access &amp; Capabilities</div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-[#1D1D1F]">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editing.active)}
+                    disabled={editing.id === me.id}
+                    onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
+                    className="h-4 w-4 accent-[#6B1D2A]"
+                  />
+                  Account Active
+                </label>
+                {PERM_KEYS.map((pk) => (
+                  <label
+                    key={pk.key}
+                    className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#1D1D1F]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editing.permissions?.[pk.key])}
+                      onChange={(e) =>
+                        setEditing({
+                          ...editing,
+                          permissions: {
+                            ...(editing.permissions || {}),
+                            [pk.key]: e.target.checked
+                          }
+                        })
+                      }
+                      className="h-4 w-4 accent-[#6B1D2A]"
+                    />
+                    {pk.label}
+                  </label>
+                ))}
+              </div>
+              {isPlatformSuperAdmin ? (
+                <div className="border-t border-black/8 pt-3">
+                  <label
+                    className={`flex items-center gap-2.5 text-[13px] font-semibold text-[#1A7F37] ${
+                      editing.id === me.id ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editing.permissions?.['platform.super_admin'])}
+                      disabled={editing.id === me.id}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setEditing({
+                          ...editing,
+                          role: checked ? 'admin' : editing.role,
+                          active: checked ? true : editing.active,
+                          permissions: {
+                            ...(editing.permissions || {}),
+                            'platform.super_admin': checked
+                          }
+                        });
+                      }}
+                      className="h-4 w-4 accent-[#1A7F37]"
+                    />
+                    Platform Super Admin
+                  </label>
+                  <p className="mt-1 mb-0 text-[11.5px] text-[#6E6E73]">
+                    Super Admins can manage governance permissions and cannot deactivate themselves.
+                  </p>
+                </div>
+              ) : (
+                <p className="m-0 border-t border-black/8 pt-3 text-[12px] text-[#6E6E73]">
+                  Only an active Platform Super Admin can change roles, permissions, or grant Super Admin access.
+                </p>
+              )}
+            </div>
+          </form>
+        ) : null}
+      </Modal>
     </div>
   );
 };

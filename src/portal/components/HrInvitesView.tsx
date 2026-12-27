@@ -277,7 +277,7 @@ export const HrInvitesView: React.FC<HrInvitesViewProps> = ({ sb, me }) => {
       {err && <div className="err" role="alert">{err}</div>}
 
       {issuedLinks.length > 0 && (
-        <section className="admin-panel" aria-label="Newly issued invite links" style={{ borderColor: '#2F6B34' }}>
+        <section className="admin-panel" aria-label="Newly issued invite links" style={{ borderColor: '#6B1D2A' }}>
           <p className="admin-kicker">ISSUED ONBOARDING LINKS (COPY OR SEND VIA GMAIL)</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {issuedLinks.map(item => {
@@ -305,8 +305,8 @@ export const HrInvitesView: React.FC<HrInvitesViewProps> = ({ sb, me }) => {
                   key={item.invite_id + item.email}
                   style={{
                     padding: 12,
-                    background: '#FBF8F1',
-                    border: '1px solid #BAB1A0',
+                    background: '#FFFFFF',
+                    border: '1px solid #D2D2D7',
                     borderRadius: 8,
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -317,7 +317,7 @@ export const HrInvitesView: React.FC<HrInvitesViewProps> = ({ sb, me }) => {
                 >
                   <div style={{ minWidth: 0, flex: '1 1 320px' }}>
                     <strong>{item.full_name || item.email}</strong> ({item.email})
-                    <div style={{ fontSize: 12, color: '#2F6B34', wordBreak: 'break-all', marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: '#6B1D2A', wordBreak: 'break-all', marginTop: 4 }}>
                       {item.invite_url}
                     </div>
                   </div>
@@ -432,7 +432,7 @@ export const HrInvitesView: React.FC<HrInvitesViewProps> = ({ sb, me }) => {
                       </td>
                       <td>
                         {hasAccount ? (
-                          <span style={{ fontSize: 12, color: '#2F6B34' }}>Password preserved</span>
+                          <span style={{ fontSize: 12, color: '#6B1D2A' }}>Password preserved</span>
                         ) : (
                           <button
                             type="button"

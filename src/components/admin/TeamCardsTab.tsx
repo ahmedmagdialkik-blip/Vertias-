@@ -222,8 +222,8 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1A1217]/15 bg-[#FAF6EE] p-4">
-        <p className="font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/80">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1D1D1F]/15 bg-[#FFFFFF] p-4">
+        <p className="font-sans text-lg text-[#1D1D1F]/80">
           Drag rows to reorder how cards appear in the Secretariat cluster, or use the arrow buttons.
         </p>
         <button
@@ -233,7 +233,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
             setCompressionNote(null);
             setFormOpen(true);
           }}
-          className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap bg-[#2F6B34] px-4 py-2 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#EDE6D6] hover:bg-[#1F4A25]"
+          className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap bg-[#6B1D2A] px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wider text-[#F5F5F7] hover:bg-[#551520]"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Add Card</span>
@@ -241,14 +241,14 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
       </div>
 
       {loading ? (
-        <div className="border border-[#1A1217]/15 bg-[#FAF6EE] p-6">
-          <p className="font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/75">
+        <div className="border border-[#1D1D1F]/15 bg-[#FFFFFF] p-6">
+          <p className="font-sans text-lg text-[#1D1D1F]/75">
             Loading Secretariat cards...
           </p>
         </div>
       ) : cards.length === 0 ? (
-        <div className="border border-[#1A1217]/15 bg-[#FAF6EE] p-8 text-center">
-          <p className="font-['Cormorant_Garamond',Georgia,serif] text-xl italic text-[#1A1217]/75">
+        <div className="border border-[#1D1D1F]/15 bg-[#FFFFFF] p-8 text-center">
+          <p className="font-sans text-xl italic text-[#1D1D1F]/75">
             No team cards configured yet.
           </p>
         </div>
@@ -267,15 +267,15 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                 setDragIndex(null);
               }}
               onDragEnd={() => setDragIndex(null)}
-              className={`flex flex-wrap items-center justify-between gap-4 border bg-[#FAF6EE] p-4 transition ${
-                dragIndex === idx ? 'border-[#2F6B34] opacity-70' : 'border-[#1A1217]/15'
+              className={`flex flex-wrap items-center justify-between gap-4 border bg-[#FFFFFF] p-4 transition ${
+                dragIndex === idx ? 'border-[#6B1D2A] opacity-70' : 'border-[#1D1D1F]/15'
               }`}
             >
               <div className="flex items-center gap-4 min-w-0">
-                <span className="cursor-grab text-[#1A1217]/45 hover:text-[#1A1217]" aria-hidden="true">
+                <span className="cursor-grab text-[#1D1D1F]/45 hover:text-[#1D1D1F]" aria-hidden="true">
                   <GripVertical className="h-5 w-5" />
                 </span>
-                <div className="h-16 w-14 shrink-0 border border-[#1A1217]/15 bg-[#EDE6D6] overflow-hidden">
+                <div className="h-16 w-14 shrink-0 border border-[#1D1D1F]/15 bg-[#F5F5F7] overflow-hidden">
                   {card.photo_url ? (
                     <img
                       src={sanitizeImageUrl(card.photo_url)}
@@ -285,13 +285,13 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   ) : null}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-['Cinzel',serif] text-base font-semibold text-[#1A1217] truncate">
+                  <p className="font-sans text-base font-semibold text-[#1D1D1F] truncate">
                     {card.full_name}
                   </p>
-                  <p className="font-['Cormorant_Garamond',Georgia,serif] text-base italic text-[#2F6B34]">
+                  <p className="font-sans text-base italic text-[#6B1D2A]">
                     {card.title}
                   </p>
-                  <p className="font-['Cormorant_Garamond',Georgia,serif] text-sm text-[#1A1217]/60 tabular-nums">
+                  <p className="font-sans text-sm text-[#1D1D1F]/60 tabular-nums">
                     Order #{idx + 1} &middot; {card.visible ? 'Visible' : 'Hidden'}
                   </p>
                 </div>
@@ -303,7 +303,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   disabled={idx === 0}
                   onClick={() => handleMove(idx, idx - 1)}
                   aria-label={`Move ${card.full_name} up`}
-                  className="p-2 border border-[#1A1217]/15 text-[#1A1217] disabled:opacity-30 hover:border-[#1A1217]"
+                  className="p-2 border border-[#1D1D1F]/15 text-[#1D1D1F] disabled:opacity-30 hover:border-[#1D1D1F]"
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -312,7 +312,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   disabled={idx === cards.length - 1}
                   onClick={() => handleMove(idx, idx + 1)}
                   aria-label={`Move ${card.full_name} down`}
-                  className="p-2 border border-[#1A1217]/15 text-[#1A1217] disabled:opacity-30 hover:border-[#1A1217]"
+                  className="p-2 border border-[#1D1D1F]/15 text-[#1D1D1F] disabled:opacity-30 hover:border-[#1D1D1F]"
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -320,7 +320,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   type="button"
                   onClick={() => handleToggleVisible(card)}
                   aria-label={card.visible ? `Hide ${card.full_name}` : `Show ${card.full_name}`}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1A1217]/20 bg-[#EDE6D6] px-3 py-1 font-['Cinzel',serif] text-[11px] font-semibold uppercase tracking-wider"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1D1D1F]/20 bg-[#F5F5F7] px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider"
                 >
                   {card.visible ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
                   <span>{card.visible ? 'Visible' : 'Hidden'}</span>
@@ -339,7 +339,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                     setFormOpen(true);
                   }}
                   aria-label={`Edit ${card.full_name}`}
-                  className="p-2 text-[#1A1217]/75 hover:text-[#2F6B34]"
+                  className="p-2 text-[#1D1D1F]/75 hover:text-[#6B1D2A]"
                 >
                   <Edit3 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -347,7 +347,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   type="button"
                   onClick={() => setDeleteTarget(card)}
                   aria-label={`Delete ${card.full_name}`}
-                  className="p-2 text-[#1A1217]/75 hover:text-[#7C1E21]"
+                  className="p-2 text-[#1D1D1F]/75 hover:text-[#7C1E21]"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -359,24 +359,24 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
 
       {formOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1217]/75 px-4 py-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/75 px-4 py-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="card-modal-title"
         >
-          <div className="w-full max-w-lg border border-[#1A1217]/20 bg-[#EDE6D6] p-6 text-[#1A1217] shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#1A1217]/15 pb-3">
-              <h2 id="card-modal-title" className="font-['Cinzel',serif] text-lg font-semibold uppercase tracking-wide">
+          <div className="w-full max-w-lg border border-[#1D1D1F]/20 bg-[#F5F5F7] p-6 text-[#1D1D1F] shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#1D1D1F]/15 pb-3">
+              <h2 id="card-modal-title" className="font-sans text-lg font-semibold uppercase tracking-wide">
                 {form.id ? 'Edit Team Card' : 'Add Secretariat Card'}
               </h2>
-              <button type="button" onClick={() => setFormOpen(false)} aria-label="Close card editor" className="p-1.5 text-[#1A1217]/70 hover:text-[#1A1217]">
+              <button type="button" onClick={() => setFormOpen(false)} aria-label="Close card editor" className="p-1.5 text-[#1D1D1F]/70 hover:text-[#1D1D1F]">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={handleSaveCard} className="mt-4 space-y-4">
               <div>
-                <label htmlFor="c-name" className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                <label htmlFor="c-name" className="block font-sans text-xs font-semibold uppercase tracking-wider">
                   Full Name *
                 </label>
                 <input
@@ -385,12 +385,12 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   required
                   value={form.full_name}
                   onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-                  className="mt-1 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                  className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                 />
               </div>
 
               <div>
-                <label htmlFor="c-title" className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                <label htmlFor="c-title" className="block font-sans text-xs font-semibold uppercase tracking-wider">
                   Title / Role *
                 </label>
                 <input
@@ -400,16 +400,16 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   placeholder="e.g. Secretary-General"
                   value={form.title}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  className="mt-1 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                  className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                 />
               </div>
 
               <div>
-                <label htmlFor="c-photo-url" className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                <label htmlFor="c-photo-url" className="block font-sans text-xs font-semibold uppercase tracking-wider">
                   Photo Upload or URL
                 </label>
                 <div className="mt-1.5 flex flex-wrap items-center gap-3">
-                  <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 border border-[#1A1217]/25 bg-[#FAF6EE] px-4 py-2 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider hover:border-[#1A1217]">
+                  <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 border border-[#1D1D1F]/25 bg-[#FFFFFF] px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wider hover:border-[#1D1D1F]">
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{uploadingPhoto ? 'Uploading...' : 'Upload & Compress Photo'}</span>
                     <input
@@ -421,7 +421,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                     />
                   </label>
                   {compressionNote ? (
-                    <span className="font-['Cormorant_Garamond',Georgia,serif] text-sm text-[#2F6B34]">
+                    <span className="font-sans text-sm text-[#6B1D2A]">
                       {compressionNote}
                     </span>
                   ) : null}
@@ -433,16 +433,16 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   placeholder="https://... or /assets/..."
                   value={form.photo_url}
                   onChange={e => setForm(f => ({ ...f, photo_url: e.target.value }))}
-                  className="mt-2 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-sm"
+                  className="mt-2 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-sm"
                 />
               </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-2.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+              <label className="inline-flex cursor-pointer items-center gap-2.5 font-sans text-xs font-semibold uppercase tracking-wider">
                 <input
                   type="checkbox"
                   checked={form.visible}
                   onChange={e => setForm(f => ({ ...f, visible: e.target.checked }))}
-                  className="h-4 w-4 accent-[#2F6B34]"
+                  className="h-4 w-4 accent-[#6B1D2A]"
                 />
                 <span>Visible on public Secretariat section</span>
               </label>
@@ -451,14 +451,14 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="min-h-[42px] border border-[#1A1217]/25 bg-[#FAF6EE] px-4 py-2 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider"
+                  className="min-h-[42px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wider"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || uploadingPhoto}
-                  className="min-h-[42px] bg-[#2F6B34] px-5 py-2 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#EDE6D6] hover:bg-[#1F4A25] disabled:opacity-60"
+                  className="min-h-[42px] bg-[#6B1D2A] px-5 py-2 font-sans text-xs font-semibold uppercase tracking-wider text-[#F5F5F7] hover:bg-[#551520] disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Card'}
                 </button>

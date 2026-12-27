@@ -132,8 +132,8 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
 
   if (loading) {
     return (
-      <div className="border border-[#1A1217]/15 bg-[#FAF6EE] p-6">
-        <p className="font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/75">
+      <div className="border border-[#1D1D1F]/15 bg-[#FFFFFF] p-6">
+        <p className="font-sans text-lg text-[#1D1D1F]/75">
           Loading site content...
         </p>
       </div>
@@ -151,17 +151,17 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1A1217]/15 bg-[#FAF6EE] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1D1D1F]/15 bg-[#FFFFFF] p-4">
         <div className="flex flex-wrap gap-1.5">
           {sectionTabs.map(tab => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setActiveSection(tab.key)}
-              className={`min-h-[38px] whitespace-nowrap border px-3.5 py-1.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider transition ${
+              className={`min-h-[38px] whitespace-nowrap border px-3.5 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider transition ${
                 activeSection === tab.key
-                  ? 'border-[#1A1217] bg-[#1A1217] text-[#EDE6D6]'
-                  : 'border-[#1A1217]/20 bg-[#EDE6D6]/60 text-[#1A1217] hover:border-[#1A1217]'
+                  ? 'border-[#1D1D1F] bg-[#1D1D1F] text-[#F5F5F7]'
+                  : 'border-[#1D1D1F]/20 bg-[#F5F5F7]/60 text-[#1D1D1F] hover:border-[#1D1D1F]'
               }`}
             >
               {tab.label}
@@ -173,7 +173,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
           <button
             type="button"
             onClick={() => setShowPreview(v => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap border border-[#1A1217]/25 bg-[#EDE6D6] px-3 py-1.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#1A1217]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap border border-[#1D1D1F]/25 bg-[#F5F5F7] px-3 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-[#1D1D1F]"
           >
             {showPreview ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{showPreview ? 'Hide Preview' : 'Live Preview'}</span>
@@ -183,7 +183,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
             type="button"
             disabled={savingDraft}
             onClick={handleSaveDraft}
-            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap border border-[#1A1217] bg-[#FAF6EE] px-4 py-1.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#1A1217] hover:bg-[#EDE6D6] disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap border border-[#1D1D1F] bg-[#FFFFFF] px-4 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-[#1D1D1F] hover:bg-[#F5F5F7] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
@@ -193,7 +193,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
             type="button"
             disabled={publishing}
             onClick={() => setPublishConfirmOpen(true)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap bg-[#2F6B34] px-4 py-1.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#EDE6D6] hover:bg-[#1F4A25] disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap bg-[#6B1D2A] px-4 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-[#F5F5F7] hover:bg-[#551520] disabled:opacity-60"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Publish Live</span>
@@ -202,20 +202,20 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
       </div>
 
       {hasUnsavedDraft ? (
-        <div className="border border-[#7C5A1E]/40 bg-[#FAF3E1] px-4 py-2.5 font-['Cormorant_Garamond',Georgia,serif] text-base text-[#5C4112]">
+        <div className="border border-[#7C5A1E]/40 bg-[#FAF3E1] px-4 py-2.5 font-sans text-base text-[#5C4112]">
           Draft differs from the currently published public site. Save your draft as you work, then click Publish Live when ready.
         </div>
       ) : null}
 
       <div className={`grid grid-cols-1 gap-6 ${showPreview ? 'xl:grid-cols-12' : ''}`}>
-        <div className={`${showPreview ? 'xl:col-span-7' : ''} border border-[#1A1217]/15 bg-[#FAF6EE] p-5 space-y-5`}>
+        <div className={`${showPreview ? 'xl:col-span-7' : ''} border border-[#1D1D1F]/15 bg-[#FFFFFF] p-5 space-y-5`}>
           {activeSection === 'hero' ? (
             <>
-              <h2 className="border-b border-[#1A1217]/15 pb-3 font-['Cinzel',serif] text-sm font-semibold uppercase tracking-wider">
+              <h2 className="border-b border-[#1D1D1F]/15 pb-3 font-sans text-sm font-semibold uppercase tracking-wider">
                 Hero Section
               </h2>
               <div>
-                <label htmlFor="hero-title" className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                <label htmlFor="hero-title" className="block font-sans text-xs font-semibold uppercase tracking-wider">
                   Main Title
                 </label>
                 <input
@@ -228,11 +228,11 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
                       hero: { ...prev.hero, title: e.target.value }
                     }))
                   }
-                  className="mt-1 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#EDE6D6]/50 px-3 py-1.5 text-base"
+                  className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#F5F5F7]/50 px-3 py-1.5 text-base"
                 />
               </div>
               <div>
-                <label htmlFor="hero-tagline" className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                <label htmlFor="hero-tagline" className="block font-sans text-xs font-semibold uppercase tracking-wider">
                   Tagline
                 </label>
                 <input
@@ -245,11 +245,11 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
                       hero: { ...prev.hero, tagline: e.target.value }
                     }))
                   }
-                  className="mt-1 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#EDE6D6]/50 px-3 py-1.5 text-base"
+                  className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#F5F5F7]/50 px-3 py-1.5 text-base"
                 />
               </div>
               <div>
-                <label htmlFor="hero-cta" className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                <label htmlFor="hero-cta" className="block font-sans text-xs font-semibold uppercase tracking-wider">
                   Primary Button Text
                 </label>
                 <input
@@ -262,7 +262,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
                       hero: { ...prev.hero, ctaLabel: e.target.value }
                     }))
                   }
-                  className="mt-1 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#EDE6D6]/50 px-3 py-1.5 text-base"
+                  className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#F5F5F7]/50 px-3 py-1.5 text-base"
                 />
               </div>
             </>
@@ -270,8 +270,8 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
 
           {activeSection === 'about' ? (
             <>
-              <div className="flex items-center justify-between border-b border-[#1A1217]/15 pb-3">
-                <h2 className="font-['Cinzel',serif] text-sm font-semibold uppercase tracking-wider">
+              <div className="flex items-center justify-between border-b border-[#1D1D1F]/15 pb-3">
+                <h2 className="font-sans text-sm font-semibold uppercase tracking-wider">
                   About Paragraphs
                 </h2>
                 <button
@@ -282,7 +282,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
                       about: { paragraphs: [...prev.about.paragraphs, ''] }
                     }))
                   }
-                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1A1217]/25 bg-[#EDE6D6] px-3 py-1 font-['Cinzel',serif] text-[11px] font-semibold uppercase tracking-wider"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1D1D1F]/25 bg-[#F5F5F7] px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Paragraph</span>
@@ -293,7 +293,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
                 {draft.about.paragraphs.map((para, idx) => (
                   <div key={idx} className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label htmlFor={`about-p-${idx}`} className="font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+                      <label htmlFor={`about-p-${idx}`} className="font-sans text-xs font-semibold uppercase tracking-wider">
                         Paragraph {idx + 1}
                       </label>
                       {draft.about.paragraphs.length > 1 ? (
@@ -328,7 +328,7 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
                           }
                         }))
                       }
-                      className="w-full border border-[#1A1217]/25 bg-[#EDE6D6]/50 px-3 py-2 text-base"
+                      className="w-full border border-[#1D1D1F]/25 bg-[#F5F5F7]/50 px-3 py-2 text-base"
                     />
                   </div>
                 ))}
@@ -349,12 +349,12 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
         </div>
 
         {showPreview ? (
-          <aside className="xl:col-span-5 border border-[#1A1217]/20 bg-[#1A1217] p-6 text-[#EDE6D6]">
-            <div className="flex items-center justify-between border-b border-[#EDE6D6]/15 pb-3">
-              <span className="font-['Cinzel',serif] text-xs font-semibold tracking-[0.12em] uppercase text-[#4F9A57]">
+          <aside className="xl:col-span-5 border border-[#1D1D1F]/20 bg-[#1D1D1F] p-6 text-[#F5F5F7]">
+            <div className="flex items-center justify-between border-b border-[#F5F5F7]/15 pb-3">
+              <span className="font-sans text-xs font-semibold tracking-[0.12em] uppercase text-[#6B1D2A]">
                 Live Preview ({activeSection})
               </span>
-              <span className="font-['Cormorant_Garamond',Georgia,serif] text-sm italic text-[#EDE6D6]/65">
+              <span className="font-sans text-sm italic text-[#F5F5F7]/65">
                 {JSON.stringify(published[activeSection]) === JSON.stringify(draft[activeSection])
                   ? 'Matches published'
                   : 'Unpublished edits'}
@@ -364,23 +364,23 @@ export const ContentTab: React.FC<ContentTabProps> = ({ onToast }) => {
             <div className="mt-5">
               {activeSection === 'hero' ? (
                 <div className="space-y-4 py-4">
-                  <p className="font-['Cinzel',serif] text-3xl sm:text-4xl font-semibold tracking-wide text-[#EDE6D6]">
+                  <p className="font-sans text-3xl sm:text-4xl font-semibold tracking-wide text-[#F5F5F7]">
                     {draft.hero.title || 'VERITAS MUN'}
                   </p>
-                  <p className="font-['Cormorant_Garamond',Georgia,serif] text-xl italic text-[#EDE6D6]/85">
+                  <p className="font-sans text-xl italic text-[#F5F5F7]/85">
                     {draft.hero.tagline}
                   </p>
-                  <span className="inline-block bg-[#4F9A57] px-5 py-2.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-widest text-[#1A1217]">
+                  <span className="inline-block bg-[#6B1D2A] px-5 py-2.5 font-sans text-xs font-semibold uppercase tracking-widest text-[#1D1D1F]">
                     {draft.hero.ctaLabel || 'Register'}
                   </span>
                 </div>
               ) : null}
 
               {activeSection === 'about' ? (
-                <div className="space-y-4 bg-[#EDE6D6] p-5 text-[#1A1217]">
-                  <h3 className="font-['Cinzel',serif] text-xl font-semibold">About</h3>
+                <div className="space-y-4 bg-[#F5F5F7] p-5 text-[#1D1D1F]">
+                  <h3 className="font-sans text-xl font-semibold">About</h3>
                   {draft.about.paragraphs.map((p, i) => (
-                    <p key={i} className="font-['Cormorant_Garamond',Georgia,serif] text-lg leading-relaxed">
+                    <p key={i} className="font-sans text-lg leading-relaxed">
                       {p || <span className="italic opacity-50">(Empty paragraph)</span>}
                     </p>
                   ))}
@@ -479,24 +479,24 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1A1217]/15 pb-3">
-        <h2 className="font-['Cinzel',serif] text-sm font-semibold uppercase tracking-wider">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1D1D1F]/15 pb-3">
+        <h2 className="font-sans text-sm font-semibold uppercase tracking-wider">
           {sectionKey} Section
         </h2>
 
-        <label className="inline-flex cursor-pointer items-center gap-2.5 font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 font-sans text-xs font-semibold uppercase tracking-wider">
           <input
             type="checkbox"
             checked={sec.showTba}
             onChange={e => toggleShowTba(e.target.checked)}
-            className="h-4 w-4 accent-[#2F6B34]"
+            className="h-4 w-4 accent-[#6B1D2A]"
           />
           <span>Show as TBA</span>
         </label>
       </div>
 
       <div>
-        <label htmlFor={`tba-sub-${sectionKey}`} className="block font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider">
+        <label htmlFor={`tba-sub-${sectionKey}`} className="block font-sans text-xs font-semibold uppercase tracking-wider">
           TBA Subtitle
         </label>
         <input
@@ -509,12 +509,12 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
               [sectionKey]: { ...prev[sectionKey], tbaSubtitle: e.target.value }
             }))
           }
-          className="mt-1 w-full min-h-[42px] border border-[#1A1217]/25 bg-[#EDE6D6]/50 px-3 py-1.5 text-base"
+          className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#F5F5F7]/50 px-3 py-1.5 text-base"
         />
       </div>
 
       <div className="flex items-center justify-between pt-2">
-        <h3 className="font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#1A1217]/80">
+        <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#1D1D1F]/80">
           {sectionKey === 'committees'
             ? 'Committee Rows'
             : sectionKey === 'schedule'
@@ -526,7 +526,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
         <button
           type="button"
           onClick={addItem}
-          className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1A1217]/25 bg-[#EDE6D6] px-3 py-1 font-['Cinzel',serif] text-[11px] font-semibold uppercase tracking-wider"
+          className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1D1D1F]/25 bg-[#F5F5F7] px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Add Row</span>
@@ -534,15 +534,15 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
       </div>
 
       {sec.items.length === 0 ? (
-        <p className="border border-[#1A1217]/15 bg-[#EDE6D6]/40 p-4 font-['Cormorant_Garamond',Georgia,serif] text-base italic text-[#1A1217]/75">
+        <p className="border border-[#1D1D1F]/15 bg-[#F5F5F7]/40 p-4 font-sans text-base italic text-[#1D1D1F]/75">
           No items added yet. Turn off "Show as TBA" once rows are ready to appear on the site.
         </p>
       ) : (
         <div className="space-y-4">
           {sec.items.map((item, idx) => (
-            <div key={idx} className="border border-[#1A1217]/20 bg-[#EDE6D6]/45 p-4 space-y-3">
+            <div key={idx} className="border border-[#1D1D1F]/20 bg-[#F5F5F7]/45 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider text-[#2F6B34]">
+                <span className="font-sans text-xs font-semibold uppercase tracking-wider text-[#6B1D2A]">
                   Entry #{idx + 1}
                 </span>
                 <button
@@ -572,7 +572,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                    className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                   />
                   <textarea
                     rows={2}
@@ -589,7 +589,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-2 text-base"
+                    className="w-full border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-2 text-base"
                   />
                 </>
               ) : null}
@@ -612,7 +612,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                           }
                         }))
                       }
-                      className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                      className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                     />
                     <input
                       type="text"
@@ -629,7 +629,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                           }
                         }))
                       }
-                      className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                      className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                     />
                   </div>
                   <input
@@ -647,7 +647,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                    className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                   />
                 </>
               ) : null}
@@ -669,7 +669,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                    className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                   />
                   <textarea
                     rows={2}
@@ -686,7 +686,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-2 text-base"
+                    className="w-full border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-2 text-base"
                   />
                 </>
               ) : null}
@@ -708,7 +708,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                    className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                   />
                   <textarea
                     rows={2}
@@ -725,7 +725,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                         }
                       }))
                     }
-                    className="w-full border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-2 text-base"
+                    className="w-full border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-2 text-base"
                   />
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <input
@@ -743,7 +743,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                           }
                         }))
                       }
-                      className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                      className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                     />
                     <input
                       type="url"
@@ -760,7 +760,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                           }
                         }))
                       }
-                      className="w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                      className="w-full min-h-[40px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"
                     />
                   </div>
                 </>
@@ -781,9 +781,9 @@ const PreviewTbaSection: React.FC<{
   if (sec.showTba || sec.items.length === 0) {
     return (
       <div className="py-4">
-        <p className="font-['Cinzel',serif] text-5xl font-semibold text-[#EDE6D6]">TBA</p>
-        <div className="my-4 h-0.5 w-28 bg-[#4F9A57]" />
-        <p className="font-['Cormorant_Garamond',Georgia,serif] text-lg italic text-[#EDE6D6]/80">
+        <p className="font-sans text-5xl font-semibold text-[#F5F5F7]">TBA</p>
+        <div className="my-4 h-0.5 w-28 bg-[#6B1D2A]" />
+        <p className="font-sans text-lg italic text-[#F5F5F7]/80">
           {sec.tbaSubtitle || 'To be announced.'}
         </p>
       </div>
@@ -794,34 +794,34 @@ const PreviewTbaSection: React.FC<{
     <div className="space-y-4">
       {sectionKey === 'committees'
         ? data.committees.items.map((c, i) => (
-            <div key={i} className="border-b border-[#EDE6D6]/15 pb-3">
-              <h4 className="font-['Cinzel',serif] text-base font-semibold text-[#EDE6D6]">{c.name || 'Untitled'}</h4>
-              <p className="mt-1 font-['Cormorant_Garamond',Georgia,serif] text-base text-[#EDE6D6]/80">{c.details}</p>
+            <div key={i} className="border-b border-[#F5F5F7]/15 pb-3">
+              <h4 className="font-sans text-base font-semibold text-[#F5F5F7]">{c.name || 'Untitled'}</h4>
+              <p className="mt-1 font-sans text-base text-[#F5F5F7]/80">{c.details}</p>
             </div>
           ))
         : null}
       {sectionKey === 'schedule'
         ? data.schedule.items.map((s, i) => (
-            <div key={i} className="border-b border-[#EDE6D6]/15 pb-3">
-              <p className="font-['Cinzel',serif] text-xs uppercase tracking-wider text-[#4F9A57]">{s.dateTime}</p>
-              <h4 className="font-['Cinzel',serif] text-base font-semibold text-[#EDE6D6]">{s.title}</h4>
-              {s.details ? <p className="font-['Cormorant_Garamond',Georgia,serif] text-base text-[#EDE6D6]/80">{s.details}</p> : null}
+            <div key={i} className="border-b border-[#F5F5F7]/15 pb-3">
+              <p className="font-sans text-xs uppercase tracking-wider text-[#6B1D2A]">{s.dateTime}</p>
+              <h4 className="font-sans text-base font-semibold text-[#F5F5F7]">{s.title}</h4>
+              {s.details ? <p className="font-sans text-base text-[#F5F5F7]/80">{s.details}</p> : null}
             </div>
           ))
         : null}
       {sectionKey === 'faq'
         ? data.faq.items.map((f, i) => (
-            <div key={i} className="border-b border-[#EDE6D6]/15 pb-3">
-              <h4 className="font-['Cinzel',serif] text-base font-semibold text-[#EDE6D6]">{f.question}</h4>
-              <p className="mt-1 font-['Cormorant_Garamond',Georgia,serif] text-base text-[#EDE6D6]/80">{f.answer}</p>
+            <div key={i} className="border-b border-[#F5F5F7]/15 pb-3">
+              <h4 className="font-sans text-base font-semibold text-[#F5F5F7]">{f.question}</h4>
+              <p className="mt-1 font-sans text-base text-[#F5F5F7]/80">{f.answer}</p>
             </div>
           ))
         : null}
       {sectionKey === 'register'
         ? data.register.items.map((r, i) => (
-            <div key={i} className="border-b border-[#EDE6D6]/15 pb-3">
-              <h4 className="font-['Cinzel',serif] text-base font-semibold text-[#EDE6D6]">{r.title}</h4>
-              <p className="mt-1 font-['Cormorant_Garamond',Georgia,serif] text-base text-[#EDE6D6]/80">{r.details}</p>
+            <div key={i} className="border-b border-[#F5F5F7]/15 pb-3">
+              <h4 className="font-sans text-base font-semibold text-[#F5F5F7]">{r.title}</h4>
+              <p className="mt-1 font-sans text-base text-[#F5F5F7]/80">{r.details}</p>
             </div>
           ))
         : null}

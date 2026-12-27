@@ -8,11 +8,25 @@ import {
   validateApplicationSettings,
   type ApplicationSettings
 } from '../../utils/committeesAndSettingsLogic';
+import {
+  LoadingSkeleton,
+  PageHeader,
+  SectionCard,
+  StatusBadge
+} from './ui/UiPrimitives';
 
 interface ApplicationsManagementViewProps {
   sb: any;
   log: (action: string, details?: Record<string, unknown>) => Promise<unknown> | unknown;
 }
+
+type TrackKey = 'volunteer' | 'security' | 'press';
+
+const TRACK_META: { key: TrackKey; title: string; placeholder: string; icon: any }[] = [
+  { key: 'volunteer', title: 'Volunteer Track', placeholder: 'Apply as Volunteer', icon: Users },
+  { key: 'security', title: 'Security Track', placeholder: 'Apply as Security', icon: Shield },
+  { key: 'press', title: 'Press Track', placeholder: 'Apply as Press', icon: Camera }
+];
 
 export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProps> = ({ sb, log }) => {
   const [settings, setSettings] = useState<ApplicationSettings>(DEFAULT_APPLICATION_SETTINGS);
@@ -58,17 +72,22 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
       volunteer: {
         open: Boolean(settings.volunteer.open),
         visible: Boolean(settings.volunteer.visible),
-        button_text: settings.volunteer.button_text.trim() || DEFAULT_APPLICATION_SETTINGS.volunteer.button_text
+        button_text:
+          settings.volunteer.button_text.trim() ||
+          DEFAULT_APPLICATION_SETTINGS.volunteer.button_text
       },
       security: {
         open: Boolean(settings.security.open),
         visible: Boolean(settings.security.visible),
-        button_text: settings.security.button_text.trim() || DEFAULT_APPLICATION_SETTINGS.security.button_text
+        button_text:
+          settings.security.button_text.trim() ||
+          DEFAULT_APPLICATION_SETTINGS.security.button_text
       },
       press: {
         open: Boolean(settings.press.open),
         visible: Boolean(settings.press.visible),
-        button_text: settings.press.button_text.trim() || DEFAULT_APPLICATION_SETTINGS.press.button_text
+        button_text:
+          settings.press.button_text.trim() || DEFAULT_APPLICATION_SETTINGS.press.button_text
       }
     };
 
@@ -98,375 +117,158 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
     }
   };
 
-  const volunteerStatus = formatTrackStatusLabel(settings.volunteer.open);
-  const securityStatus = formatTrackStatusLabel(settings.security.open);
-  const pressStatus = formatTrackStatusLabel(settings.press.open);
   const previewTracks = getVisiblePublicTracks(settings);
 
   return (
-    <div className="admin-page">
-      <div className="admin-page-heading">
-        <div>
-          <p className="admin-kicker">WEBSITE / APPLICATIONS</p>
-          <h1>Applications Management</h1>
-          <p>
-            Independently open or close Volunteer, Security, and Press applications, customize button text and homepage copy, and control track visibility at the bottom of the website.
-          </p>
-        </div>
-        <button type="button" className="btn ghost" onClick={() => void loadSettings()}>
-          <RefreshCw size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-          Refresh
-        </button>
-      </div>
+    <div className="vmp-page">
+      <PageHeader
+        kicker="Applications & HR"
+        title="Applications Management"
+        subtitle="Open or close Volunteer, Security, and Press tracks independently and customize their public homepage buttons."
+        actions={
+          <button type="button" className="vmp-btn is-secondary" onClick={() => void loadSettings()}>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        }
+      />
 
-      <div className="admin-stat-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-        <div className="admin-stat-card">
-          <div className="admin-stat-top">
-            <span className="admin-stat-label">Volunteer Applications</span>
-            <Users className="admin-stat-icon" size={17} />
-          </div>
-          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className={settings.volunteer.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-              {volunteerStatus}
-            </span>
-            <span style={{ fontSize: 12, color: '#61575A' }}>
-              {settings.volunteer.visible ? 'Visible on homepage' : 'Hidden on homepage'}
-            </span>
-          </div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-top">
-            <span className="admin-stat-label">Security Applications</span>
-            <Shield className="admin-stat-icon" size={17} />
-          </div>
-          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className={settings.security.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-              {securityStatus}
-            </span>
-            <span style={{ fontSize: 12, color: '#61575A' }}>
-              {settings.security.visible ? 'Visible on homepage' : 'Hidden on homepage'}
-            </span>
-          </div>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-top">
-            <span className="admin-stat-label">Press Applications</span>
-            <Camera className="admin-stat-icon" size={17} />
-          </div>
-          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className={settings.press.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-              {pressStatus}
-            </span>
-            <span style={{ fontSize: 12, color: '#61575A' }}>
-              {settings.press.visible ? 'Visible on homepage' : 'Hidden on homepage'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {msg && (
-        <div className="msg" role="status" style={{ fontWeight: 600 }}>
-          {msg}
-        </div>
-      )}
-      {err && (
-        <div className="err" role="alert">
-          {err}
-        </div>
-      )}
+      {msg ? <div className="vmp-alert is-success" role="status">{msg}</div> : null}
+      {err ? <div className="vmp-alert is-danger" role="alert">{err}</div> : null}
 
       {loading ? (
-        <div className="admin-panel">Loading application settings...</div>
+        <LoadingSkeleton rows={5} />
       ) : (
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="admin-panel">
-            <p className="admin-kicker">PUBLIC APPLY SECTION COPY</p>
-            <div className="field" style={{ marginBottom: 0 }}>
-              <label htmlFor="app-settings-desc">
-                Short description displayed above the application buttons<span className="req" aria-hidden="true">*</span>
-              </label>
-              <textarea
-                id="app-settings-desc"
-                required
-                value={settings.description}
-                onChange={e => setSettings(prev => ({ ...prev, description: e.target.value }))}
-                style={{ minHeight: 92 }}
-              />
-            </div>
+        <form onSubmit={handleSave} className="space-y-5">
+          <SectionCard title="Public Section Copy" subtitle="Shown above the application buttons on the homepage.">
+            <textarea
+              id="app-settings-desc"
+              className="vmp-textarea w-full"
+              required
+              rows={3}
+              value={settings.description}
+              onChange={(e) => setSettings((prev) => ({ ...prev, description: e.target.value }))}
+            />
+          </SectionCard>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {TRACK_META.map(({ key, title, placeholder, icon: Icon }) => {
+              const track = settings[key];
+              return (
+                <SectionCard key={key}>
+                  <div className="flex items-start justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5F5F7] text-[#1D1D1F] border border-black/8">
+                        <Icon size={16} />
+                      </span>
+                      <h2 className="text-[15px] font-semibold text-[#1D1D1F]">{title}</h2>
+                    </div>
+                    <StatusBadge
+                      label={formatTrackStatusLabel(track.open)}
+                      tone={track.open ? 'success' : 'danger'}
+                      dot
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 mb-4">
+                    <button
+                      type="button"
+                      className={`vmp-btn is-sm ${track.open ? '' : 'is-secondary'}`}
+                      aria-pressed={track.open}
+                      onClick={() =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], open: true }
+                        }))
+                      }
+                    >
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      className={`vmp-btn is-sm ${!track.open ? 'is-danger' : 'is-secondary'}`}
+                      aria-pressed={!track.open}
+                      onClick={() =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], open: false }
+                        }))
+                      }
+                    >
+                      Closed
+                    </button>
+                  </div>
+
+                  <div className="vmp-field mb-4">
+                    <label className="vmp-label" htmlFor={`${key}-button-text`}>
+                      Button label
+                    </label>
+                    <input
+                      id={`${key}-button-text`}
+                      className="vmp-input w-full"
+                      value={track.button_text}
+                      placeholder={placeholder}
+                      onChange={(e) =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], button_text: e.target.value }
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#1D1D1F]">
+                    <input
+                      type="checkbox"
+                      checked={track.visible}
+                      onChange={(e) =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          [key]: { ...prev[key], visible: e.target.checked }
+                        }))
+                      }
+                      className="h-4 w-4 accent-[#6B1D2A]"
+                    />
+                    {track.visible ? <Eye size={14} className="text-[#6E6E73]" /> : <EyeOff size={14} className="text-[#6E6E73]" />}
+                    <span>Visible on homepage</span>
+                  </label>
+                </SectionCard>
+              );
+            })}
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-              gap: 16
-            }}
-          >
-            <section className="admin-panel" aria-label="Volunteer application controls">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <div>
-                  <p className="admin-kicker" style={{ marginBottom: 4 }}>VOLUNTEER TRACK</p>
-                  <h2 style={{ margin: 0, fontSize: 19 }}>Volunteer Applications</h2>
-                </div>
-                <span className={settings.volunteer.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-                  {volunteerStatus}
-                </span>
-              </div>
-
-              <div className="toolbar" style={{ marginTop: 0 }}>
-                <button
-                  type="button"
-                  className={settings.volunteer.open ? 'btn' : 'btn ghost'}
-                  aria-pressed={settings.volunteer.open}
-                  onClick={() =>
-                    setSettings(prev => ({
-                      ...prev,
-                      volunteer: { ...prev.volunteer, open: true }
-                    }))
-                  }
-                >
-                  Open Volunteer
-                </button>
-                <button
-                  type="button"
-                  className={!settings.volunteer.open ? 'btn red' : 'btn ghost'}
-                  aria-pressed={!settings.volunteer.open}
-                  onClick={() =>
-                    setSettings(prev => ({
-                      ...prev,
-                      volunteer: { ...prev.volunteer, open: false }
-                    }))
-                  }
-                >
-                  Close Volunteer
-                </button>
-              </div>
-
-              <div className="field">
-                <label htmlFor="volunteer-button-text">Volunteer button text</label>
-                <input
-                  id="volunteer-button-text"
-                  value={settings.volunteer.button_text}
-                  onChange={e =>
-                    setSettings(prev => ({
-                      ...prev,
-                      volunteer: { ...prev.volunteer, button_text: e.target.value }
-                    }))
-                  }
-                  placeholder="Apply as Volunteer"
-                />
-              </div>
-
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={settings.volunteer.visible}
-                  onChange={e =>
-                    setSettings(prev => ({
-                      ...prev,
-                      volunteer: { ...prev.volunteer, visible: e.target.checked }
-                    }))
-                  }
-                />
-                <span>
-                  {settings.volunteer.visible ? (
-                    <Eye size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  ) : (
-                    <EyeOff size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  )}
-                  Show Volunteer application on public website
-                </span>
-              </label>
-            </section>
-
-            <section className="admin-panel" aria-label="Security application controls">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <div>
-                  <p className="admin-kicker" style={{ marginBottom: 4 }}>SECURITY TRACK</p>
-                  <h2 style={{ margin: 0, fontSize: 19 }}>Security Applications</h2>
-                </div>
-                <span className={settings.security.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-                  {securityStatus}
-                </span>
-              </div>
-
-              <div className="toolbar" style={{ marginTop: 0 }}>
-                <button
-                  type="button"
-                  className={settings.security.open ? 'btn' : 'btn ghost'}
-                  aria-pressed={settings.security.open}
-                  onClick={() =>
-                    setSettings(prev => ({
-                      ...prev,
-                      security: { ...prev.security, open: true }
-                    }))
-                  }
-                >
-                  Open Security
-                </button>
-                <button
-                  type="button"
-                  className={!settings.security.open ? 'btn red' : 'btn ghost'}
-                  aria-pressed={!settings.security.open}
-                  onClick={() =>
-                    setSettings(prev => ({
-                      ...prev,
-                      security: { ...prev.security, open: false }
-                    }))
-                  }
-                >
-                  Close Security
-                </button>
-              </div>
-
-              <div className="field">
-                <label htmlFor="security-button-text">Security button text</label>
-                <input
-                  id="security-button-text"
-                  value={settings.security.button_text}
-                  onChange={e =>
-                    setSettings(prev => ({
-                      ...prev,
-                      security: { ...prev.security, button_text: e.target.value }
-                    }))
-                  }
-                  placeholder="Apply as Security"
-                />
-              </div>
-
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={settings.security.visible}
-                  onChange={e =>
-                    setSettings(prev => ({
-                      ...prev,
-                      security: { ...prev.security, visible: e.target.checked }
-                    }))
-                  }
-                />
-                <span>
-                  {settings.security.visible ? (
-                    <Eye size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  ) : (
-                    <EyeOff size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  )}
-                  Show Security application on public website
-                </span>
-              </label>
-            </section>
-
-            <section className="admin-panel" aria-label="Press application controls">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <div>
-                  <p className="admin-kicker" style={{ marginBottom: 4 }}>PRESS TRACK</p>
-                  <h2 style={{ margin: 0, fontSize: 19 }}>Press Applications</h2>
-                </div>
-                <span className={settings.press.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-                  {pressStatus}
-                </span>
-              </div>
-
-              <div className="toolbar" style={{ marginTop: 0 }}>
-                <button
-                  type="button"
-                  className={settings.press.open ? 'btn' : 'btn ghost'}
-                  aria-pressed={settings.press.open}
-                  onClick={() =>
-                    setSettings(prev => ({
-                      ...prev,
-                      press: { ...prev.press, open: true }
-                    }))
-                  }
-                >
-                  Open Press
-                </button>
-                <button
-                  type="button"
-                  className={!settings.press.open ? 'btn red' : 'btn ghost'}
-                  aria-pressed={!settings.press.open}
-                  onClick={() =>
-                    setSettings(prev => ({
-                      ...prev,
-                      press: { ...prev.press, open: false }
-                    }))
-                  }
-                >
-                  Close Press
-                </button>
-              </div>
-
-              <div className="field">
-                <label htmlFor="press-button-text">Press button text</label>
-                <input
-                  id="press-button-text"
-                  value={settings.press.button_text}
-                  onChange={e =>
-                    setSettings(prev => ({
-                      ...prev,
-                      press: { ...prev.press, button_text: e.target.value }
-                    }))
-                  }
-                  placeholder="APPLY AS PRESS"
-                />
-              </div>
-
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={settings.press.visible}
-                  onChange={e =>
-                    setSettings(prev => ({
-                      ...prev,
-                      press: { ...prev.press, visible: e.target.checked }
-                    }))
-                  }
-                />
-                <span>
-                  {settings.press.visible ? (
-                    <Eye size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  ) : (
-                    <EyeOff size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-                  )}
-                  Show Press application on public website
-                </span>
-              </label>
-            </section>
-          </div>
-
-          <div className="admin-panel" aria-label="Homepage preview">
-            <p className="admin-kicker">PUBLIC HOMEPAGE PREVIEW (BOTTOM SECTION)</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+          <SectionCard title="Homepage Preview" subtitle="Preview of currently visible tracks.">
+            <div className="flex flex-wrap gap-2 mb-3">
               {previewTracks.length === 0 ? (
-                <span className="badge">No application tracks currently visible on homepage</span>
+                <StatusBadge label="No tracks visible on homepage" />
               ) : (
-                previewTracks.map(track => (
-                  <span key={track.key} className={track.open ? 'badge g' : 'badge r'} style={{ marginLeft: 0 }}>
-                    {track.title} &mdash; {track.statusLabel}
-                  </span>
+                previewTracks.map((track) => (
+                  <StatusBadge
+                    key={track.key}
+                    label={`${track.title} — ${track.statusLabel}`}
+                    tone={track.open ? 'success' : 'danger'}
+                    dot
+                  />
                 ))
               )}
             </div>
-            <p style={{ margin: '0 0 12px', maxWidth: '62ch' }}>{settings.description}</p>
-            <div className="toolbar" style={{ margin: 0 }}>
-              {previewTracks.map(track => (
+            <p className="m-0 mb-3 max-w-[65ch] text-[13px] text-[#6E6E73]">{settings.description}</p>
+            <div className="flex flex-wrap gap-2">
+              {previewTracks.map((track) => (
                 <span
                   key={track.key}
-                  className={track.open ? 'btn' : 'btn ghost'}
-                  style={{ opacity: track.open ? 1 : 0.65, pointerEvents: 'none' }}
+                  className={`vmp-btn is-sm pointer-events-none ${track.open ? '' : 'is-secondary opacity-60'}`}
                 >
-                  {track.buttonText} ({track.statusLabel})
+                  {track.buttonText}
                 </span>
               ))}
             </div>
-          </div>
+          </SectionCard>
 
-          <div className="toolbar" style={{ margin: 0 }}>
-            <button type="submit" className="btn" disabled={saving}>
-              <Check size={14} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-              {saving ? 'Saving settings...' : 'Save application settings'}
+          <div className="flex justify-end">
+            <button type="submit" className="vmp-btn is-lg" disabled={saving} aria-busy={saving}>
+              <Check size={15} />
+              {saving ? 'Saving...' : 'Save Application Settings'}
             </button>
           </div>
         </form>

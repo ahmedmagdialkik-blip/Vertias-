@@ -1,5 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, ExternalLink, FileText, RefreshCw, Search } from 'lucide-react';
+import { ExternalLink, FileText, RefreshCw, Users } from 'lucide-react';
+import {
+  Drawer,
+  EmptyState,
+  LoadingSkeleton,
+  MetricStrip,
+  PageHeader,
+  SearchInput,
+  SegmentedControl,
+  StatusBadge,
+  type BadgeTone
+} from './ui/UiPrimitives';
 
 type ProofFile = {
   path: string;
@@ -32,18 +43,18 @@ type SignedProof = ProofFile & { url: string };
 
 const PROOFS_BUCKET = 'delegate-application-proofs';
 
-const statusLabel: Record<string, string> = {
-  pending: 'Pending review',
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'Pending',
   accepted: 'Accepted',
   waitlisted: 'Waitlisted',
-  rejected: 'Not accepted'
+  rejected: 'Declined'
 };
 
-const statusTone: Record<string, string> = {
-  pending: 'border-[#8A765C]/35 bg-[#8A765C]/10 text-[#6B563B]',
-  accepted: 'border-[#2F6B34]/30 bg-[#2F6B34]/10 text-[#285A2E]',
-  waitlisted: 'border-[#526E8A]/30 bg-[#526E8A]/10 text-[#3D5B78]',
-  rejected: 'border-[#7C1E21]/25 bg-[#7C1E21]/5 text-[#7C1E21]'
+const STATUS_TONE: Record<string, BadgeTone> = {
+  pending: 'warning',
+  accepted: 'success',
+  waitlisted: 'info',
+  rejected: 'danger'
 };
 
 function formatDate(value: string): string {
@@ -64,8 +75,8 @@ export const DelegateApplicationsReviewView: React.FC<{ sb: any; me: any }> = ({
   const [rows, setRows] = useState<DelegateApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [openId, setOpenId] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'accepted' | 'waitlisted' | 'rejected'>('all');
+  const [selectedId, setSelectedId] = useState<string>('');
   const [proofs, setProofs] = useState<Record<string, SignedProof[]>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [proofLoadingId, setProofLoadingId] = useState('');
@@ -93,30 +104,36 @@ export const DelegateApplicationsReviewView: React.FC<{ sb: any; me: any }> = ({
     void load();
   }, [load]);
 
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      pending: rows.filter((r) => r.status === 'pending').length,
+      accepted: rows.filter((r) => r.status === 'accepted').length,
+      waitlisted: rows.filter((r) => r.status === 'waitlisted').length,
+      rejected: rows.filter((r) => r.status === 'rejected').length
+    }),
+    [rows]
+  );
+
   const visibleRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return rows.filter(row => {
+    return rows.filter((row) => {
       const matchesStatus = statusFilter === 'all' || row.status === statusFilter;
       const matchesQuery =
         !needle ||
         [row.full_name, row.email, row.school, row.grade, row.phone]
           .filter(Boolean)
-          .some(value => String(value).toLowerCase().includes(needle));
+          .some((value) => String(value).toLowerCase().includes(needle));
       return matchesStatus && matchesQuery;
     });
   }, [rows, query, statusFilter]);
 
-  const counts = useMemo(() => ({
-    total: rows.length,
-    pending: rows.filter(row => row.status === 'pending').length,
-    accepted: rows.filter(row => row.status === 'accepted').length,
-    waitlisted: rows.filter(row => row.status === 'waitlisted').length
-  }), [rows]);
+  const selected = rows.find((r) => r.id === selectedId) || null;
 
   const loadProofs = async (row: DelegateApplication) => {
     const files = Array.isArray(row.proof_files) ? row.proof_files : [];
     if (!files.length) {
-      setProofs(previous => ({ ...previous, [row.id]: [] }));
+      setProofs((previous) => ({ ...previous, [row.id]: [] }));
       return;
     }
     setProofLoadingId(row.id);
@@ -130,16 +147,12 @@ export const DelegateApplicationsReviewView: React.FC<{ sb: any; me: any }> = ({
         signed.push({ ...file, url: data.signedUrl });
       }
     }
-    setProofs(previous => ({ ...previous, [row.id]: signed }));
+    setProofs((previous) => ({ ...previous, [row.id]: signed }));
     setProofLoadingId('');
   };
 
-  const toggleOpen = async (row: DelegateApplication) => {
-    if (openId === row.id) {
-      setOpenId('');
-      return;
-    }
-    setOpenId(row.id);
+  const openRow = async (row: DelegateApplication) => {
+    setSelectedId(row.id);
     if (!Object.prototype.hasOwnProperty.call(proofs, row.id)) {
       await loadProofs(row);
     }
@@ -158,177 +171,317 @@ export const DelegateApplicationsReviewView: React.FC<{ sb: any; me: any }> = ({
       .update({
         status: nextStatus,
         decision_note: decisionNote,
-        decided_by: nextStatus === 'pending' ? null : (me?.id || null),
+        decided_by: nextStatus === 'pending' ? null : me?.id || null,
         decided_at: nextStatus === 'pending' ? null : new Date().toISOString()
       })
       .eq('id', row.id);
     if (updateError) {
       setError(updateError.message || 'Could not update the application decision.');
     } else {
-      setMessage(`${row.full_name}: ${statusLabel[nextStatus]}.`);
+      setMessage(`${row.full_name}: ${STATUS_LABEL[nextStatus]}.`);
       await load();
     }
     setBusyId('');
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2F6B34]">Admissions · Delegate track</p>
-          <h2 className="mt-1 font-['Cinzel',serif] text-2xl font-semibold text-[#1A1217]">Delegate Applications</h2>
-          <p className="mt-1 text-sm text-[#6D625D]">Review applicant details, ranked committee choices, experience, and private supporting files.</p>
-        </div>
-        <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex min-h-10 items-center gap-2 border border-[#1A1217]/20 bg-[#FAF6EE] px-4 text-xs font-semibold uppercase tracking-wider text-[#1A1217] transition hover:border-[#2F6B34] disabled:opacity-50">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-        </button>
-      </div>
+  const selectedPrefs = Array.isArray(selected?.committee_preferences)
+    ? selected.committee_preferences
+    : [];
+  const selectedProofs = selected ? proofs[selected.id] || [] : [];
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: 'Applications received', value: counts.total },
-          { label: 'Pending review', value: counts.pending },
+  return (
+    <div className="vmp-page">
+      <PageHeader
+        kicker="Applications & HR"
+        title="Delegate Applications"
+        subtitle="Review delegate submissions, ranked committee preferences, experience, and private supporting files."
+        actions={
+          <button
+            type="button"
+            className="vmp-btn is-secondary"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        }
+      />
+
+      <MetricStrip
+        items={[
+          { label: 'Total Received', value: counts.all },
+          { label: 'Pending Review', value: counts.pending },
           { label: 'Accepted', value: counts.accepted },
           { label: 'Waitlisted', value: counts.waitlisted }
-        ].map(item => (
-          <div key={item.label} className="border border-[#1A1217]/12 bg-[#FAF6EE] px-4 py-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6D625D]">{item.label}</p>
-            <p className="mt-2 font-['Cinzel',serif] text-3xl font-semibold tabular-nums text-[#1A1217]">{item.value}</p>
-          </div>
-        ))}
+        ]}
+      />
+
+      <div className="vmp-card vmp-card-pad flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search name, email, school, or phone..."
+            ariaLabel="Search delegate applications"
+          />
+          <SegmentedControl
+            ariaLabel="Filter by decision status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: 'all', label: 'All', count: counts.all },
+              { value: 'pending', label: 'Pending', count: counts.pending },
+              { value: 'accepted', label: 'Accepted', count: counts.accepted },
+              { value: 'waitlisted', label: 'Waitlisted', count: counts.waitlisted },
+              { value: 'rejected', label: 'Declined', count: counts.rejected }
+            ]}
+          />
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 border border-[#1A1217]/12 bg-[#FAF6EE] p-3 sm:flex-row">
-        <label className="relative flex-1">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6D625D]" />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email, school, or phone" className="min-h-11 w-full border border-[#1A1217]/15 bg-white pl-9 pr-3 text-sm text-[#1A1217] outline-none focus:border-[#2F6B34]" />
-        </label>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="min-h-11 border border-[#1A1217]/15 bg-white px-3 text-sm text-[#1A1217] outline-none focus:border-[#2F6B34]">
-          <option value="all">All statuses</option>
-          <option value="pending">Pending</option>
-          <option value="accepted">Accepted</option>
-          <option value="waitlisted">Waitlisted</option>
-          <option value="rejected">Not accepted</option>
-        </select>
-      </div>
-
-      {error ? <div role="alert" className="border border-[#7C1E21]/25 bg-[#7C1E21]/5 px-4 py-3 text-sm text-[#7C1E21]">{error}</div> : null}
-      {message ? <div role="status" className="border border-[#2F6B34]/25 bg-[#2F6B34]/5 px-4 py-3 text-sm text-[#285A2E]">{message}</div> : null}
+      {error ? <div role="alert" className="vmp-alert is-danger">{error}</div> : null}
+      {message ? <div role="status" className="vmp-alert is-success">{message}</div> : null}
 
       {loading ? (
-        <div className="border border-[#1A1217]/12 bg-[#FAF6EE] p-8 text-center text-sm text-[#6D625D]">Loading delegate applications…</div>
+        <LoadingSkeleton rows={6} />
       ) : visibleRows.length === 0 ? (
-        <div className="border border-dashed border-[#1A1217]/20 bg-[#FAF6EE] p-10 text-center">
-          <p className="font-['Cinzel',serif] text-lg font-semibold text-[#1A1217]">No applications found</p>
-          <p className="mt-2 text-sm text-[#6D625D]">Applications will appear here after a delegate submits the public form.</p>
-        </div>
+        <EmptyState
+          icon={<Users size={20} />}
+          title="No delegate applications found"
+          description="Submitted delegate applications will appear here."
+        />
       ) : (
-        <div className="space-y-3">
-          {visibleRows.map(row => {
-            const isOpen = openId === row.id;
-            const preferenceList = Array.isArray(row.committee_preferences) ? row.committee_preferences : [];
-            const proofList = proofs[row.id] || [];
-            return (
-              <article key={row.id} className="border border-[#1A1217]/15 bg-[#FAF6EE]">
-                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-['Cinzel',serif] text-lg font-semibold text-[#1A1217]">{row.full_name}</h3>
-                      <span className={`inline-flex border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${statusTone[row.status] || statusTone.pending}`}>{statusLabel[row.status] || row.status}</span>
-                    </div>
-                    <p className="mt-1 break-all text-sm text-[#51464A]">{row.email}</p>
-                    <p className="mt-1 text-xs text-[#6D625D]">{row.school} · {row.grade} · Submitted {formatDate(row.created_at)}</p>
-                  </div>
-                  <button type="button" onClick={() => void toggleOpen(row)} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 border border-[#1A1217]/20 px-4 text-xs font-semibold uppercase tracking-wider text-[#1A1217] transition hover:border-[#2F6B34]">
-                    {isOpen ? 'Close application' : 'Review application'}
-                    {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                  </button>
-                </div>
-
-                {isOpen ? (
-                  <div className="space-y-6 border-t border-[#1A1217]/12 p-4 sm:p-5">
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                      <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[#6D625D]">Mobile number</p><p className="mt-1 text-sm text-[#1A1217]" dir="ltr">{row.phone}</p></div>
-                      <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[#6D625D]">Date of birth</p><p className="mt-1 text-sm text-[#1A1217]">{formatDate(row.date_of_birth)}</p></div>
-                      <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[#6D625D]">Emergency contact</p><p className="mt-1 text-sm text-[#1A1217]">{row.emergency_contact_name}</p><p className="text-sm text-[#51464A]" dir="ltr">{row.emergency_contact_phone}</p></div>
-                    </div>
-
-                    <div className="grid gap-5 lg:grid-cols-2">
-                      <section className="border border-[#1A1217]/10 bg-white/65 p-4">
-                        <h4 className="font-['Cinzel',serif] text-sm font-semibold">Previous experience</h4>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#51464A]">{row.past_experience}</p>
-                      </section>
-                      <section className="border border-[#1A1217]/10 bg-white/65 p-4">
-                        <h4 className="font-['Cinzel',serif] text-sm font-semibold">Skills to develop</h4>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#51464A]">{row.skills_to_develop}</p>
-                      </section>
-                    </div>
-
-                    <section>
-                      <h4 className="font-['Cinzel',serif] text-sm font-semibold">Committee preferences</h4>
-                      <ol className="mt-3 grid gap-2 sm:grid-cols-3">
-                        {[0, 1, 2].map(index => (
-                          <li key={index} className="border border-[#1A1217]/10 bg-white/65 p-3">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#2F6B34]">Preference {index + 1}</p>
-                            <p className="mt-1 text-sm font-semibold text-[#1A1217]">{preferenceList[index]?.name || 'Not recorded'}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    </section>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="border border-[#1A1217]/10 bg-white/65 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6D625D]">Pre-conference training</p>
-                        <p className="mt-1 text-sm font-semibold text-[#1A1217]">{row.pre_conference_training ? 'Yes — would benefit' : 'No'}</p>
-                      </div>
-                      <div className="border border-[#1A1217]/10 bg-white/65 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6D625D]">Supporting proof</p>
-                        <p className="mt-1 text-sm text-[#51464A]">{Array.isArray(row.proof_files) ? row.proof_files.length : 0} file(s) attached</p>
-                      </div>
-                    </div>
-
-                    <section>
-                      <h4 className="font-['Cinzel',serif] text-sm font-semibold">Private supporting documents</h4>
-                      {proofLoadingId === row.id ? <p className="mt-2 text-sm text-[#6D625D]">Preparing secure file links…</p> : null}
-                      {proofList.length === 0 && proofLoadingId !== row.id ? (
-                        <p className="mt-2 text-sm text-[#6D625D]">No supporting files were attached.</p>
-                      ) : (
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                          {proofList.map((file, index) => (
-                            <div key={file.path || index} className="flex items-center justify-between gap-3 border border-[#1A1217]/10 bg-white/65 p-3">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <FileText size={17} className="shrink-0 text-[#2F6B34]" />
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-[#1A1217]">{file.name || 'Supporting file'}</p>
-                                  <p className="text-xs text-[#6D625D]">{formatFileSize(file.size)}</p>
-                                </div>
-                              </div>
-                              <a href={file.url} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#2F6B34] no-underline hover:underline">Open <ExternalLink size={12} /></a>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </section>
-
-                    <section className="border-t border-[#1A1217]/12 pt-5">
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#51464A]">
-                        Secretariat decision note
-                        <textarea value={notes[row.id] ?? row.decision_note ?? ''} onChange={e => setNotes(previous => ({ ...previous, [row.id]: e.target.value }))} maxLength={2500} rows={3} placeholder="Optional internal decision note…" className="mt-2 w-full border border-[#1A1217]/15 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#1A1217] outline-none focus:border-[#2F6B34]" />
-                      </label>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <button type="button" disabled={busyId === row.id || row.status === 'accepted'} onClick={() => void updateStatus(row, 'accepted')} className="min-h-10 border border-[#2F6B34]/35 bg-[#2F6B34]/10 px-4 text-xs font-semibold uppercase tracking-wider text-[#285A2E] transition hover:bg-[#2F6B34]/15 disabled:opacity-50">Accept</button>
-                        <button type="button" disabled={busyId === row.id || row.status === 'waitlisted'} onClick={() => void updateStatus(row, 'waitlisted')} className="min-h-10 border border-[#526E8A]/35 bg-[#526E8A]/10 px-4 text-xs font-semibold uppercase tracking-wider text-[#3D5B78] transition hover:bg-[#526E8A]/15 disabled:opacity-50">Waitlist</button>
-                        <button type="button" disabled={busyId === row.id || row.status === 'rejected'} onClick={() => void updateStatus(row, 'rejected')} className="min-h-10 border border-[#7C1E21]/25 bg-[#7C1E21]/5 px-4 text-xs font-semibold uppercase tracking-wider text-[#7C1E21] transition hover:bg-[#7C1E21]/10 disabled:opacity-50">Not accepted</button>
-                        {row.status !== 'pending' ? <button type="button" disabled={busyId === row.id} onClick={() => void updateStatus(row, 'pending')} className="min-h-10 border border-[#1A1217]/20 px-4 text-xs font-semibold uppercase tracking-wider text-[#51464A] disabled:opacity-50">Return to pending</button> : null}
-                      </div>
-                    </section>
-                  </div>
-                ) : null}
-              </article>
-            );
-          })}
+        <div className="vmp-table-wrap">
+          <table className="vmp-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>School &amp; Grade</th>
+                <th>1st Choice</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th className="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRows.map((row) => {
+                const firstChoice = Array.isArray(row.committee_preferences)
+                  ? row.committee_preferences[0]?.name
+                  : undefined;
+                return (
+                  <tr
+                    key={row.id}
+                    className="is-clickable"
+                    onClick={() => void openRow(row)}
+                  >
+                    <td>
+                      <div className="font-medium text-[#1D1D1F]">{row.full_name}</div>
+                      <div className="text-[12px] text-[#6E6E73]">{row.email}</div>
+                    </td>
+                    <td>
+                      <div>{row.school}</div>
+                      <div className="text-[12px] text-[#6E6E73]">{row.grade}</div>
+                    </td>
+                    <td className="text-[#6E6E73]">{firstChoice || '—'}</td>
+                    <td>
+                      <StatusBadge
+                        label={STATUS_LABEL[row.status] || row.status}
+                        tone={STATUS_TONE[row.status] || 'neutral'}
+                        dot
+                      />
+                    </td>
+                    <td className="whitespace-nowrap text-[12.5px] text-[#6E6E73] tabular-nums">
+                      {formatDate(row.created_at)}
+                    </td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        className="vmp-btn is-secondary is-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void openRow(row);
+                        }}
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
+
+      <Drawer
+        open={Boolean(selected)}
+        title={selected?.full_name || 'Application'}
+        subtitle={selected ? `${selected.email} · Submitted ${formatDate(selected.created_at)}` : undefined}
+        headerExtra={
+          selected ? (
+            <StatusBadge
+              label={STATUS_LABEL[selected.status] || selected.status}
+              tone={STATUS_TONE[selected.status] || 'neutral'}
+              dot
+            />
+          ) : null
+        }
+        onClose={() => setSelectedId('')}
+        footer={
+          selected ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busyId === selected.id || selected.status === 'accepted'}
+                  onClick={() => void updateStatus(selected, 'accepted')}
+                  className="vmp-btn"
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === selected.id || selected.status === 'waitlisted'}
+                  onClick={() => void updateStatus(selected, 'waitlisted')}
+                  className="vmp-btn is-secondary"
+                >
+                  Waitlist
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === selected.id || selected.status === 'rejected'}
+                  onClick={() => void updateStatus(selected, 'rejected')}
+                  className="vmp-btn is-danger-soft"
+                >
+                  Decline
+                </button>
+              </div>
+              {selected.status !== 'pending' ? (
+                <button
+                  type="button"
+                  disabled={busyId === selected.id}
+                  onClick={() => void updateStatus(selected, 'pending')}
+                  className="vmp-btn is-subtle is-sm"
+                >
+                  Return to pending
+                </button>
+              ) : null}
+            </div>
+          ) : undefined
+        }
+      >
+        {selected ? (
+          <div className="space-y-5">
+            <dl className="grid gap-3 rounded-xl border border-black/8 bg-[#FBFBFD] p-4 sm:grid-cols-2 m-0">
+              <div>
+                <dt className="text-[11.5px] font-medium text-[#6E6E73]">School &amp; Grade</dt>
+                <dd className="mt-0.5 text-[13.5px] text-[#1D1D1F]">{selected.school} · {selected.grade}</dd>
+              </div>
+              <div>
+                <dt className="text-[11.5px] font-medium text-[#6E6E73]">Mobile</dt>
+                <dd className="mt-0.5 text-[13.5px] text-[#1D1D1F] tabular-nums" dir="ltr">{selected.phone}</dd>
+              </div>
+              <div>
+                <dt className="text-[11.5px] font-medium text-[#6E6E73]">Date of Birth</dt>
+                <dd className="mt-0.5 text-[13.5px] text-[#1D1D1F] tabular-nums">{formatDate(selected.date_of_birth)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11.5px] font-medium text-[#6E6E73]">Pre-Conference Training</dt>
+                <dd className="mt-0.5 text-[13.5px] text-[#1D1D1F]">{selected.pre_conference_training ? 'Yes — interested' : 'No'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[11.5px] font-medium text-[#6E6E73]">Emergency Contact</dt>
+                <dd className="mt-0.5 text-[13.5px] text-[#1D1D1F]">
+                  {selected.emergency_contact_name} · <span dir="ltr" className="tabular-nums">{selected.emergency_contact_phone}</span>
+                </dd>
+              </div>
+            </dl>
+
+            <section>
+              <h4 className="text-[12.5px] font-semibold text-[#1D1D1F] mb-2">Committee Preferences</h4>
+              <ol className="m-0 list-none grid gap-2 sm:grid-cols-3 p-0">
+                {[0, 1, 2].map((index) => (
+                  <li key={index} className="rounded-lg border border-black/8 bg-[#FBFBFD] p-3">
+                    <span className="text-[11px] font-medium text-[#6B1D2A]">Choice {index + 1}</span>
+                    <div className="mt-0.5 text-[13px] font-medium text-[#1D1D1F]">
+                      {selectedPrefs[index]?.name || '—'}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section>
+              <h4 className="text-[12.5px] font-semibold text-[#1D1D1F] mb-1.5">Previous Experience</h4>
+              <p className="m-0 whitespace-pre-wrap rounded-lg border border-black/8 bg-[#FBFBFD] p-3.5 text-[13px] leading-relaxed text-[#3A3A3C]">
+                {selected.past_experience || '—'}
+              </p>
+            </section>
+
+            <section>
+              <h4 className="text-[12.5px] font-semibold text-[#1D1D1F] mb-1.5">Skills to Develop</h4>
+              <p className="m-0 whitespace-pre-wrap rounded-lg border border-black/8 bg-[#FBFBFD] p-3.5 text-[13px] leading-relaxed text-[#3A3A3C]">
+                {selected.skills_to_develop || '—'}
+              </p>
+            </section>
+
+            <section>
+              <h4 className="text-[12.5px] font-semibold text-[#1D1D1F] mb-2">Supporting Documents</h4>
+              {proofLoadingId === selected.id ? (
+                <p className="m-0 text-[13px] text-[#6E6E73]">Preparing secure links...</p>
+              ) : selectedProofs.length === 0 ? (
+                <p className="m-0 text-[13px] text-[#6E6E73]">No files attached.</p>
+              ) : (
+                <div className="grid gap-2">
+                  {selectedProofs.map((file, idx) => (
+                    <div
+                      key={file.path || idx}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-black/8 bg-[#FBFBFD] px-3 py-2.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <FileText size={16} className="shrink-0 text-[#6B1D2A]" />
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] font-medium text-[#1D1D1F]">
+                            {file.name || 'Supporting file'}
+                          </div>
+                          <div className="text-[11.5px] text-[#86868B]">{formatFileSize(file.size)}</div>
+                        </div>
+                      </div>
+                      <a
+                        href={file.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="vmp-btn is-secondary is-sm"
+                      >
+                        Open
+                        <ExternalLink size={12} />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <label className="vmp-label block mb-1.5" htmlFor="delegate-decision-note">
+                Secretariat Decision Note
+              </label>
+              <textarea
+                id="delegate-decision-note"
+                className="vmp-textarea w-full"
+                rows={3}
+                maxLength={2500}
+                placeholder="Optional internal note for the decision record..."
+                value={notes[selected.id] ?? selected.decision_note ?? ''}
+                onChange={(e) =>
+                  setNotes((prev) => ({ ...prev, [selected.id]: e.target.value }))
+                }
+              />
+            </section>
+          </div>
+        ) : null}
+      </Drawer>
     </div>
   );
 };

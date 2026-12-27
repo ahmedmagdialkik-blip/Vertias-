@@ -39,7 +39,7 @@ export const AccountPage: React.FC = () => {
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         if (cancelled) return;
-        const rows = ((data as AnnouncementRow[] | null) ?? []).filter(a =>
+        const rows = ((data as AnnouncementRow[] | null) ?? []).filter((a) =>
           canMemberViewAnnouncement(a, profile)
         );
         setAnnouncements(rows);
@@ -83,8 +83,8 @@ export const AccountPage: React.FC = () => {
   if (loading) {
     return (
       <PortalFrame title="Team Account" subtitle="Loading your profile...">
-        <div className="border border-[#EDE6D6]/20 bg-[#EDE6D6] p-8 text-[#1A1217]">
-          <p className="font-['Cormorant_Garamond',Georgia,serif] text-lg">Checking session...</p>
+        <div className="rounded-xl border border-black/8 bg-white p-8 text-[#6E6E73] text-[13.5px]">
+          Checking session...
         </div>
       </PortalFrame>
     );
@@ -100,97 +100,95 @@ export const AccountPage: React.FC = () => {
     <PortalFrame
       title={welcomeHeadline}
       subtitle="Veritas MUN organizing team portal"
-      maxWidthClass="max-w-4xl"
+      maxWidthClass="max-w-5xl"
       headerRight={
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {profile?.role === 'admin' && profile.active ? (
             <RouterLink
               to="/admin"
-              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border border-[#4F9A57] bg-[#2F6B34] px-4 py-2 font-['Cinzel',serif] text-xs font-semibold tracking-[0.1em] uppercase text-[#EDE6D6] no-underline hover:bg-[#1F4A25]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#6B1D2A] px-3.5 text-[12.5px] font-medium text-white no-underline hover:bg-[#551520] transition-colors"
             >
-              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Admin Panel</span>
             </RouterLink>
           ) : null}
           <button
             type="button"
             onClick={signOut}
-            className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border border-[#EDE6D6]/30 px-4 py-2 font-['Cinzel',serif] text-xs font-semibold tracking-[0.1em] uppercase text-[#EDE6D6] hover:border-[#4F9A57] hover:text-[#4F9A57]"
+            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/12 bg-white px-3 text-[12.5px] font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors cursor-pointer"
           >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
       }
     >
       {profile && !profile.active ? (
-        <div className="border border-[#B9383C] bg-[#EDE6D6] p-6 text-[#6E171B] mb-6">
-          <h2 className="font-['Cinzel',serif] text-base font-semibold uppercase tracking-wider">
-            Account Inactive
-          </h2>
-          <p className="mt-1 font-['Cormorant_Garamond',Georgia,serif] text-lg">
+        <div className="mb-5 rounded-xl border border-[#F0C4C4] bg-[#FDF0F0] p-4 text-[#C62828]">
+          <h2 className="text-[14px] font-semibold">Account Inactive</h2>
+          <p className="mt-1 text-[13px]">
             Your team account is currently marked inactive. Contact a Veritas MUN administrator if you believe this is a mistake.
           </p>
         </div>
       ) : null}
 
-      <div className="grid gap-6 md:grid-cols-12">
-        <section className="md:col-span-5 border border-[#EDE6D6]/20 bg-[#EDE6D6] p-6 text-[#1A1217]">
-          <h2 className="border-b border-[#1A1217]/15 pb-3 font-['Cinzel',serif] text-sm font-semibold tracking-[0.1em] uppercase text-[#1A1217]">
+      <div className="grid gap-5 md:grid-cols-12">
+        <section className="md:col-span-5 rounded-xl border border-black/8 bg-white p-6 shadow-xs">
+          <h2 className="border-b border-black/8 pb-3 text-[14.5px] font-semibold text-[#1D1D1F]">
             Member Details
           </h2>
 
           {profile ? (
-            <dl className="mt-4 divide-y divide-[#1A1217]/10 font-['Cormorant_Garamond',Georgia,serif] text-lg">
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#1A1217]/65">Full Name</dt>
-                <dd className="text-right font-semibold">{profile.full_name}</dd>
+            <dl className="mt-3 divide-y divide-black/6 text-[13.5px]">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[#6E6E73]">Full Name</dt>
+                <dd className="text-right font-medium text-[#1D1D1F]">{profile.full_name}</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#1A1217]/65">Email</dt>
-                <dd className="text-right break-all">{user.email || profile.email}</dd>
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[#6E6E73]">Email</dt>
+                <dd className="text-right break-all text-[#1D1D1F]">{user.email || profile.email}</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#1A1217]/65">Position</dt>
-                <dd className="text-right">{profile.position || '—'}</dd>
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[#6E6E73]">Position</dt>
+                <dd className="text-right text-[#1D1D1F]">{profile.position || '—'}</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#1A1217]/65">Department</dt>
-                <dd className="text-right">{profile.department || '—'}</dd>
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[#6E6E73]">Department</dt>
+                <dd className="text-right text-[#1D1D1F]">{profile.department || '—'}</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#1A1217]/65">Portal Role</dt>
-                <dd className="text-right font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider self-center">
-                  {profile.role}
-                </dd>
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[#6E6E73]">Portal Role</dt>
+                <dd className="text-right font-medium capitalize text-[#6B1D2A]">{profile.role}</dd>
               </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#1A1217]/65">Status</dt>
-                <dd className="text-right font-['Cinzel',serif] text-xs font-semibold uppercase tracking-wider self-center text-[#2F6B34]">
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-[#6E6E73]">Status</dt>
+                <dd className={`text-right font-medium ${profile.active ? 'text-[#1A7F37]' : 'text-[#C62828]'}`}>
                   {profile.active ? 'Active' : 'Inactive'}
                 </dd>
               </div>
             </dl>
           ) : (
-            <p className="mt-4 font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/80">
+            <p className="mt-4 text-[13.5px] text-[#6E6E73]">
               Signed in as {user.email}. Your profile record is pending administrator assignment.
             </p>
           )}
 
-          <div className="mt-8 border-t border-[#1A1217]/15 pt-5">
-            <h3 className="font-['Cinzel',serif] text-xs font-semibold tracking-[0.1em] uppercase text-[#1A1217]">
-              Update Password
-            </h3>
+          <div className="mt-6 border-t border-black/8 pt-5">
+            <h3 className="text-[13.5px] font-semibold text-[#1D1D1F]">Update Password</h3>
             <form onSubmit={handlePasswordChange} className="mt-3 space-y-3">
               {pwError ? (
-                <p className="text-sm font-medium text-[#7C1E21]" role="alert">{pwError}</p>
+                <p className="rounded-lg border border-[#F0C4C4] bg-[#FDF0F0] px-3 py-2 text-[12.5px] text-[#C62828]" role="alert">
+                  {pwError}
+                </p>
               ) : null}
               {pwSuccess ? (
-                <p className="text-sm font-medium text-[#2F6B34]" role="status">{pwSuccess}</p>
+                <p className="rounded-lg border border-[#C6E6CF] bg-[#EDF7F0] px-3 py-2 text-[12.5px] text-[#1A7F37]" role="status">
+                  {pwSuccess}
+                </p>
               ) : null}
               <div>
-                <label htmlFor="acct-new-pw" className="block text-sm text-[#1A1217]/80">
-                  New password (10+ chars)
+                <label htmlFor="acct-new-pw" className="block text-[12px] font-medium text-[#1D1D1F]">
+                  New password (10+ characters)
                 </label>
                 <input
                   id="acct-new-pw"
@@ -198,12 +196,12 @@ export const AccountPage: React.FC = () => {
                   minLength={10}
                   required
                   value={newPassword}
-                  onChange={e => setNewPassword(e.target.value)}
-                  className="mt-1 w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1 w-full h-9 rounded-lg border border-black/14 bg-white px-3 text-[13.5px] focus:border-[#6B1D2A] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="acct-confirm-pw" className="block text-sm text-[#1A1217]/80">
+                <label htmlFor="acct-confirm-pw" className="block text-[12px] font-medium text-[#1D1D1F]">
                   Confirm new password
                 </label>
                 <input
@@ -212,14 +210,14 @@ export const AccountPage: React.FC = () => {
                   minLength={10}
                   required
                   value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  className="mt-1 w-full min-h-[40px] border border-[#1A1217]/25 bg-[#FAF6EE] px-3 py-1.5 text-base"
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1 w-full h-9 rounded-lg border border-black/14 bg-white px-3 text-[13.5px] focus:border-[#6B1D2A] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={pwBusy}
-                className="min-h-[42px] w-full bg-[#1A1217] px-4 py-2 font-['Cinzel',serif] text-xs font-semibold tracking-[0.1em] uppercase text-[#EDE6D6] hover:bg-[#2F6B34] transition-colors disabled:opacity-60"
+                className="h-9 w-full rounded-lg bg-[#6B1D2A] px-4 text-[13px] font-medium text-white hover:bg-[#551520] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {pwBusy ? 'Saving...' : 'Change Password'}
               </button>
@@ -227,50 +225,41 @@ export const AccountPage: React.FC = () => {
           </div>
         </section>
 
-        <section className="md:col-span-7 border border-[#EDE6D6]/20 bg-[#EDE6D6] p-6 text-[#1A1217]">
-          <div className="flex items-center justify-between gap-3 border-b border-[#1A1217]/15 pb-3">
+        <section className="md:col-span-7 rounded-xl border border-black/8 bg-white p-6 shadow-xs">
+          <div className="flex items-center justify-between gap-3 border-b border-black/8 pb-3">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-[#2F6B34]" aria-hidden="true" />
-              <h2 className="font-['Cinzel',serif] text-sm font-semibold tracking-[0.1em] uppercase text-[#1A1217]">
-                Announcements
-              </h2>
+              <Bell className="h-4 w-4 text-[#6B1D2A]" aria-hidden="true" />
+              <h2 className="text-[14.5px] font-semibold text-[#1D1D1F]">Announcements</h2>
             </div>
-            <span className="font-['Cormorant_Garamond',Georgia,serif] text-sm italic text-[#1A1217]/70 tabular-nums">
+            <span className="text-[12px] text-[#86868B] tabular-nums">
               {announcements.length} {announcements.length === 1 ? 'message' : 'messages'}
             </span>
           </div>
 
           {loadingAnnouncements ? (
-            <p className="mt-6 font-['Cormorant_Garamond',Georgia,serif] text-lg text-[#1A1217]/70">
-              Loading announcements...
-            </p>
+            <p className="mt-6 text-[13.5px] text-[#6E6E73]">Loading announcements...</p>
           ) : announcements.length === 0 ? (
-            <div className="mt-6 border border-[#1A1217]/15 bg-[#FAF6EE] p-6">
-              <p className="font-['Cormorant_Garamond',Georgia,serif] text-lg italic text-[#1A1217]/75">
+            <div className="mt-5 rounded-lg border border-black/8 bg-[#FBFBFD] p-6 text-center">
+              <p className="text-[13.5px] text-[#6E6E73]">
                 No announcements for your role or department yet.
               </p>
             </div>
           ) : (
-            <ul className="mt-4 space-y-4">
-              {announcements.map(item => (
-                <li
-                  key={item.id}
-                  className="border border-[#1A1217]/15 bg-[#FAF6EE] p-4"
-                >
+            <ul className="mt-4 space-y-3 list-none p-0">
+              {announcements.map((item) => (
+                <li key={item.id} className="rounded-lg border border-black/8 bg-[#FBFBFD] p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-['Cinzel',serif] text-base font-semibold text-[#1A1217]">
-                      {item.title}
-                    </h3>
-                    <span className="font-['Cormorant_Garamond',Georgia,serif] text-sm tabular-nums text-[#1A1217]/65">
+                    <h3 className="text-[14.5px] font-semibold text-[#1D1D1F]">{item.title}</h3>
+                    <span className="text-[11.5px] tabular-nums text-[#86868B]">
                       {item.audience === 'all'
                         ? 'All Team'
                         : item.audience === 'heads'
                           ? 'Heads Only'
                           : `${item.target_department || 'Department'} Dept`}{' '}
-                      &middot; {new Date(item.created_at).toLocaleDateString()}
+                      · {new Date(item.created_at).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="mt-2 whitespace-pre-line font-['Cormorant_Garamond',Georgia,serif] text-lg leading-relaxed text-[#1A1217]/90">
+                  <p className="mt-2 whitespace-pre-line text-[13.5px] leading-relaxed text-[#3A3A3C]">
                     {item.body}
                   </p>
                 </li>
