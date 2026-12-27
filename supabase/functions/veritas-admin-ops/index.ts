@@ -88,6 +88,11 @@ serve(async (req: Request) => {
     if (!isSuperAdminProfile(initiatorProfile)) {
       return jsonResponse(req, { error: 'Initiating Super Admin account is no longer authorized.' }, 403, allowedOrigins);
     }
+    const { data: initiatorAuthData, error: initiatorAuthErr } =
+      await serviceClient.auth.admin.getUserById(handoff.initiator_user_id);
+    if (initiatorAuthErr || isAuthUserBannedOrDeleted(initiatorAuthData?.user)) {
+      return jsonResponse(req, { error: 'Initiating Super Admin account is disabled, suspended, or deleted.' }, 403, allowedOrigins);
+    }
 
     // Re-verify target account is still active and not banned or deleted.
     const { data: targetProfile } = await serviceClient
@@ -154,7 +159,7 @@ serve(async (req: Request) => {
 
     // Record start ONLY in the private Super-Admin-only impersonation_sessions table
     // so ordinary users and regular admins never see Super Admin identity metadata.
-    const { data: impSession } = await serviceClient
+    const { data: impSession, error: impSessionErr } = await serviceClient
       .from('impersonation_sessions')
       .insert({
         handoff_id: handoff.id,
@@ -172,11 +177,15 @@ serve(async (req: Request) => {
       .select('id')
       .maybeSingle();
 
+    if (impSessionErr || !impSession?.id) {
+      return jsonResponse(req, { error: 'Could not record the start of the impersonation session.' }, 500, allowedOrigins);
+    }
+
     return jsonResponse(
       req,
       {
         ok: true,
-        impersonation_session_id: impSession?.id || null,
+        impersonation_session_id: impSession.id,
         redirect_path: redirectPath,
         session: {
           access_token: otpData.session.access_token,
@@ -233,7 +242,7 @@ serve(async (req: Request) => {
     }
 
     if (existing.status === 'active') {
-      await ctx.serviceClient
+      const { error: endErr } = await ctx.serviceClient
         .from('impersonation_sessions')
         .update({
           status: 'ended',
@@ -242,6 +251,9 @@ serve(async (req: Request) => {
         })
         .eq('id', existing.id)
         .eq('status', 'active');
+      if (endErr) {
+        return jsonResponse(req, { error: 'Could not record the end of the impersonation session.' }, 500, allowedOrigins);
+      }
     }
 
     return jsonResponse(req, { ok: true }, 200, allowedOrigins);
