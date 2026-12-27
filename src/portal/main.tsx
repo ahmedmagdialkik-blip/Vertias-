@@ -1,5 +1,7 @@
 import './design-system.css';
 import { createRoot } from 'react-dom/client';
+import { motion, MotionConfig } from 'motion/react';
+import { APPLE_EASE, AnimatedNotice } from './components/ui/motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -307,7 +309,14 @@ function Auth({ recovery, path, initialMessage, initialIsError }: any) {
 
   return (
     <div className="vmp-auth-wrap">
-      <form className="vmp-auth-card" onSubmit={go}>
+      <motion.form
+        key={mode}
+        initial={{ opacity: 0, y: 10, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.26, ease: APPLE_EASE }}
+        className="vmp-auth-card"
+        onSubmit={go}
+      >
         <div className="vmp-auth-brand">
           <img src="/logo.png" alt="Veritas MUN" />
           <div className="leading-tight">
@@ -396,14 +405,9 @@ function Auth({ recovery, path, initialMessage, initialIsError }: any) {
           )}
         </div>
 
-        {msg ? (
-          <div
-            className={`vmp-alert mt-4 ${isErr ? 'is-danger' : 'is-success'}`}
-            role={isErr ? 'alert' : 'status'}
-          >
-            {msg}
-          </div>
-        ) : null}
+        <div className="mt-4">
+          <AnimatedNotice notice={msg ? { kind: isErr ? 'danger' : 'success', text: msg } : null} />
+        </div>
 
         {mode !== 'reset' && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-black/8 pt-4 text-[12.5px]">
@@ -448,7 +452,7 @@ function Auth({ recovery, path, initialMessage, initialIsError }: any) {
             </a>
           </div>
         )}
-      </form>
+      </motion.form>
     </div>
   );
 }
@@ -1111,14 +1115,19 @@ function App() {
   if (gate === 'loading_session' || gate === 'loading_profile') {
     return (
       <div className="vmp-auth-wrap">
-        <div className="text-center">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.24, ease: APPLE_EASE }}
+          className="text-center"
+        >
           <img
             src="/logo.png"
             alt="Veritas MUN"
-            className="mx-auto mb-3 h-10 w-10 rounded-xl border border-black/10 object-cover"
+            className="mx-auto mb-3 h-10 w-10 rounded-xl border border-black/10 object-cover animate-pulse"
           />
           <p className="m-0 text-[13px] font-medium text-[#6E6E73]">Loading workspace...</p>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -1135,7 +1144,12 @@ function App() {
   if (gate === 'profile_error') {
     return (
       <div className="vmp-auth-wrap">
-        <div className="vmp-auth-card">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
           <h2>Could not load account</h2>
           <p>{profileError}</p>
           <div className="flex flex-wrap gap-2">
@@ -1146,14 +1160,19 @@ function App() {
               Sign out
             </button>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
   if (gate === 'missing_profile') {
     return (
       <div className="vmp-auth-wrap">
-        <div className="vmp-auth-card">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
           <h2>Profile not found</h2>
           <p>
             You signed in as <strong className="text-[#1D1D1F]">{s?.user?.email}</strong>, but no
@@ -1168,14 +1187,19 @@ function App() {
               Sign out
             </button>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
   if (gate === 'waiting_approval') {
     return (
       <div className="vmp-auth-wrap">
-        <div className="vmp-auth-card">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
           <h2>Waiting for approval</h2>
           <p>
             Your account ({me.email || s?.user?.email}) is created and confirmed. An admin needs to
@@ -1189,21 +1213,26 @@ function App() {
               Sign out
             </button>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
   if (gate === 'access_denied') {
     return (
       <div className="vmp-auth-wrap">
-        <div className="vmp-auth-card">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
           <h2>Access denied</h2>
           <p>This area is for the Secretariat, IT and department heads.</p>
           <div className="flex flex-wrap gap-2">
             <a className="vmp-btn" href="/account">My account</a>
             <a className="vmp-btn is-secondary" href="/pass">My QR Pass</a>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -1225,4 +1254,8 @@ function App() {
   return <AccountDashboardView sb={sb} me={me} />;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <MotionConfig reducedMotion="user">
+    <App />
+  </MotionConfig>
+);

@@ -9,6 +9,7 @@ import {
   SearchInput,
   StatusBadge
 } from './ui/UiPrimitives';
+import { AnimatedNotice, StaggerGroup, StaggerItem } from './ui/motion';
 
 interface RosterRow {
   id: string;
@@ -240,8 +241,9 @@ export function RosterManagerView({
   };
 
   return (
-    <div className="vmp-page">
-      <PageHeader
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
+        <PageHeader
         kicker="Team & Governance"
         title="Team Roster"
         subtitle="Approved personnel eligible to create a Veritas MUN portal account. Administrator access is controlled separately in Accounts & Roles."
@@ -272,23 +274,11 @@ export function RosterManagerView({
           </>
         }
       />
+      </StaggerItem>
 
-      {notice ? (
-        <div
-          role={notice.kind === 'danger' ? 'alert' : 'status'}
-          className={`vmp-alert ${notice.kind === 'danger' ? 'is-danger' : 'is-success'}`}
-        >
-          <span className="flex-1">{notice.text}</span>
-          <button
-            type="button"
-            className="border-0 bg-transparent text-current opacity-70 hover:opacity-100 cursor-pointer"
-            onClick={() => setNotice(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
+      <AnimatedNotice notice={notice} onDismiss={() => setNotice(null)} />
 
+      <StaggerItem>
       <div className="vmp-card vmp-card-pad flex flex-wrap items-center gap-3">
         <SearchInput
           value={query}
@@ -311,7 +301,9 @@ export function RosterManagerView({
           {filtered.length} of {rows.length}
         </span>
       </div>
+      </StaggerItem>
 
+      <StaggerItem>
       {loading ? (
         <LoadingSkeleton rows={6} />
       ) : filtered.length === 0 ? (
@@ -378,6 +370,7 @@ export function RosterManagerView({
           </table>
         </div>
       )}
+      </StaggerItem>
 
       <Modal
         open={Boolean(editing)}
@@ -475,6 +468,6 @@ export function RosterManagerView({
         onCancel={() => setPendingImport(null)}
         onConfirm={() => void confirmImport()}
       />
-    </div>
+    </StaggerGroup>
   );
 }

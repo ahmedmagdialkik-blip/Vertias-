@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ConfirmDialog,
   EmptyState,
@@ -8,6 +9,7 @@ import {
   PageHeader,
   StatusBadge
 } from './ui/UiPrimitives';
+import { APPLE_EASE, AnimatedNotice, StaggerGroup, StaggerItem } from './ui/motion';
 
 interface AnnouncementRow {
   id: string;
@@ -125,35 +127,24 @@ export function AnnouncementsManagerView({
   };
 
   return (
-    <div className="vmp-page">
-      <PageHeader
-        kicker="Communications"
-        title="Announcements"
-        subtitle="Publish updates to the entire team, department heads, or a specific department."
-        actions={
-          <button type="button" className="vmp-btn" onClick={openCompose}>
-            <Plus size={15} />
-            New Announcement
-          </button>
-        }
-      />
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
+        <PageHeader
+          kicker="Communications"
+          title="Announcements"
+          subtitle="Publish updates to the entire team, department heads, or a specific department."
+          actions={
+            <button type="button" className="vmp-btn" onClick={openCompose}>
+              <Plus size={15} />
+              New Announcement
+            </button>
+          }
+        />
+      </StaggerItem>
 
-      {notice ? (
-        <div
-          role={notice.kind === 'danger' ? 'alert' : 'status'}
-          className={`vmp-alert ${notice.kind === 'danger' ? 'is-danger' : 'is-success'}`}
-        >
-          <span className="flex-1">{notice.text}</span>
-          <button
-            type="button"
-            className="border-0 bg-transparent text-current opacity-70 hover:opacity-100 cursor-pointer"
-            onClick={() => setNotice(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
+      <AnimatedNotice notice={notice} onDismiss={() => setNotice(null)} />
 
+      <StaggerItem>
       {loading ? (
         <LoadingSkeleton rows={4} />
       ) : rows.length === 0 ? (
@@ -170,11 +161,20 @@ export function AnnouncementsManagerView({
         />
       ) : (
         <div className="grid gap-3">
-          {rows.map((item) => {
-            const audienceKey = (item.audience || 'all').toLowerCase();
-            const audienceText = AUDIENCE_LABEL[audienceKey] || item.audience || 'Whole team';
-            return (
-              <article key={item.id} className="vmp-card vmp-card-pad">
+          <AnimatePresence initial={false}>
+            {rows.map((item) => {
+              const audienceKey = (item.audience || 'all').toLowerCase();
+              const audienceText = AUDIENCE_LABEL[audienceKey] || item.audience || 'Whole team';
+              return (
+                <motion.article
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.99 }}
+                  transition={{ duration: 0.22, ease: APPLE_EASE }}
+                  className="vmp-card vmp-card-pad"
+                >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -212,11 +212,13 @@ export function AnnouncementsManagerView({
                 <p className="mt-3 whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#3A3A3C]">
                   {item.body}
                 </p>
-              </article>
-            );
-          })}
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
+      </StaggerItem>
 
       <Modal
         open={Boolean(editing)}
@@ -295,6 +297,6 @@ export function AnnouncementsManagerView({
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void handleDelete()}
       />
-    </div>
+    </StaggerGroup>
   );
 }

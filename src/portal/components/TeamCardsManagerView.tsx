@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import {
   ConfirmDialog,
   EmptyState,
@@ -8,6 +8,7 @@ import {
   PageHeader,
   StatusBadge
 } from './ui/UiPrimitives';
+import { AnimatedNotice, AnimatedSwitch, StaggerGroup, StaggerItem } from './ui/motion';
 
 interface TeamCardRow {
   id: string;
@@ -118,35 +119,24 @@ export function TeamCardsManagerView({
   };
 
   return (
-    <div className="vmp-page">
-      <PageHeader
-        kicker="Website Content"
-        title="Team Cards"
-        subtitle="Manage the Secretariat cards displayed on the public Veritas MUN website."
-        actions={
-          <button type="button" className="vmp-btn" onClick={openAdd}>
-            <Plus size={15} />
-            Add Card
-          </button>
-        }
-      />
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
+        <PageHeader
+          kicker="Website Content"
+          title="Team Cards"
+          subtitle="Manage the Secretariat cards displayed on the public Veritas MUN website."
+          actions={
+            <button type="button" className="vmp-btn" onClick={openAdd}>
+              <Plus size={15} />
+              Add Card
+            </button>
+          }
+        />
+      </StaggerItem>
 
-      {notice ? (
-        <div
-          role={notice.kind === 'danger' ? 'alert' : 'status'}
-          className={`vmp-alert ${notice.kind === 'danger' ? 'is-danger' : 'is-success'}`}
-        >
-          <span className="flex-1">{notice.text}</span>
-          <button
-            type="button"
-            className="border-0 bg-transparent text-current opacity-70 hover:opacity-100 cursor-pointer"
-            onClick={() => setNotice(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
+      <AnimatedNotice notice={notice} onDismiss={() => setNotice(null)} />
 
+      <StaggerItem>
       {loading ? (
         <LoadingSkeleton rows={5} />
       ) : rows.length === 0 ? (
@@ -203,23 +193,21 @@ export function TeamCardsManagerView({
                     </td>
                     <td className="text-[#6E6E73]">{row.title}</td>
                     <td>
-                      <StatusBadge
-                        label={row.visible ? 'Visible' : 'Hidden'}
-                        tone={row.visible ? 'success' : 'neutral'}
-                        dot
-                      />
+                      <div className="inline-flex items-center gap-2.5">
+                        <AnimatedSwitch
+                          checked={Boolean(row.visible)}
+                          onChange={() => void toggleVisible(row)}
+                          label={`Toggle visibility for ${row.full_name}`}
+                        />
+                        <StatusBadge
+                          label={row.visible ? 'Visible' : 'Hidden'}
+                          tone={row.visible ? 'success' : 'neutral'}
+                          dot
+                        />
+                      </div>
                     </td>
                     <td>
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          className="vmp-btn is-secondary is-sm"
-                          onClick={() => void toggleVisible(row)}
-                          title={row.visible ? 'Hide from website' : 'Show on website'}
-                        >
-                          {row.visible ? <EyeOff size={13} /> : <Eye size={13} />}
-                          {row.visible ? 'Hide' : 'Show'}
-                        </button>
                         <button
                           type="button"
                           className="vmp-btn is-secondary is-sm"
@@ -245,6 +233,7 @@ export function TeamCardsManagerView({
           </table>
         </div>
       )}
+      </StaggerItem>
 
       <Modal
         open={Boolean(editing)}
@@ -313,15 +302,17 @@ export function TeamCardsManagerView({
                 </div>
               ) : null}
             </div>
-            <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-[#1D1D1F]">
-              <input
-                type="checkbox"
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-black/8 bg-[#FBFBFD] px-3.5 py-2.5">
+              <div>
+                <div className="text-[13px] font-medium text-[#1D1D1F]">Visible on public website</div>
+                <div className="text-[11.5px] text-[#6E6E73]">Show this card in the public Secretariat section.</div>
+              </div>
+              <AnimatedSwitch
                 checked={editing.visible !== false}
-                onChange={(e) => setEditing({ ...editing, visible: e.target.checked })}
-                className="h-4 w-4 accent-[#6B1D2A]"
+                onChange={(next) => setEditing({ ...editing, visible: next })}
+                label="Visible on public website"
               />
-              Visible on public website
-            </label>
+            </div>
           </form>
         ) : null}
       </Modal>
@@ -335,6 +326,6 @@ export function TeamCardsManagerView({
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void handleDelete()}
       />
-    </div>
+    </StaggerGroup>
   );
 }

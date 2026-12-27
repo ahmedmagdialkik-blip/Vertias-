@@ -7,6 +7,7 @@ import {
   SearchInput,
   StatusBadge
 } from './ui/UiPrimitives';
+import { AnimatedNotice, AnimatedSwitch, StaggerGroup, StaggerItem } from './ui/motion';
 
 interface AccountsGovernanceViewProps {
   sb: any;
@@ -175,30 +176,25 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
   });
 
   return (
-    <div className="vmp-page">
-      <PageHeader
-        kicker="Team & Governance"
-        title="Accounts & Roles"
-        subtitle="Approve or suspend accounts, assign department heads and granular capabilities, and send standard password recovery emails."
-        actions={
-          <button type="button" className="vmp-btn is-secondary" onClick={() => void load()}>
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-        }
-      />
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
+        <PageHeader
+          kicker="Team & Governance"
+          title="Accounts & Roles"
+          subtitle="Approve or suspend accounts, assign department heads and granular capabilities, and send standard password recovery emails."
+          actions={
+            <button type="button" className="vmp-btn is-secondary" onClick={() => void load()}>
+              <RefreshCw size={14} />
+              Refresh
+            </button>
+          }
+        />
+      </StaggerItem>
 
-      {msg ? (
-        <div className="vmp-alert is-success" role="status">
-          {msg}
-        </div>
-      ) : null}
-      {err ? (
-        <div className="vmp-alert is-danger" role="alert">
-          {err}
-        </div>
-      ) : null}
+      <AnimatedNotice notice={msg ? { kind: 'success', text: msg } : null} onDismiss={() => setMsg('')} />
+      <AnimatedNotice notice={err ? { kind: 'danger', text: err } : null} onDismiss={() => setErr('')} />
 
+      <StaggerItem>
       <div className="vmp-card vmp-card-pad flex flex-wrap items-center justify-between gap-3">
         <SearchInput
           value={query}
@@ -214,7 +210,9 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           <span className="tabular-nums font-medium">{shown.length} account{shown.length === 1 ? '' : 's'}</span>
         </div>
       </div>
+      </StaggerItem>
 
+      <StaggerItem>
       <div className="vmp-table-wrap">
         <table className="vmp-table">
           <thead>
@@ -287,6 +285,7 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           </tbody>
         </table>
       </div>
+      </StaggerItem>
 
       <Modal
         open={Boolean(editing)}
@@ -408,52 +407,53 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
             <div className="rounded-xl border border-black/8 bg-[#FBFBFD] p-4 space-y-3">
               <div className="text-[12px] font-semibold text-[#6E6E73]">Access &amp; Capabilities</div>
               <div className="grid gap-2.5 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-[#1D1D1F]">
-                  <input
-                    type="checkbox"
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-black/6 bg-white px-3 py-2">
+                  <span className="text-[13px] font-medium text-[#1D1D1F]">Account Active</span>
+                  <AnimatedSwitch
                     checked={Boolean(editing.active)}
                     disabled={editing.id === me.id}
-                    onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
-                    className="h-4 w-4 accent-[#6B1D2A]"
+                    label="Account Active"
+                    onChange={(next) => setEditing({ ...editing, active: next })}
                   />
-                  Account Active
-                </label>
+                </div>
                 {PERM_KEYS.map((pk) => (
-                  <label
+                  <div
                     key={pk.key}
-                    className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#1D1D1F]"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-black/6 bg-white px-3 py-2"
                   >
-                    <input
-                      type="checkbox"
+                    <span className="text-[13px] text-[#1D1D1F]">{pk.label}</span>
+                    <AnimatedSwitch
                       checked={Boolean(editing.permissions?.[pk.key])}
-                      onChange={(e) =>
+                      label={pk.label}
+                      onChange={(next) =>
                         setEditing({
                           ...editing,
                           permissions: {
                             ...(editing.permissions || {}),
-                            [pk.key]: e.target.checked
+                            [pk.key]: next
                           }
                         })
                       }
-                      className="h-4 w-4 accent-[#6B1D2A]"
                     />
-                    {pk.label}
-                  </label>
+                  </div>
                 ))}
               </div>
               {isPlatformSuperAdmin ? (
                 <div className="border-t border-black/8 pt-3">
-                  <label
-                    className={`flex items-center gap-2.5 text-[13px] font-semibold text-[#1A7F37] ${
-                      editing.id === me.id ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#1A7F37]/20 bg-[#F2FBF4] px-3 py-2.5">
+                    <div>
+                      <div className="text-[13px] font-semibold text-[#1A7F37]">
+                        Platform Super Admin
+                      </div>
+                      <p className="mt-0.5 mb-0 text-[11.5px] text-[#4A6B52]">
+                        Super Admins can manage governance permissions and cannot deactivate themselves.
+                      </p>
+                    </div>
+                    <AnimatedSwitch
                       checked={Boolean(editing.permissions?.['platform.super_admin'])}
                       disabled={editing.id === me.id}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
+                      label="Platform Super Admin"
+                      onChange={(checked) => {
                         setEditing({
                           ...editing,
                           role: checked ? 'admin' : editing.role,
@@ -464,13 +464,8 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
                           }
                         });
                       }}
-                      className="h-4 w-4 accent-[#1A7F37]"
                     />
-                    Platform Super Admin
-                  </label>
-                  <p className="mt-1 mb-0 text-[11.5px] text-[#6E6E73]">
-                    Super Admins can manage governance permissions and cannot deactivate themselves.
-                  </p>
+                  </div>
                 </div>
               ) : (
                 <p className="m-0 border-t border-black/8 pt-3 text-[12px] text-[#6E6E73]">
@@ -481,6 +476,6 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           </form>
         ) : null}
       </Modal>
-    </div>
+    </StaggerGroup>
   );
 };

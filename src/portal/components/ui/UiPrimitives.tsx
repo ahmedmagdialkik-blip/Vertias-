@@ -1,11 +1,19 @@
 import {
   Component,
   useEffect,
+  useId,
   useState,
   type ErrorInfo,
   type ReactNode
 } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Search, X } from 'lucide-react';
+import {
+  APPLE_EASE,
+  APPLE_SPRING,
+  AnimatedNumber,
+  PANEL_SPRING
+} from './motion';
 
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'accent';
 
@@ -75,7 +83,9 @@ export function MetricStrip({ items }: { items: MetricItem[] }) {
       {items.map((item) => (
         <div className="vmp-metric-cell" key={item.label}>
           <div className="vmp-metric-label">{item.label}</div>
-          <div className="vmp-metric-value">{item.value}</div>
+          <div className="vmp-metric-value">
+            <AnimatedNumber value={item.value} />
+          </div>
           {item.note ? <div className="vmp-metric-note">{item.note}</div> : null}
         </div>
       ))}
@@ -106,24 +116,27 @@ export function DistributionBar({
       <div className="vmp-dist-track" role="img" aria-label={ariaLabel}>
         {segments
           .filter((s) => s.value > 0)
-          .map((seg) => (
-            <div
-              key={seg.label}
-              className="vmp-dist-segment"
-              style={{
-                width: `${(seg.value / safeTotal) * 100}%`,
-                backgroundColor: seg.color
-              }}
-              title={`${seg.label}: ${seg.value}`}
-            />
-          ))}
+          .map((seg) => {
+            const pct = (seg.value / safeTotal) * 100;
+            return (
+              <motion.div
+                key={seg.label}
+                className="vmp-dist-segment"
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.55, ease: APPLE_EASE }}
+                style={{ backgroundColor: seg.color }}
+                title={`${seg.label}: ${seg.value}`}
+              />
+            );
+          })}
       </div>
       <div className="vmp-dist-legend">
         {segments.map((seg) => (
           <span className="vmp-dist-item" key={seg.label}>
             <span className="vmp-dist-swatch" style={{ backgroundColor: seg.color }} />
             <span>{seg.label}</span>
-            <strong>{seg.value}</strong>
+            <strong><AnimatedNumber value={seg.value} /></strong>
           </span>
         ))}
       </div>
@@ -142,10 +155,24 @@ export function StatusBadge({
 }) {
   const toneClass = tone === 'neutral' ? '' : `is-${tone}`;
   return (
-    <span className={`vmp-badge ${toneClass}`.trim()}>
+    <motion.span
+      layout
+      className={`vmp-badge ${toneClass}`.trim()}
+      transition={{ duration: 0.18, ease: APPLE_EASE }}
+    >
       {dot ? <span className="vmp-badge-dot" aria-hidden="true" /> : null}
-      {label}
-    </span>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={label}
+          initial={{ opacity: 0, y: 2 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -2 }}
+          transition={{ duration: 0.12, ease: APPLE_EASE }}
+        >
+          {label}
+        </motion.span>
+      </AnimatePresence>
+    </motion.span>
   );
 }
 
@@ -160,6 +187,9 @@ export function SegmentedControl<T extends string>({
   onChange: (value: T) => void;
   ariaLabel?: string;
 }) {
+  const uid = useId();
+  const layoutId = `vmp-seg-${uid}`;
+
   return (
     <div className="vmp-segmented" role="tablist" aria-label={ariaLabel}>
       {options.map((opt) => {
@@ -173,6 +203,13 @@ export function SegmentedControl<T extends string>({
             className={`vmp-segmented-btn ${active ? 'is-active' : ''}`}
             onClick={() => onChange(opt.value)}
           >
+            {active ? (
+              <motion.span
+                layoutId={layoutId}
+                className="vmp-segmented-pill"
+                transition={APPLE_SPRING}
+              />
+            ) : null}
             <span>{opt.label}</span>
             {typeof opt.count === 'number' ? (
               <span className="vmp-segmented-count">{opt.count}</span>
@@ -213,16 +250,23 @@ export function SearchInput({
         className="vmp-input w-full"
         style={{ paddingLeft: 34, paddingRight: value ? 32 : 11 }}
       />
-      {value ? (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label="Clear search"
-          className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md border-0 bg-transparent text-[#6E6E73] hover:bg-[#F0F0F3] hover:text-[#1D1D1F] cursor-pointer"
-        >
-          <X size={13} />
-        </button>
-      ) : null}
+      <AnimatePresence>
+        {value ? (
+          <motion.button
+            key="clear-search"
+            type="button"
+            initial={{ opacity: 0, scale: 0.75 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.75 }}
+            transition={{ duration: 0.14, ease: APPLE_EASE }}
+            onClick={() => onChange('')}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md border-0 bg-transparent text-[#6E6E73] hover:bg-[#F0F0F3] hover:text-[#1D1D1F] cursor-pointer"
+          >
+            <X size={13} />
+          </motion.button>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -239,18 +283,30 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="vmp-empty">
+    <motion.div
+      className="vmp-empty"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: APPLE_EASE }}
+    >
       {icon ? <div className="vmp-empty-icon">{icon}</div> : null}
       <strong>{title}</strong>
       {description ? <p>{description}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
-    </div>
+    </motion.div>
   );
 }
 
 export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="vmp-card vmp-card-pad space-y-3" aria-busy="true" aria-label="Loading">
+    <motion.div
+      className="vmp-card vmp-card-pad space-y-3"
+      aria-busy="true"
+      aria-label="Loading"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    >
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
@@ -258,7 +314,7 @@ export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
           style={{ height: 22, width: i === 0 ? '48%' : i % 2 === 0 ? '100%' : '82%' }}
         />
       ))}
-    </div>
+    </motion.div>
   );
 }
 
@@ -288,39 +344,51 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
   const sizeClass = size === 'sm' ? 'is-sm' : size === 'lg' ? 'is-lg' : '';
 
   return (
-    <div
-      className="vmp-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={onClose}
-    >
-      <div
-        className={`vmp-modal ${sizeClass}`.trim()}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="vmp-modal-head">
-          <div className="min-w-0">
-            <h3>{title}</h3>
-            {subtitle ? <p>{subtitle}</p> : null}
-          </div>
-          <button
-            type="button"
-            className="vmp-collapse-btn"
-            onClick={onClose}
-            aria-label="Close dialog"
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          key="vmp-modal-backdrop"
+          className="vmp-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: APPLE_EASE }}
+          onClick={onClose}
+        >
+          <motion.div
+            className={`vmp-modal ${sizeClass}`.trim()}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 6 }}
+            transition={PANEL_SPRING}
+            onClick={(e) => e.stopPropagation()}
           >
-            <X size={16} />
-          </button>
-        </div>
-        <div className="vmp-modal-body">{children}</div>
-        {footer ? <div className="vmp-modal-foot">{footer}</div> : null}
-      </div>
-    </div>
+            <div className="vmp-modal-head">
+              <div className="min-w-0">
+                <h3>{title}</h3>
+                {subtitle ? <p>{subtitle}</p> : null}
+              </div>
+              <button
+                type="button"
+                className="vmp-collapse-btn"
+                onClick={onClose}
+                aria-label="Close dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="vmp-modal-body">{children}</div>
+            {footer ? <div className="vmp-modal-foot">{footer}</div> : null}
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 
@@ -330,6 +398,7 @@ export function Drawer({
   subtitle,
   onClose,
   headerExtra,
+  headerActions,
   footer,
   children
 }: {
@@ -338,6 +407,7 @@ export function Drawer({
   subtitle?: string;
   onClose: () => void;
   headerExtra?: ReactNode;
+  headerActions?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -350,36 +420,53 @@ export function Drawer({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="vmp-drawer-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={onClose}
-    >
-      <div className="vmp-drawer" onClick={(e) => e.stopPropagation()}>
-        <div className="vmp-modal-head">
-          <div className="min-w-0 flex-1">
-            <h3>{title}</h3>
-            {subtitle ? <p>{subtitle}</p> : null}
-            {headerExtra ? <div className="mt-2">{headerExtra}</div> : null}
-          </div>
-          <button
-            type="button"
-            className="vmp-collapse-btn"
-            onClick={onClose}
-            aria-label="Close panel"
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          key="vmp-drawer-backdrop"
+          className="vmp-drawer-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: APPLE_EASE }}
+          onClick={onClose}
+        >
+          <motion.div
+            className="vmp-drawer"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={PANEL_SPRING}
+            onClick={(e) => e.stopPropagation()}
           >
-            <X size={17} />
-          </button>
-        </div>
-        <div className="vmp-modal-body">{children}</div>
-        {footer ? <div className="vmp-modal-foot">{footer}</div> : null}
-      </div>
-    </div>
+            <div className="vmp-modal-head">
+              <div className="min-w-0 flex-1">
+                <h3>{title}</h3>
+                {subtitle ? <p>{subtitle}</p> : null}
+                {headerExtra ? <div className="mt-2">{headerExtra}</div> : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {headerActions}
+                <button
+                  type="button"
+                  className="vmp-collapse-btn"
+                  onClick={onClose}
+                  aria-label="Close panel"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            </div>
+            <div className="vmp-modal-body">{children}</div>
+            {footer ? <div className="vmp-modal-foot">{footer}</div> : null}
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 

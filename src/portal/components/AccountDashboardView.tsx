@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell, type ShellNavGroup } from './ui/DashboardShell';
 import { EmptyState, PageHeader, SectionCard, StatusBadge } from './ui/UiPrimitives';
+import { AnimatedNotice, StaggerGroup, StaggerItem } from './ui/motion';
 import { isQrScannerAuthorizedProfile } from '../../utils/managementLogic';
 import { MIN_AUTH_PASSWORD_LENGTH } from '../../utils/portalAuthLogic';
 
@@ -150,14 +151,16 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
       onSignOut={() => void sb.auth.signOut()}
     >
       {section === 'overview' ? (
-        <div className="vmp-page">
-          <PageHeader
-            kicker="My Account"
-            title={`Welcome, ${(me.full_name || '').split(' ')[0] || 'Member'}`}
-            subtitle="Review your team profile, jump into your assigned workspaces, and stay up to date with announcements."
-          />
+        <StaggerGroup className="vmp-page">
+          <StaggerItem>
+            <PageHeader
+              kicker="My Account"
+              title={`Welcome, ${(me.full_name || '').split(' ')[0] || 'Member'}`}
+              subtitle="Review your team profile, jump into your assigned workspaces, and stay up to date with announcements."
+            />
+          </StaggerItem>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <StaggerItem className="grid gap-4 lg:grid-cols-3">
             <SectionCard title="Profile Details" className="lg:col-span-2">
               <div className="flex flex-wrap items-center gap-4 border-b border-black/8 pb-4 mb-4">
                 <span className="vmp-avatar" style={{ width: 52, height: 52, fontSize: 18 }}>
@@ -227,8 +230,9 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
                 ) : null}
               </div>
             </SectionCard>
-          </div>
+          </StaggerItem>
 
+          <StaggerItem>
           <SectionCard
             title="Recent Announcements"
             actions={
@@ -267,16 +271,20 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
               </div>
             )}
           </SectionCard>
-        </div>
+          </StaggerItem>
+        </StaggerGroup>
       ) : null}
 
       {section === 'announcements' ? (
-        <div className="vmp-page">
-          <PageHeader
-            kicker="Communications"
-            title="Announcements"
-            subtitle="Updates shared by the Secretariat and your department leadership."
-          />
+        <StaggerGroup className="vmp-page">
+          <StaggerItem>
+            <PageHeader
+              kicker="Communications"
+              title="Announcements"
+              subtitle="Updates shared by the Secretariat and your department leadership."
+            />
+          </StaggerItem>
+          <StaggerItem>
           {loadingAnn ? (
             <SectionCard>
               <p className="m-0 text-[13px] text-[#6E6E73]">Loading announcements...</p>
@@ -306,16 +314,20 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
               ))}
             </div>
           )}
-        </div>
+          </StaggerItem>
+        </StaggerGroup>
       ) : null}
 
       {section === 'security' ? (
-        <div className="vmp-page">
-          <PageHeader
-            kicker="My Account"
-            title="Password & Security"
-            subtitle="Update the password for your Veritas MUN portal login."
-          />
+        <StaggerGroup className="vmp-page">
+          <StaggerItem>
+            <PageHeader
+              kicker="My Account"
+              title="Password & Security"
+              subtitle="Update the password for your Veritas MUN portal login."
+            />
+          </StaggerItem>
+          <StaggerItem>
           <SectionCard title="Change Password" className="max-w-lg">
             <form onSubmit={handlePasswordChange} className="space-y-4">
               <div className="vmp-field">
@@ -346,14 +358,7 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
                   placeholder="Re-enter new password"
                 />
               </div>
-              {pwNotice ? (
-                <div
-                  role={pwNotice.kind === 'danger' ? 'alert' : 'status'}
-                  className={`vmp-alert ${pwNotice.kind === 'danger' ? 'is-danger' : 'is-success'}`}
-                >
-                  {pwNotice.text}
-                </div>
-              ) : null}
+              <AnimatedNotice notice={pwNotice} onDismiss={() => setPwNotice(null)} />
               <button
                 type="submit"
                 className="vmp-btn"
@@ -364,7 +369,8 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
               </button>
             </form>
           </SectionCard>
-        </div>
+          </StaggerItem>
+        </StaggerGroup>
       ) : null}
     </DashboardShell>
   );

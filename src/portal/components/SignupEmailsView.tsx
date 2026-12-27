@@ -9,6 +9,7 @@ import {
   SegmentedControl,
   StatusBadge
 } from './ui/UiPrimitives';
+import { AnimatedNotice, StaggerGroup, StaggerItem } from './ui/motion';
 
 type SignupEmailRow = {
   email: string;
@@ -168,7 +169,8 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
   };
 
   return (
-    <div className="vmp-page">
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
       <PageHeader
         kicker="Team & Governance"
         title="Signup Emails"
@@ -196,7 +198,9 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
           </>
         }
       />
+      </StaggerItem>
 
+      <StaggerItem>
       <MetricStrip
         items={[
           { label: 'Eligible Emails', value: counts.eligible },
@@ -205,7 +209,9 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
           { label: 'Invite-Only', value: counts.inviteOnly }
         ]}
       />
+      </StaggerItem>
 
+      <StaggerItem>
       <div className="vmp-card vmp-card-pad flex flex-wrap items-center gap-3">
         <SearchInput
           value={query}
@@ -226,13 +232,11 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
           ]}
         />
       </div>
+      </StaggerItem>
 
-      {error ? (
-        <div className="vmp-alert is-danger" role="alert">
-          {error}
-        </div>
-      ) : null}
+      <AnimatedNotice notice={error ? { kind: 'danger', text: error } : null} />
 
+      <StaggerItem>
       {loading && rows.length === 0 ? (
         <LoadingSkeleton rows={6} />
       ) : shown.length === 0 ? (
@@ -311,6 +315,7 @@ export const SignupEmailsView: React.FC<SignupEmailsViewProps> = ({ sb, log }) =
           </table>
         </div>
       )}
-    </div>
+      </StaggerItem>
+    </StaggerGroup>
   );
 };

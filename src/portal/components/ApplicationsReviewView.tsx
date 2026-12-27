@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ClipboardList,
   Download,
@@ -383,8 +384,16 @@ const AppDossierCard: React.FC<{
         </div>
       </div>
 
+      <AnimatePresence initial={false}>
       {open && (
-        <div style={{ marginTop: 14 }}>
+        <motion.div
+          key="dossier-body"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          style={{ overflow: 'hidden', marginTop: 14 }}
+        >
           <div className="dossier-grid">
             <div><span className="review-k">Email</span>{a.email}</div>
             <div><span className="review-k">Phone Number</span>{a.phone || '-'}</div>
@@ -823,12 +832,33 @@ const AppDossierCard: React.FC<{
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
+      <AnimatePresence>
       {lightbox && (
-        <div className="lightbox" role="dialog" aria-modal="true" aria-label={lightbox.name} onClick={() => setLightbox(null)}>
-          <img src={lightbox.url} alt={lightbox.name} onClick={e => e.stopPropagation()} />
+        <motion.div
+          key="proof-lightbox"
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.name}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          onClick={() => setLightbox(null)}
+        >
+          <motion.img
+            src={lightbox.url}
+            alt={lightbox.name}
+            initial={{ scale: 0.94, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.96, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            onClick={e => e.stopPropagation()}
+          />
           <div className="lightbox-bar" onClick={e => e.stopPropagation()}>
             <span>{lightbox.name}</span>
             <a className="btn ghost" style={{ color: '#F5F5F7', borderColor: '#F5F5F7' }} href={lightbox.url} target="_blank" rel="noopener noreferrer">
@@ -841,8 +871,9 @@ const AppDossierCard: React.FC<{
               Close
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

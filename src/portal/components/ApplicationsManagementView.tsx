@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Camera, Check, Eye, EyeOff, RefreshCw, Shield, Users } from 'lucide-react';
+import { Camera, Check, RefreshCw, Shield, Users } from 'lucide-react';
 import {
   DEFAULT_APPLICATION_SETTINGS,
   formatTrackStatusLabel,
@@ -14,6 +14,12 @@ import {
   SectionCard,
   StatusBadge
 } from './ui/UiPrimitives';
+import {
+  AnimatedNotice,
+  AnimatedSwitch,
+  StaggerGroup,
+  StaggerItem
+} from './ui/motion';
 
 interface ApplicationsManagementViewProps {
   sb: any;
@@ -120,150 +126,154 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
   const previewTracks = getVisiblePublicTracks(settings);
 
   return (
-    <div className="vmp-page">
-      <PageHeader
-        kicker="Applications & HR"
-        title="Applications Management"
-        subtitle="Open or close Volunteer, Security, and Press tracks independently and customize their public homepage buttons."
-        actions={
-          <button type="button" className="vmp-btn is-secondary" onClick={() => void loadSettings()}>
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-        }
-      />
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
+        <PageHeader
+          kicker="Applications & HR"
+          title="Applications Management"
+          subtitle="Open or close Volunteer, Security, and Press tracks independently and customize their public homepage buttons."
+          actions={
+            <button type="button" className="vmp-btn is-secondary" onClick={() => void loadSettings()}>
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+          }
+        />
+      </StaggerItem>
 
-      {msg ? <div className="vmp-alert is-success" role="status">{msg}</div> : null}
-      {err ? <div className="vmp-alert is-danger" role="alert">{err}</div> : null}
+      <AnimatedNotice
+        notice={err ? { kind: 'danger', text: err } : msg ? { kind: 'success', text: msg } : null}
+        onDismiss={() => {
+          setErr('');
+          setMsg('');
+        }}
+      />
 
       {loading ? (
         <LoadingSkeleton rows={5} />
       ) : (
         <form onSubmit={handleSave} className="space-y-5">
-          <SectionCard title="Public Section Copy" subtitle="Shown above the application buttons on the homepage.">
-            <textarea
-              id="app-settings-desc"
-              className="vmp-textarea w-full"
-              required
-              rows={3}
-              value={settings.description}
-              onChange={(e) => setSettings((prev) => ({ ...prev, description: e.target.value }))}
-            />
-          </SectionCard>
+          <StaggerItem>
+            <SectionCard title="Public Section Copy" subtitle="Shown above the application buttons on the homepage.">
+              <textarea
+                id="app-settings-desc"
+                className="vmp-textarea w-full"
+                required
+                rows={3}
+                value={settings.description}
+                onChange={(e) => setSettings((prev) => ({ ...prev, description: e.target.value }))}
+              />
+            </SectionCard>
+          </StaggerItem>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            {TRACK_META.map(({ key, title, placeholder, icon: Icon }) => {
-              const track = settings[key];
-              return (
-                <SectionCard key={key}>
-                  <div className="flex items-start justify-between gap-2 mb-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5F5F7] text-[#1D1D1F] border border-black/8">
-                        <Icon size={16} />
-                      </span>
-                      <h2 className="text-[15px] font-semibold text-[#1D1D1F]">{title}</h2>
+          <StaggerItem>
+            <div className="grid gap-4 lg:grid-cols-3">
+              {TRACK_META.map(({ key, title, placeholder, icon: Icon }) => {
+                const track = settings[key];
+                return (
+                  <SectionCard key={key}>
+                    <div className="flex items-start justify-between gap-2 mb-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5F5F7] text-[#1D1D1F] border border-black/8">
+                          <Icon size={16} />
+                        </span>
+                        <h2 className="text-[15px] font-semibold text-[#1D1D1F]">{title}</h2>
+                      </div>
+                      <StatusBadge
+                        label={formatTrackStatusLabel(track.open)}
+                        tone={track.open ? 'success' : 'danger'}
+                        dot
+                      />
                     </div>
+
+                    <div className="space-y-3 mb-4 rounded-xl border border-black/8 bg-[#FBFBFD] p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor={`${key}-open-switch`} className="text-[13px] font-medium text-[#1D1D1F]">
+                          Accepting applications
+                        </label>
+                        <AnimatedSwitch
+                          id={`${key}-open-switch`}
+                          label={`Toggle ${title} open status`}
+                          checked={track.open}
+                          onChange={(checked) =>
+                            setSettings((prev) => ({
+                              ...prev,
+                              [key]: { ...prev[key], open: checked }
+                            }))
+                          }
+                        />
+                      </div>
+                      <div className="h-px bg-black/6" />
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor={`${key}-vis-switch`} className="text-[13px] font-medium text-[#1D1D1F]">
+                          Visible on homepage
+                        </label>
+                        <AnimatedSwitch
+                          id={`${key}-vis-switch`}
+                          label={`Toggle ${title} homepage visibility`}
+                          checked={track.visible}
+                          onChange={(checked) =>
+                            setSettings((prev) => ({
+                              ...prev,
+                              [key]: { ...prev[key], visible: checked }
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="vmp-field">
+                      <label className="vmp-label" htmlFor={`${key}-button-text`}>
+                        Button label
+                      </label>
+                      <input
+                        id={`${key}-button-text`}
+                        className="vmp-input w-full"
+                        value={track.button_text}
+                        placeholder={placeholder}
+                        onChange={(e) =>
+                          setSettings((prev) => ({
+                            ...prev,
+                            [key]: { ...prev[key], button_text: e.target.value }
+                          }))
+                        }
+                      />
+                    </div>
+                  </SectionCard>
+                );
+              })}
+            </div>
+          </StaggerItem>
+
+          <StaggerItem>
+            <SectionCard title="Homepage Preview" subtitle="Preview of currently visible tracks.">
+              <div className="flex flex-wrap gap-2 mb-3">
+                {previewTracks.length === 0 ? (
+                  <StatusBadge label="No tracks visible on homepage" />
+                ) : (
+                  previewTracks.map((track) => (
                     <StatusBadge
-                      label={formatTrackStatusLabel(track.open)}
+                      key={track.key}
+                      label={`${track.title} — ${track.statusLabel}`}
                       tone={track.open ? 'success' : 'danger'}
                       dot
                     />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 mb-4">
-                    <button
-                      type="button"
-                      className={`vmp-btn is-sm ${track.open ? '' : 'is-secondary'}`}
-                      aria-pressed={track.open}
-                      onClick={() =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          [key]: { ...prev[key], open: true }
-                        }))
-                      }
-                    >
-                      Open
-                    </button>
-                    <button
-                      type="button"
-                      className={`vmp-btn is-sm ${!track.open ? 'is-danger' : 'is-secondary'}`}
-                      aria-pressed={!track.open}
-                      onClick={() =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          [key]: { ...prev[key], open: false }
-                        }))
-                      }
-                    >
-                      Closed
-                    </button>
-                  </div>
-
-                  <div className="vmp-field mb-4">
-                    <label className="vmp-label" htmlFor={`${key}-button-text`}>
-                      Button label
-                    </label>
-                    <input
-                      id={`${key}-button-text`}
-                      className="vmp-input w-full"
-                      value={track.button_text}
-                      placeholder={placeholder}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          [key]: { ...prev[key], button_text: e.target.value }
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#1D1D1F]">
-                    <input
-                      type="checkbox"
-                      checked={track.visible}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          [key]: { ...prev[key], visible: e.target.checked }
-                        }))
-                      }
-                      className="h-4 w-4 accent-[#6B1D2A]"
-                    />
-                    {track.visible ? <Eye size={14} className="text-[#6E6E73]" /> : <EyeOff size={14} className="text-[#6E6E73]" />}
-                    <span>Visible on homepage</span>
-                  </label>
-                </SectionCard>
-              );
-            })}
-          </div>
-
-          <SectionCard title="Homepage Preview" subtitle="Preview of currently visible tracks.">
-            <div className="flex flex-wrap gap-2 mb-3">
-              {previewTracks.length === 0 ? (
-                <StatusBadge label="No tracks visible on homepage" />
-              ) : (
-                previewTracks.map((track) => (
-                  <StatusBadge
+                  ))
+                )}
+              </div>
+              <p className="m-0 mb-3 max-w-[65ch] text-[13px] text-[#6E6E73]">{settings.description}</p>
+              <div className="flex flex-wrap gap-2">
+                {previewTracks.map((track) => (
+                  <span
                     key={track.key}
-                    label={`${track.title} — ${track.statusLabel}`}
-                    tone={track.open ? 'success' : 'danger'}
-                    dot
-                  />
-                ))
-              )}
-            </div>
-            <p className="m-0 mb-3 max-w-[65ch] text-[13px] text-[#6E6E73]">{settings.description}</p>
-            <div className="flex flex-wrap gap-2">
-              {previewTracks.map((track) => (
-                <span
-                  key={track.key}
-                  className={`vmp-btn is-sm pointer-events-none ${track.open ? '' : 'is-secondary opacity-60'}`}
-                >
-                  {track.buttonText}
-                </span>
-              ))}
-            </div>
-          </SectionCard>
+                    className={`vmp-btn is-sm pointer-events-none ${track.open ? '' : 'is-secondary opacity-60'}`}
+                  >
+                    {track.buttonText}
+                  </span>
+                ))}
+              </div>
+            </SectionCard>
+          </StaggerItem>
 
           <div className="flex justify-end">
             <button type="submit" className="vmp-btn is-lg" disabled={saving} aria-busy={saving}>
@@ -273,6 +283,6 @@ export const ApplicationsManagementView: React.FC<ApplicationsManagementViewProp
           </div>
         </form>
       )}
-    </div>
+    </StaggerGroup>
   );
 };

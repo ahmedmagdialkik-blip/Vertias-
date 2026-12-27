@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, History, RefreshCw } from 'lucide-react';
+import { ChevronRight, History, RefreshCw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   EmptyState,
   LoadingSkeleton,
@@ -7,6 +8,7 @@ import {
   SearchInput,
   StatusBadge
 } from './ui/UiPrimitives';
+import { APPLE_EASE, AnimatedNotice, StaggerGroup, StaggerItem } from './ui/motion';
 
 interface AuditRow {
   id: string;
@@ -64,23 +66,24 @@ export function AuditLogView({ sb }: { sb: any }) {
   }, [rows, query, actionFilter]);
 
   return (
-    <div className="vmp-page">
-      <PageHeader
-        kicker="Team & Governance"
-        title="Audit & Security Log"
-        subtitle="Read-only record of administrative actions, roster updates, and governance events (latest 200 entries)."
-        actions={
-          <button type="button" className="vmp-btn is-secondary" onClick={() => void load()} disabled={loading}>
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-        }
-      />
+    <StaggerGroup className="vmp-page">
+      <StaggerItem>
+        <PageHeader
+          kicker="Team & Governance"
+          title="Audit & Security Log"
+          subtitle="Read-only record of administrative actions, roster updates, and governance events (latest 200 entries)."
+          actions={
+            <button type="button" className="vmp-btn is-secondary" onClick={() => void load()} disabled={loading}>
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+          }
+        />
+      </StaggerItem>
 
-      {error ? (
-        <div role="alert" className="vmp-alert is-danger">{error}</div>
-      ) : null}
+      <AnimatedNotice notice={error ? { kind: 'danger', text: error } : null} />
 
+      <StaggerItem>
       <div className="vmp-card vmp-card-pad flex flex-wrap items-center gap-3">
         <SearchInput
           value={query}
@@ -103,7 +106,9 @@ export function AuditLogView({ sb }: { sb: any }) {
           {filtered.length} event{filtered.length === 1 ? '' : 's'}
         </span>
       </div>
+      </StaggerItem>
 
+      <StaggerItem>
       {loading ? (
         <LoadingSkeleton rows={6} />
       ) : filtered.length === 0 ? (
@@ -144,12 +149,18 @@ export function AuditLogView({ sb }: { sb: any }) {
                 return (
                   <tr
                     key={row.id}
-                    className={hasDetails ? 'is-clickable' : ''}
+                    className={`${hasDetails ? 'is-clickable' : ''} ${isOpen ? 'is-selected' : ''}`}
                     onClick={() => hasDetails && setExpandedId(isOpen ? null : row.id)}
                   >
                     <td className="text-[#86868B]">
                       {hasDetails ? (
-                        isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />
+                        <motion.span
+                          className="inline-flex"
+                          animate={{ rotate: isOpen ? 90 : 0 }}
+                          transition={{ duration: 0.18, ease: APPLE_EASE }}
+                        >
+                          <ChevronRight size={15} />
+                        </motion.span>
                       ) : null}
                     </td>
                     <td className="whitespace-nowrap text-[12.5px] text-[#6E6E73] tabular-nums">
@@ -162,17 +173,33 @@ export function AuditLogView({ sb }: { sb: any }) {
                       {row.user_id ? row.user_id.slice(0, 8) + '…' : 'System'}
                     </td>
                     <td className="max-w-[360px]">
-                      {isOpen ? (
-                        <pre className="m-0 overflow-x-auto rounded-lg border border-black/8 bg-[#F5F5F7] p-3 font-mono text-[11.5px] text-[#1D1D1F]">
-                          {typeof row.details === 'string'
-                            ? row.details
-                            : JSON.stringify(row.details, null, 2)}
-                        </pre>
-                      ) : (
-                        <span className="block truncate text-[12.5px] text-[#6E6E73]">
-                          {summary}
-                        </span>
-                      )}
+                      <AnimatePresence initial={false} mode="wait">
+                        {isOpen ? (
+                          <motion.pre
+                            key="json"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2, ease: APPLE_EASE }}
+                            className="m-0 overflow-hidden overflow-x-auto rounded-lg border border-black/8 bg-[#F5F5F7] p-3 font-mono text-[11.5px] text-[#1D1D1F]"
+                          >
+                            {typeof row.details === 'string'
+                              ? row.details
+                              : JSON.stringify(row.details, null, 2)}
+                          </motion.pre>
+                        ) : (
+                          <motion.span
+                            key="summary"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.14 }}
+                            className="block truncate text-[12.5px] text-[#6E6E73]"
+                          >
+                            {summary}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
                     </td>
                   </tr>
                 );
@@ -181,6 +208,7 @@ export function AuditLogView({ sb }: { sb: any }) {
           </table>
         </div>
       )}
-    </div>
+      </StaggerItem>
+    </StaggerGroup>
   );
 }
