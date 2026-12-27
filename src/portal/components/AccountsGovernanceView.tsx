@@ -9,12 +9,12 @@ import {
 } from './ui/UiPrimitives';
 import { AnimatedNotice, AnimatedSwitch, StaggerGroup, StaggerItem } from './ui/motion';
 import {
+  buildImpersonationHandoffUrl,
   evaluateImpersonationEligibility,
-  IMPERSONATION_ERROR_EVENT,
   IMPERSONATION_HANDOFF_EVENT,
-  IMPERSONATION_PATH,
   IMPERSONATION_READY_EVENT,
   isTrustedHandoffMessage,
+  isUsablePopupWindow,
   resolveImpersonationRedirectPath,
   type ImpersonationSessionRecord
 } from '../../utils/impersonationLogic';
@@ -49,6 +49,7 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
   const [impersonateBusy, setImpersonateBusy] = useState(false);
   const [impersonateErr, setImpersonateErr] = useState('');
   const handoffCleanupRef = useRef<(() => void) | null>(null);
+  const impersonateInFlightRef = useRef(false);
 
   // Private Super Admin impersonation audit viewer
   const [logOpen, setLogOpen] = useState(false);
@@ -214,11 +215,75 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     setLogLoading(false);
   };
 
+  const closeChildTabSafely = (tab: Window | null | undefined) => {
+    if (!tab) return;
+    try {
+      if (!tab.closed) tab.close();
+    } catch {
+      // ignore browser close restrictions
+    }
+  };
+
+  const renderBlankTabPlaceholder = (tab: Window, targetName: string) => {
+    try {
+      const doc = tab.document;
+      if (!doc || !doc.body) return;
+      doc.title = 'Veritas MUN — Preparing session';
+      doc.body.style.margin = '0';
+      doc.body.style.minHeight = '100vh';
+      doc.body.style.display = 'flex';
+      doc.body.style.alignItems = 'center';
+      doc.body.style.justifyContent = 'center';
+      doc.body.style.background = '#F5F5F7';
+      doc.body.style.color = '#1D1D1F';
+      doc.body.style.fontFamily =
+        '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif';
+
+      const wrap = doc.createElement('div');
+      wrap.style.textAlign = 'center';
+      wrap.style.padding = '24px';
+
+      const heading = doc.createElement('div');
+      heading.textContent = 'Preparing secure session…';
+      heading.style.fontSize = '15px';
+      heading.style.fontWeight = '600';
+
+      const sub = doc.createElement('div');
+      sub.textContent = `Signing in as ${targetName}. Please keep this tab open.`;
+      sub.style.marginTop = '6px';
+      sub.style.fontSize = '13px';
+      sub.style.color = '#6E6E73';
+
+      wrap.appendChild(heading);
+      wrap.appendChild(sub);
+      doc.body.replaceChildren(wrap);
+    } catch {
+      // Placeholder is optional; continue with the real handoff even if document access is denied.
+    }
+  };
+
   const handleConfirmImpersonation = async () => {
-    if (!impersonateTarget || impersonateBusy) return;
-    const eligibility = evaluateImpersonationEligibility(me, impersonateTarget);
+    if (!impersonateTarget || impersonateBusy || impersonateInFlightRef.current) return;
+    const target = impersonateTarget;
+    const eligibility = evaluateImpersonationEligibility(me, target);
     if (!eligibility.eligible) {
       setImpersonateErr(eligibility.reason || 'This account is not eligible for Sign in as.');
+      return;
+    }
+
+    // Synchronous duplicate-click guard before opening any tab or starting any request.
+    impersonateInFlightRef.current = true;
+
+    // 1. Open a blank tab synchronously inside the direct user click handler (no async beforehand).
+    const childTab = window.open('about:blank', '_blank');
+
+    // 2. Immediately verify the browser returned an open window reference.
+    if (!isUsablePopupWindow(childTab)) {
+      impersonateInFlightRef.current = false;
+      setImpersonateBusy(false);
+      setImpersonateErr(
+        'Your browser prevented opening a new tab, so no Sign in as session was started. If you are viewing an embedded preview, open the portal directly in a browser tab and try again.'
+      );
       return;
     }
 
@@ -231,24 +296,19 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     handoffCleanupRef.current?.();
     handoffCleanupRef.current = null;
 
-    // Open blank same-origin handoff tab inside the direct user click gesture (no tokens in URL).
-    const childTab = window.open(IMPERSONATION_PATH, '_blank');
-    if (!childTab) {
-      setImpersonateBusy(false);
-      setImpersonateErr(
-        'Your browser blocked the new tab. Please allow pop-ups for this site and try again.'
-      );
-      return;
-    }
+    renderBlankTabPlaceholder(childTab, target.full_name || target.email || 'selected account');
 
     let childReady = false;
     let handoffCode: string | null = null;
     let delivered = false;
-    let settled = false;
+    let timeoutId: number | null = null;
 
     const cleanup = () => {
       window.removeEventListener('message', onMessage);
-      window.clearTimeout(timeoutId);
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
       handoffCode = null;
       if (handoffCleanupRef.current === cleanup) {
         handoffCleanupRef.current = null;
@@ -264,11 +324,21 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
       delivered = true;
       const codeToSend = handoffCode;
       handoffCode = null; // drop from parent closure immediately after sending
-      childTab.postMessage(
-        { type: IMPERSONATION_HANDOFF_EVENT, handoff_code: codeToSend },
-        window.location.origin
-      );
-      cleanup();
+      try {
+        childTab.postMessage(
+          { type: IMPERSONATION_HANDOFF_EVENT, handoff_code: codeToSend },
+          window.location.origin
+        );
+      } catch (postErr: any) {
+        closeChildTabSafely(childTab);
+        setMsg('');
+        setErr(
+          postErr?.message ||
+            'Could not deliver the single-use handoff to the new tab. Please try again.'
+        );
+      } finally {
+        cleanup();
+      }
     };
 
     const onMessage = (event: MessageEvent) => {
@@ -281,16 +351,12 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
       }
     };
 
-    const timeoutId = window.setTimeout(() => {
-      if (!settled || !delivered) {
-        cleanup();
-      }
-    }, 20000);
-
+    // Register message listener BEFORE invoking the server or navigating the blank tab.
     window.addEventListener('message', onMessage);
     handoffCleanupRef.current = cleanup;
 
     try {
+      // 3. Perform secure server-side impersonation to obtain a single-use, short-lived handoff code.
       const res = await invokeEdgeFunction<{
         ok?: boolean;
         handoff_code?: string;
@@ -298,54 +364,60 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
         target?: { full_name?: string; email?: string };
       }>(sb, 'veritas-admin-ops', {
         action: 'create_impersonation_handoff',
-        target_user_id: impersonateTarget.id
+        target_user_id: target.id
       });
-
-      settled = true;
 
       if (res.error || !res.data?.handoff_code) {
         const message =
           res.error ||
           'The server did not return a single-use session handoff. Make sure the latest veritas-admin-ops Edge Function and impersonation migration are deployed.';
-        if (!childTab.closed) {
-          childTab.postMessage(
-            { type: IMPERSONATION_ERROR_EVENT, message },
-            window.location.origin
-          );
-          try {
-            childTab.close();
-          } catch {
-            // ignore browser close restrictions
-          }
-        }
+        closeChildTabSafely(childTab);
         cleanup();
         setImpersonateErr(message);
         return;
       }
 
+      if (childTab.closed) {
+        cleanup();
+        setImpersonateErr(
+          'The new tab was closed before the session could open. No session was activated.'
+        );
+        return;
+      }
+
       handoffCode = res.data.handoff_code;
-      tryDeliver();
+
+      // 4. Navigate the already-opened blank tab to the clean handoff URL (no tokens/codes in URL).
+      const handoffUrl = buildImpersonationHandoffUrl(window.location.origin);
+      try {
+        childTab.location.replace(handoffUrl);
+      } catch {
+        childTab.location.href = handoffUrl;
+      }
+
+      // Start the handoff delivery timeout after navigation begins so cold starts never race it.
+      timeoutId = window.setTimeout(() => {
+        if (!delivered) {
+          closeChildTabSafely(childTab);
+          cleanup();
+          setMsg('');
+          setErr(
+            'The new tab did not finish connecting in time, so the session handoff was cancelled. Please try again.'
+          );
+        }
+      }, 20000);
+
       setMsg(
-        `Opened a separate authenticated session for ${impersonateTarget.full_name} in a new tab. Your Super Admin session remains active here.`
+        `Starting a separate authenticated session for ${target.full_name} in the new tab. Your Super Admin session remains active here.`
       );
       setImpersonateTarget(null);
     } catch (caught: any) {
-      const message =
-        caught?.message || 'Could not initiate Sign in as. Please try again.';
-      if (!childTab.closed) {
-        try {
-          childTab.postMessage(
-            { type: IMPERSONATION_ERROR_EVENT, message },
-            window.location.origin
-          );
-          childTab.close();
-        } catch {
-          // ignore
-        }
-      }
+      const message = caught?.message || 'Could not initiate Sign in as. Please try again.';
+      closeChildTabSafely(childTab);
       cleanup();
       setImpersonateErr(message);
     } finally {
+      impersonateInFlightRef.current = false;
       setImpersonateBusy(false);
     }
   };
@@ -471,6 +543,7 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
                       <button
                         type="button"
                         className="vmp-btn is-secondary is-sm"
+                        disabled={impersonateBusy}
                         onClick={() => {
                           setImpersonateErr('');
                           setImpersonateTarget(r);

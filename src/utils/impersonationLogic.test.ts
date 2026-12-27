@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildImpersonationHandoffUrl,
   createInMemoryAuthStorage,
   evaluateImpersonationEligibility,
   isInternalPortalSpaPath,
   isPlatformSuperAdminProfile,
   isTrustedHandoffMessage,
+  isUsablePopupWindow,
   isValidHandoffCode,
   resolveImpersonationRedirectPath
 } from './impersonationLogic';
@@ -111,4 +113,19 @@ test('isInternalPortalSpaPath accepts same-origin portal routes and rejects exte
   assert.equal(isInternalPortalSpaPath('/account', origin), '/account');
   assert.equal(isInternalPortalSpaPath('https://evil.example/admin', origin), null);
   assert.equal(isInternalPortalSpaPath('/', origin), null);
+});
+
+test('buildImpersonationHandoffUrl produces clean same-origin /impersonate URL without query or hash', () => {
+  const url = buildImpersonationHandoffUrl('https://veritasmun.org');
+  assert.equal(url, 'https://veritasmun.org/impersonate');
+  assert.equal(url.includes('?'), false);
+  assert.equal(url.includes('#'), false);
+});
+
+test('isUsablePopupWindow rejects null, undefined, and closed window references', () => {
+  assert.equal(isUsablePopupWindow(null), false);
+  assert.equal(isUsablePopupWindow(undefined), false);
+  assert.equal(isUsablePopupWindow({ closed: true }), false);
+  assert.equal(isUsablePopupWindow({ closed: false }), true);
+  assert.equal(isUsablePopupWindow({}), true);
 });

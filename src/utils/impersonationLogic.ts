@@ -114,6 +114,19 @@ export function createInMemoryAuthStorage(): {
   };
 }
 
+export function buildImpersonationHandoffUrl(origin: string): string {
+  const url = new URL(IMPERSONATION_PATH, origin);
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
+export function isUsablePopupWindow(
+  win: { closed?: boolean } | null | undefined
+): win is { closed?: boolean } {
+  return Boolean(win && !win.closed);
+}
+
 export function isInternalPortalSpaPath(href: string | null | undefined, origin: string): string | null {
   if (!href) return null;
   try {
