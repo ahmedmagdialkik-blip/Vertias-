@@ -13,7 +13,6 @@ export type PortalTabId =
   | 'qr_attendance'
   | 'qr_scanner'
   | 'my_pass'
-  | 'operations'
   | 'roster'
   | 'signup_emails'
   | 'accounts'
@@ -53,7 +52,6 @@ export const ALL_MANAGEMENT_TABS: readonly PortalTabDef[] = [
   { id: 'qr_attendance', label: 'QR Attendance', group: 'QR & Floor' },
   { id: 'qr_scanner', label: 'Live QR Scanner', group: 'QR & Floor' },
   { id: 'my_pass', label: 'My QR Pass', group: 'QR & Floor' },
-  { id: 'operations', label: 'Tasks, Shifts & Ops', group: 'Operations' },
   { id: 'departments', label: 'Departments', group: 'Team & Governance' },
   { id: 'roster', label: 'Roster', group: 'Team & Governance' },
   { id: 'signup_emails', label: 'Signup Emails', group: 'Team & Governance' },
@@ -187,8 +185,6 @@ export function getAuthorizedManagementTabs(
         return isAdmin || isHead || isScanner;
       case 'qr_scanner':
         return isScanner;
-      case 'operations':
-        return isAdmin || isHead || profile.role === 'member';
       case 'my_pass':
         return true;
       default:

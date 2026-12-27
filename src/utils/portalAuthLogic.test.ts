@@ -192,6 +192,18 @@ test('resolvePortalGate handles errors, missing profiles, inactive accounts, and
     }),
     'account'
   );
+  assert.equal(
+    resolvePortalGate({
+      sessionLoading: false,
+      hasSession: true,
+      isRecovery: false,
+      profileLoading: false,
+      profileError: null,
+      profile: { role: 'member', active: true },
+      pathname: '/staff'
+    }),
+    'account'
+  );
 });
 
 test('interpretEligibilityCheck handles authorized, inactive, unauthorized, and missing-RPC fallback', () => {

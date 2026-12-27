@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Briefcase,
   KeyRound,
   LayoutDashboard,
   Megaphone,
@@ -95,7 +94,6 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
               }
             ]
           : []),
-        { id: 'go_staff', label: 'Tasks & Shifts', icon: Briefcase, href: '/staff' },
         { id: 'go_pass', label: 'My QR Pass', icon: QrCode, href: '/pass' },
         ...(canScan
           ? [{ id: 'go_scanner', label: 'Live QR Scanner', icon: ScanLine, href: '/scanner' }]
@@ -214,10 +212,6 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
                     {me.role === 'admin' ? 'Open Admin Portal' : 'Open Department Portal'}
                   </a>
                 ) : null}
-                <a href="/staff" className="vmp-btn is-secondary justify-start">
-                  <Briefcase size={15} />
-                  Workspace &amp; Shifts
-                </a>
                 <a href="/pass" className="vmp-btn is-secondary justify-start">
                   <QrCode size={15} />
                   My QR Pass

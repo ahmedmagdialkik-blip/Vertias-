@@ -38,7 +38,7 @@ import { EmailCenterView } from './components/EmailCenterView';
 import { QrAttendanceView } from './components/QrAttendanceView';
 import { AccountsGovernanceView } from './components/AccountsGovernanceView';
 import { SignupEmailsView } from './components/SignupEmailsView';
-import { DepartmentsRegistryView, OperationsWorkspaceView } from './components/DepartmentsAndOpsView';
+import { DepartmentsRegistryView } from './components/DepartmentsAndOpsView';
 import { ConferenceCmsView } from './components/ConferenceCmsView';
 import { SupportAccessView } from './components/SupportAccessView';
 import { SupportSessionOverlay } from './components/SupportSessionOverlay';
@@ -60,7 +60,6 @@ import {
 } from '../utils/managementLogic';
 import type { SupportAccessSession } from '../utils/supportAccessLogic';
 import {
-  Briefcase,
   Building2,
   CalendarDays,
   ClipboardList,
@@ -748,7 +747,6 @@ const TAB_ICON_MAP: Record<PortalTabId, any> = {
   qr_attendance: QrCode,
   qr_scanner: ScanLine,
   my_pass: QrCode,
-  operations: Briefcase,
   departments: Building2,
   roster: Users,
   signup_emails: MailCheck,
@@ -774,10 +772,6 @@ function resolvePreferredTab(path: string, tabs: { id: PortalTabId }[]): PortalT
   const has = (id: PortalTabId) => tabs.some((t) => t.id === id);
   if (norm === '/pass' && has('my_pass')) return 'my_pass';
   if (norm === '/scanner' && has('qr_scanner')) return 'qr_scanner';
-  if (norm === '/staff') {
-    if (has('operations')) return 'operations';
-    if (has('my_pass')) return 'my_pass';
-  }
   return tabs[0]?.id || 'my_pass';
 }
 
@@ -825,7 +819,7 @@ function Admin({ me, path }: any) {
 
   useEffect(() => {
     const norm = normalizeAuthPath(path);
-    if (norm === '/pass' || norm === '/scanner' || norm === '/staff') {
+    if (norm === '/pass' || norm === '/scanner') {
       setTab(resolvePreferredTab(norm, authorizedTabs));
     }
   }, [path, authorizedTabs]);
@@ -933,9 +927,6 @@ function Admin({ me, path }: any) {
             <QrAttendanceView sb={sb} me={me} initialMode="scanner" />
           )}
           {tab === 'my_pass' && <QrAttendanceView sb={sb} me={me} initialMode="pass" />}
-          {tab === 'operations' && (
-            <OperationsWorkspaceView sb={sb} me={me} log={log} />
-          )}
           {tab === 'departments' && (
             <DepartmentsRegistryView sb={sb} me={me} log={log} />
           )}
@@ -1014,6 +1005,13 @@ function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  useEffect(() => {
+    if (path === '/staff') {
+      window.history.replaceState(null, '', '/account');
+      setPath('/account');
+    }
+  }, [path]);
 
   useEffect(() => {
     let active = true;

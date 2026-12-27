@@ -34,7 +34,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   );
   assert.equal(regularAdminTabs.some(t => t.id === 'support_access'), false);
 
-  // Media / Press Head sees Press applications, operations, and pass — NOT QR scanner
+  // Media / Press Head sees Press applications and pass — NOT QR scanner or removed operations tab
   const mediaHeadTabs = getAuthorizedManagementTabs({
     id: 'u3',
     role: 'head',
@@ -44,7 +44,6 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   assert.equal(isQrScannerAuthorizedProfile({ id: 'u3', role: 'head', department: 'Media', active: true }), false);
   assert.equal(mediaHeadTabs.some(t => t.id === 'qr_scanner'), false);
   assert.equal(mediaHeadTabs.some(t => t.id === 'applications'), true);
-  assert.equal(mediaHeadTabs.some(t => t.id === 'operations'), true);
   assert.equal(mediaHeadTabs.some(t => t.id === 'my_pass'), true);
   assert.equal(mediaHeadTabs.some(t => t.id === 'signup_emails'), false);
 
@@ -57,7 +56,6 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   });
   assert.equal(designHeadTabs.some(t => t.id === 'qr_scanner'), false);
   assert.equal(designHeadTabs.some(t => t.id === 'applications'), false);
-  assert.equal(designHeadTabs.some(t => t.id === 'operations'), true);
 
   // Security Head DOES see applications and QR scanner
   const secHeadTabs = getAuthorizedManagementTabs({
@@ -96,7 +94,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
   for (const tabId of [
     'overview', 'applications', 'delegate_applications', 'applications_management', 'hr_invites',
     'email_center', 'announcements', 'qr_attendance', 'qr_scanner',
-    'my_pass', 'operations', 'departments', 'roster', 'signup_emails',
+    'my_pass', 'departments', 'roster', 'signup_emails',
     'committees_management', 'conference_cms', 'team_cards'
   ]) {
     assert.equal(hrExecutiveTabs.some(t => t.id === tabId), true, `HR Executive should see ${tabId}`);
@@ -116,7 +114,7 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
     position: 'Head',
     active: true
   });
-  for (const tabId of ['committees_management', 'conference_cms', 'team_cards', 'operations', 'my_pass']) {
+  for (const tabId of ['committees_management', 'conference_cms', 'team_cards', 'my_pass']) {
     assert.equal(dccHeadTabs.some(t => t.id === tabId), true, `DCC should see ${tabId}`);
   }
   for (const tabId of ['applications', 'delegate_applications', 'applications_management', 'accounts', 'support_access', 'audit_log', 'announcements', 'hr_invites']) {
@@ -132,6 +130,20 @@ test('getAuthorizedManagementTabs enforces strict portal role and department iso
     active: true
   });
   assert.equal(itHeadTabs.some(t => t.id === 'applications'), true);
+
+  // Regular staff member sees only my_pass (no removed operations tab)
+  const memberTabs = getAuthorizedManagementTabs({
+    id: 'u10',
+    role: 'member',
+    department: 'Logistics',
+    active: true
+  });
+  assert.deepEqual(memberTabs.map(t => t.id), ['my_pass']);
+
+  // Confirm Tasks, Shifts & Ops ('operations') is absent across every role
+  for (const tabList of [adminTabs, regularAdminTabs, mediaHeadTabs, designHeadTabs, secHeadTabs, hrHeadTabs, hrExecutiveTabs, dccHeadTabs, itHeadTabs, memberTabs]) {
+    assert.equal(tabList.some(t => (t.id as string) === 'operations'), false);
+  }
 
   // Inactive user sees nothing
   assert.equal(getAuthorizedManagementTabs({ id: 'u6', role: 'admin', active: false }).length, 0);
