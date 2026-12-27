@@ -1,0 +1,4 @@
+project_id = "iaionntcwjblvndmdesw"
+
+[functions.veritas-admin-ops]
+verify_jwt = false
