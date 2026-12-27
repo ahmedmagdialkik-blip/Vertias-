@@ -25,6 +25,7 @@ export default defineConfig(() => {
             '/signup',
             '/account',
             '/apply',
+            '/impersonate',
           ]);
 
           server.middlewares.use(async (req, res, next) => {

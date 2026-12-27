@@ -73,11 +73,15 @@
     {
       "source": "/delegate-application",
       "destination": "/portal/index"
+    },
+    {
+      "source": "/impersonate",
+      "destination": "/portal/index"
     }
   ],
   "headers": [
     {
-      "source": "/(admin|eb|staff|pass|scanner|invite|eb-signup|setup|login|signup|account|apply|delegate-application)(.*)",
+      "source": "/(admin|eb|staff|pass|scanner|invite|eb-signup|setup|login|signup|account|apply|delegate-application|impersonate)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

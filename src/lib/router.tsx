@@ -15,7 +15,8 @@ export function isPortalPathname(pathname: string): boolean {
     p === '/invite' ||
     p.startsWith('/invite/') ||
     p === '/eb-signup' ||
-    p === '/setup'
+    p === '/setup' ||
+    p === '/impersonate'
   );
 }
 

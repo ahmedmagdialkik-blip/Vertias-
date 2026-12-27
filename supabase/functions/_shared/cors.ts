@@ -27,8 +27,13 @@ export function resolveAllowedOrigin(requestOrigin: string | null, envOrigins?: 
     return parsed.origin;
   }
 
-  // Allow HTTPS Vercel deployments for this Veritas project (vercel.app) cleanly
-  if (parsed.protocol === 'https:' && (parsed.hostname.endsWith('.vercel.app') || parsed.hostname.endsWith('.aistudio.google.com'))) {
+  // Allow HTTPS Vercel deployments and AI Studio preview origins cleanly
+  if (
+    parsed.protocol === 'https:' &&
+    (parsed.hostname.endsWith('.vercel.app') ||
+      parsed.hostname.endsWith('.aistudio.google.com') ||
+      /^ais-(dev|pre)-[a-z0-9-]+\.europe-west1\.run\.app$/.test(parsed.hostname))
+  ) {
     return parsed.origin;
   }
 

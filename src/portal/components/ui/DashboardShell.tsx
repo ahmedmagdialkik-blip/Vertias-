@@ -47,6 +47,7 @@ export function DashboardShell({
   userMeta,
   userInitials,
   onSignOut,
+  onNavigate,
   topbarExtra,
   children
 }: {
@@ -61,6 +62,7 @@ export function DashboardShell({
   userMeta: string;
   userInitials: string;
   onSignOut: () => void;
+  onNavigate?: (href: string) => void;
   topbarExtra?: ReactNode;
   children: ReactNode;
 }) {
@@ -80,6 +82,11 @@ export function DashboardShell({
 
   const handleSelect = (item: ShellNavItem) => {
     if (item.href) {
+      if (onNavigate) {
+        onNavigate(item.href);
+        setMobileOpen(false);
+        return;
+      }
       window.location.href = item.href;
       return;
     }

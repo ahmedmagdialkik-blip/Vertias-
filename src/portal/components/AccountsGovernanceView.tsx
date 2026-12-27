@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { KeyRound, Mail, RefreshCw, Shield, UserCheck } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { History, KeyRound, LogIn, Mail, RefreshCw, Shield, UserCheck } from 'lucide-react';
 import { invokeEdgeFunction } from './invokeEdgeFunction';
 import {
   Modal,
@@ -8,6 +8,16 @@ import {
   StatusBadge
 } from './ui/UiPrimitives';
 import { AnimatedNotice, AnimatedSwitch, StaggerGroup, StaggerItem } from './ui/motion';
+import {
+  evaluateImpersonationEligibility,
+  IMPERSONATION_ERROR_EVENT,
+  IMPERSONATION_HANDOFF_EVENT,
+  IMPERSONATION_PATH,
+  IMPERSONATION_READY_EVENT,
+  isTrustedHandoffMessage,
+  resolveImpersonationRedirectPath,
+  type ImpersonationSessionRecord
+} from '../../utils/impersonationLogic';
 
 interface AccountsGovernanceViewProps {
   sb: any;
@@ -33,6 +43,25 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+
+  // Super Admin "Sign in as" state
+  const [impersonateTarget, setImpersonateTarget] = useState<any | null>(null);
+  const [impersonateBusy, setImpersonateBusy] = useState(false);
+  const [impersonateErr, setImpersonateErr] = useState('');
+  const handoffCleanupRef = useRef<(() => void) | null>(null);
+
+  // Private Super Admin impersonation audit viewer
+  const [logOpen, setLogOpen] = useState(false);
+  const [logLoading, setLogLoading] = useState(false);
+  const [logErr, setLogErr] = useState('');
+  const [logRows, setLogRows] = useState<ImpersonationSessionRecord[]>([]);
+
+  useEffect(() => {
+    return () => {
+      handoffCleanupRef.current?.();
+      handoffCleanupRef.current = null;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setErr('');
@@ -167,6 +196,160 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     }
   };
 
+  const openImpersonationLog = async () => {
+    setLogOpen(true);
+    setLogLoading(true);
+    setLogErr('');
+    const res = await invokeEdgeFunction<{ sessions?: ImpersonationSessionRecord[] }>(
+      sb,
+      'veritas-admin-ops',
+      { action: 'list_impersonation_sessions' }
+    );
+    if (res.error) {
+      setLogErr(res.error);
+      setLogRows([]);
+    } else {
+      setLogRows(Array.isArray(res.data?.sessions) ? res.data!.sessions : []);
+    }
+    setLogLoading(false);
+  };
+
+  const handleConfirmImpersonation = async () => {
+    if (!impersonateTarget || impersonateBusy) return;
+    const eligibility = evaluateImpersonationEligibility(me, impersonateTarget);
+    if (!eligibility.eligible) {
+      setImpersonateErr(eligibility.reason || 'This account is not eligible for Sign in as.');
+      return;
+    }
+
+    setImpersonateErr('');
+    setMsg('');
+    setErr('');
+    setImpersonateBusy(true);
+
+    // Cancel any previous pending handoff listener cleanly.
+    handoffCleanupRef.current?.();
+    handoffCleanupRef.current = null;
+
+    // Open blank same-origin handoff tab inside the direct user click gesture (no tokens in URL).
+    const childTab = window.open(IMPERSONATION_PATH, '_blank');
+    if (!childTab) {
+      setImpersonateBusy(false);
+      setImpersonateErr(
+        'Your browser blocked the new tab. Please allow pop-ups for this site and try again.'
+      );
+      return;
+    }
+
+    let childReady = false;
+    let handoffCode: string | null = null;
+    let delivered = false;
+    let settled = false;
+
+    const cleanup = () => {
+      window.removeEventListener('message', onMessage);
+      window.clearTimeout(timeoutId);
+      handoffCode = null;
+      if (handoffCleanupRef.current === cleanup) {
+        handoffCleanupRef.current = null;
+      }
+    };
+
+    const tryDeliver = () => {
+      if (delivered || !childReady || !handoffCode) return;
+      if (childTab.closed) {
+        cleanup();
+        return;
+      }
+      delivered = true;
+      const codeToSend = handoffCode;
+      handoffCode = null; // drop from parent closure immediately after sending
+      childTab.postMessage(
+        { type: IMPERSONATION_HANDOFF_EVENT, handoff_code: codeToSend },
+        window.location.origin
+      );
+      cleanup();
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (!isTrustedHandoffMessage(event.origin, window.location.origin, event.source, childTab)) {
+        return;
+      }
+      if (event.data?.type === IMPERSONATION_READY_EVENT) {
+        childReady = true;
+        tryDeliver();
+      }
+    };
+
+    const timeoutId = window.setTimeout(() => {
+      if (!settled || !delivered) {
+        cleanup();
+      }
+    }, 20000);
+
+    window.addEventListener('message', onMessage);
+    handoffCleanupRef.current = cleanup;
+
+    try {
+      const res = await invokeEdgeFunction<{
+        ok?: boolean;
+        handoff_code?: string;
+        redirect_path?: string;
+        target?: { full_name?: string; email?: string };
+      }>(sb, 'veritas-admin-ops', {
+        action: 'create_impersonation_handoff',
+        target_user_id: impersonateTarget.id
+      });
+
+      settled = true;
+
+      if (res.error || !res.data?.handoff_code) {
+        const message =
+          res.error ||
+          'The server did not return a single-use session handoff. Make sure the latest veritas-admin-ops Edge Function and impersonation migration are deployed.';
+        if (!childTab.closed) {
+          childTab.postMessage(
+            { type: IMPERSONATION_ERROR_EVENT, message },
+            window.location.origin
+          );
+          try {
+            childTab.close();
+          } catch {
+            // ignore browser close restrictions
+          }
+        }
+        cleanup();
+        setImpersonateErr(message);
+        return;
+      }
+
+      handoffCode = res.data.handoff_code;
+      tryDeliver();
+      setMsg(
+        `Opened a separate authenticated session for ${impersonateTarget.full_name} in a new tab. Your Super Admin session remains active here.`
+      );
+      setImpersonateTarget(null);
+    } catch (caught: any) {
+      const message =
+        caught?.message || 'Could not initiate Sign in as. Please try again.';
+      if (!childTab.closed) {
+        try {
+          childTab.postMessage(
+            { type: IMPERSONATION_ERROR_EVENT, message },
+            window.location.origin
+          );
+          childTab.close();
+        } catch {
+          // ignore
+        }
+      }
+      cleanup();
+      setImpersonateErr(message);
+    } finally {
+      setImpersonateBusy(false);
+    }
+  };
+
   const shown = rows.filter((r) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -183,10 +366,22 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
           title="Accounts & Roles"
           subtitle="Approve or suspend accounts, assign department heads and granular capabilities, and send standard password recovery emails."
           actions={
-            <button type="button" className="vmp-btn is-secondary" onClick={() => void load()}>
-              <RefreshCw size={14} />
-              Refresh
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {isPlatformSuperAdmin ? (
+                <button
+                  type="button"
+                  className="vmp-btn is-secondary"
+                  onClick={() => void openImpersonationLog()}
+                >
+                  <History size={14} />
+                  Impersonation Log
+                </button>
+              ) : null}
+              <button type="button" className="vmp-btn is-secondary" onClick={() => void load()}>
+                <RefreshCw size={14} />
+                Refresh
+              </button>
+            </div>
           }
         />
       </StaggerItem>
@@ -271,14 +466,30 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
                   />
                 </td>
                 <td className="text-right">
-                  <button
-                    type="button"
-                    className="vmp-btn is-secondary is-sm"
-                    onClick={() => setEditing({ ...r, permissions: r.permissions || {} })}
-                  >
-                    <Shield size={13} />
-                    Manage
-                  </button>
+                  <div className="inline-flex items-center justify-end gap-1.5">
+                    {isPlatformSuperAdmin && evaluateImpersonationEligibility(me, r).eligible ? (
+                      <button
+                        type="button"
+                        className="vmp-btn is-secondary is-sm"
+                        onClick={() => {
+                          setImpersonateErr('');
+                          setImpersonateTarget(r);
+                        }}
+                        title={`Open a separate authenticated session as ${r.full_name}`}
+                      >
+                        <LogIn size={13} />
+                        Sign in as
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="vmp-btn is-secondary is-sm"
+                      onClick={() => setEditing({ ...r, permissions: r.permissions || {} })}
+                    >
+                      <Shield size={13} />
+                      Manage
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -475,6 +686,174 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
             </div>
           </form>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(impersonateTarget)}
+        title="Confirm Sign in as"
+        subtitle="Opens a separate, genuine authenticated session in a new browser tab."
+        onClose={() => {
+          if (!impersonateBusy) {
+            setImpersonateTarget(null);
+            setImpersonateErr('');
+          }
+        }}
+        footer={
+          <div className="flex w-full items-center justify-end gap-2">
+            <button
+              type="button"
+              className="vmp-btn is-secondary"
+              disabled={impersonateBusy}
+              onClick={() => {
+                setImpersonateTarget(null);
+                setImpersonateErr('');
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="vmp-btn"
+              disabled={impersonateBusy}
+              aria-busy={impersonateBusy}
+              onClick={() => void handleConfirmImpersonation()}
+            >
+              <LogIn size={14} />
+              {impersonateBusy ? 'Opening session...' : 'Open new tab & sign in'}
+            </button>
+          </div>
+        }
+      >
+        {impersonateTarget ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-black/8 bg-[#FBFBFD] p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[15px] font-semibold text-[#1D1D1F]">
+                    {impersonateTarget.full_name}
+                  </div>
+                  <div className="text-[13px] text-[#6E6E73]">{impersonateTarget.email}</div>
+                </div>
+                <StatusBadge
+                  label={impersonateTarget.role}
+                  tone={
+                    impersonateTarget.role === 'admin'
+                      ? 'accent'
+                      : impersonateTarget.role === 'head'
+                        ? 'info'
+                        : 'neutral'
+                  }
+                />
+              </div>
+              <div className="border-t border-black/6 pt-2 text-[12.5px] text-[#3A3A3C] flex flex-wrap gap-x-4 gap-y-1">
+                <span>
+                  <strong className="font-medium text-[#6E6E73]">Department:</strong>{' '}
+                  {impersonateTarget.department || 'Unassigned'}
+                </span>
+                <span>
+                  <strong className="font-medium text-[#6E6E73]">Position:</strong>{' '}
+                  {impersonateTarget.position || 'Member'}
+                </span>
+                <span>
+                  <strong className="font-medium text-[#6E6E73]">Destination:</strong>{' '}
+                  <code className="font-mono text-[12px] text-[#6B1D2A]">
+                    {resolveImpersonationRedirectPath(impersonateTarget.role)}
+                  </code>
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-black/8 bg-[#F5F5F7] p-3.5 text-[12.5px] leading-relaxed text-[#3A3A3C] space-y-1.5">
+              <p className="m-0">
+                The new tab receives its own independent in-memory session with{' '}
+                <strong>{impersonateTarget.full_name}&apos;s</strong> exact permissions, role, and
+                database access policies.
+              </p>
+              <p className="m-0">
+                Your current Super Admin session in this tab remains active and unaffected. Logging
+                out or closing the new tab will not log you out here.
+              </p>
+              <p className="m-0 text-[#6E6E73]">
+                Start and end timestamps are recorded in the private Super Admin impersonation audit
+                log. Ordinary actions performed in the new tab are attributed to the signed-in
+                account.
+              </p>
+            </div>
+
+            <AnimatedNotice
+              notice={impersonateErr ? { kind: 'danger', text: impersonateErr } : null}
+              onDismiss={() => setImpersonateErr('')}
+            />
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={logOpen}
+        title="Private Impersonation Audit Log"
+        subtitle="Visible exclusively to active Platform Super Admins."
+        size="lg"
+        onClose={() => setLogOpen(false)}
+        footer={
+          <button type="button" className="vmp-btn is-secondary" onClick={() => setLogOpen(false)}>
+            Close
+          </button>
+        }
+      >
+        <div className="space-y-3">
+          <AnimatedNotice notice={logErr ? { kind: 'danger', text: logErr } : null} />
+          {logLoading ? (
+            <p className="m-0 text-[13px] text-[#6E6E73]">Loading private audit records...</p>
+          ) : !logErr && logRows.length === 0 ? (
+            <p className="m-0 text-[13px] text-[#6E6E73]">
+              No impersonation sessions have been recorded yet.
+            </p>
+          ) : logRows.length > 0 ? (
+            <div className="vmp-table-wrap">
+              <table className="vmp-table">
+                <thead>
+                  <tr>
+                    <th>Started</th>
+                    <th>Initiator</th>
+                    <th>Target Account</th>
+                    <th>Status</th>
+                    <th>Ended</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logRows.map((entry) => (
+                    <tr key={entry.id}>
+                      <td className="whitespace-nowrap text-[12px] text-[#6E6E73] tabular-nums">
+                        {new Date(entry.started_at).toLocaleString()}
+                      </td>
+                      <td className="text-[12.5px] text-[#3A3A3C]">{entry.initiator_email}</td>
+                      <td>
+                        <div className="text-[13px] font-medium text-[#1D1D1F]">
+                          {entry.target_full_name}
+                        </div>
+                        <div className="text-[11.5px] text-[#6E6E73]">
+                          {entry.target_email} · {entry.target_role}
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge
+                          label={entry.status === 'active' ? 'Active' : 'Ended'}
+                          tone={entry.status === 'active' ? 'warning' : 'neutral'}
+                          dot
+                        />
+                      </td>
+                      <td className="whitespace-nowrap text-[12px] text-[#6E6E73] tabular-nums">
+                        {entry.ended_at
+                          ? `${new Date(entry.ended_at).toLocaleString()}${entry.end_reason ? ` (${entry.end_reason})` : ''}`
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
       </Modal>
     </StaggerGroup>
   );

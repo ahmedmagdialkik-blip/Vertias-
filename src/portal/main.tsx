@@ -2,7 +2,7 @@ import './design-system.css';
 import { createRoot } from 'react-dom/client';
 import { motion, MotionConfig } from 'motion/react';
 import { APPLE_EASE, AnimatedNotice } from './components/ui/motion';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   mapAuthErrorMessage,
@@ -60,6 +60,18 @@ import {
 } from '../utils/managementLogic';
 import type { SupportAccessSession } from '../utils/supportAccessLogic';
 import {
+  createInMemoryAuthStorage,
+  IMPERSONATION_ERROR_EVENT,
+  IMPERSONATION_HANDOFF_EVENT,
+  IMPERSONATION_PATH,
+  IMPERSONATION_READY_EVENT,
+  isInternalPortalSpaPath,
+  isTrustedHandoffMessage,
+  isValidHandoffCode,
+  resolveImpersonationRedirectPath
+} from '../utils/impersonationLogic';
+import { invokeEdgeFunction } from './components/invokeEdgeFunction';
+import {
   Building2,
   CalendarDays,
   ClipboardList,
@@ -90,9 +102,13 @@ const SUPABASE_KEY =
 const SIGNUP_WELCOME_KEY = 'veritas_signup_welcome_v1';
 const SIGNUP_WELCOME_EVENT = 'veritas-signup-welcome';
 
-const sb: any = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
-});
+const IS_IMPERSONATION_ENTRY = normalizeAuthPath(location.pathname) === IMPERSONATION_PATH;
+
+const sb: any = IS_IMPERSONATION_ENTRY
+  ? null
+  : createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    });
 
 // ---------- Sign in / create account ----------
 
@@ -584,16 +600,16 @@ const DEFAULTS: any = {
   register: { tba: true, link: '' }
 };
 
-function Content({ log }: any) {
+function Content({ log, sb: client = sb }: any) {
   const [rows, setRows] = useState<any[]>([]);
   const [msg, setMsg] = useState<{ kind: 'success' | 'danger'; text: string } | null>(null);
   const [nk, setNk] = useState('');
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await sb.from('site_content').select('*').order('key');
+    const { data } = await client.from('site_content').select('*').order('key');
     setRows(data || []);
-  }, []);
+  }, [client]);
 
   useEffect(() => {
     void load();
@@ -608,7 +624,7 @@ function Content({ log }: any) {
         value = raw;
       }
     }
-    const { error } = await sb
+    const { error } = await client
       .from('site_content')
       .upsert({ key, value, updated_at: new Date().toISOString() });
     setMsg(
@@ -624,7 +640,7 @@ function Content({ log }: any) {
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    const { error } = await sb.from('site_content').delete().eq('key', pendingDelete);
+    const { error } = await client.from('site_content').delete().eq('key', pendingDelete);
     setMsg(
       error
         ? { kind: 'danger', text: error.message }
@@ -775,7 +791,7 @@ function resolvePreferredTab(path: string, tabs: { id: PortalTabId }[]): PortalT
   return tabs[0]?.id || 'my_pass';
 }
 
-function Admin({ me, path }: any) {
+function Admin({ me, path, sb: client = sb, onSignOutOverride, onNavigateHref }: any) {
   const admin = me.role === 'admin';
   const [supportAuthorized, setSupportAuthorized] = useState(false);
   const [activeSupportSession, setActiveSupportSession] =
@@ -790,7 +806,7 @@ function Admin({ me, path }: any) {
     let mounted = true;
     (async () => {
       try {
-        const { data, error } = await sb.rpc('get_support_access_status');
+        const { data, error } = await client.rpc('get_support_access_status');
         if (!mounted || error || !data) return;
         setSupportAuthorized(Boolean(data.authorized));
         if (data.active_session && data.active_session.status === 'active') {
@@ -803,7 +819,7 @@ function Admin({ me, path }: any) {
     return () => {
       mounted = false;
     };
-  }, [admin, me.id]);
+  }, [admin, me.id, client]);
 
   const authorizedTabs = useMemo(
     () => getAuthorizedManagementTabs(me, { supportAuthorized }),
@@ -826,8 +842,8 @@ function Admin({ me, path }: any) {
 
   const log = useCallback(
     (action: string, details: any = {}) =>
-      sb.from('audit_log').insert({ user_id: me.id, action, details }),
-    [me.id]
+      client.from('audit_log').insert({ user_id: me.id, action, details }),
+    [me.id, client]
   );
 
   if (normalizeAuthPath(path) === '/scanner' && !isQrScannerAuthorizedProfile(me)) {
@@ -848,7 +864,7 @@ function Admin({ me, path }: any) {
   if (activeSupportSession) {
     return (
       <SupportSessionOverlay
-        sb={sb}
+        sb={client}
         session={activeSupportSession}
         operatorName={me.full_name || me.email || 'Admin'}
         onSessionEnded={() => setActiveSupportSession(null)}
@@ -897,70 +913,74 @@ function Admin({ me, path }: any) {
       userName={me.full_name || 'Team member'}
       userMeta={me.department ? `${me.position || me.role} · ${me.department}` : me.position || me.role}
       userInitials={initials}
-      onSignOut={() => void sb.auth.signOut()}
+      onSignOut={() => {
+        if (onSignOutOverride) onSignOutOverride();
+        else void client.auth.signOut();
+      }}
+      onNavigate={onNavigateHref}
     >
       <PortalErrorBoundary>
         <div className="admin-layout">
           {tab === 'overview' && (
-            <ExecutiveOverview me={me} sb={sb} onNavigate={(id) => setTab(id)} />
+            <ExecutiveOverview me={me} sb={client} onNavigate={(id) => setTab(id)} />
           )}
           {tab === 'applications' && (
             <ApplicationsReviewView
-              sb={sb}
+              sb={client}
               me={me}
               canIssueHrInvite={canIssueHrInvite}
               onNavigateTab={(id) => setTab(id as PortalTabId)}
             />
           )}
           {tab === 'delegate_applications' && (
-            <DelegateApplicationsReviewView sb={sb} me={me} />
+            <DelegateApplicationsReviewView sb={client} me={me} />
           )}
           {tab === 'applications_management' && (
-            <ApplicationsManagementView sb={sb} log={log} />
+            <ApplicationsManagementView sb={client} log={log} />
           )}
-          {tab === 'hr_invites' && <HrInvitesView sb={sb} me={me} />}
-          {tab === 'email_center' && <EmailCenterView sb={sb} me={me} log={log} />}
+          {tab === 'hr_invites' && <HrInvitesView sb={client} me={me} />}
+          {tab === 'email_center' && <EmailCenterView sb={client} me={me} log={log} />}
           {tab === 'qr_attendance' && (
-            <QrAttendanceView sb={sb} me={me} initialMode="registry" />
+            <QrAttendanceView sb={client} me={me} initialMode="registry" />
           )}
           {tab === 'qr_scanner' && (
-            <QrAttendanceView sb={sb} me={me} initialMode="scanner" />
+            <QrAttendanceView sb={client} me={me} initialMode="scanner" />
           )}
-          {tab === 'my_pass' && <QrAttendanceView sb={sb} me={me} initialMode="pass" />}
+          {tab === 'my_pass' && <QrAttendanceView sb={client} me={me} initialMode="pass" />}
           {tab === 'departments' && (
-            <DepartmentsRegistryView sb={sb} me={me} log={log} />
+            <DepartmentsRegistryView sb={client} me={me} log={log} />
           )}
           {tab === 'committees_management' && (
-            <CommitteesManagementView sb={sb} log={log} />
+            <CommitteesManagementView sb={client} log={log} />
           )}
           {tab === 'conference_cms' && (
             <ConferenceCmsView
-              sb={sb}
+              sb={client}
               log={log}
               siteContentPanel={
                 isCmsAuthorizedProfile(me) ? (
                   <div className="vmp-card vmp-card-pad mt-4">
-                    <Content log={log} />
+                    <Content sb={client} log={log} />
                   </div>
                 ) : undefined
               }
             />
           )}
           {tab === 'accounts' && (
-            <AccountsGovernanceView sb={sb} me={me} log={log} />
+            <AccountsGovernanceView sb={client} me={me} log={log} />
           )}
           {tab === 'support_access' && supportAuthorized && (
             <SupportAccessView
-              sb={sb}
+              sb={client}
               me={me}
               onSessionStarted={(s) => setActiveSupportSession(s)}
             />
           )}
-          {tab === 'roster' && <RosterManagerView sb={sb} log={log} />}
-          {tab === 'signup_emails' && <SignupEmailsView sb={sb} log={log} />}
-          {tab === 'team_cards' && <TeamCardsManagerView sb={sb} log={log} />}
-          {tab === 'announcements' && <AnnouncementsManagerView sb={sb} log={log} />}
-          {tab === 'audit_log' && <AuditLogView sb={sb} />}
+          {tab === 'roster' && <RosterManagerView sb={client} log={log} />}
+          {tab === 'signup_emails' && <SignupEmailsView sb={client} log={log} />}
+          {tab === 'team_cards' && <TeamCardsManagerView sb={client} log={log} />}
+          {tab === 'announcements' && <AnnouncementsManagerView sb={client} log={log} />}
+          {tab === 'audit_log' && <AuditLogView sb={client} />}
         </div>
       </PortalErrorBoundary>
     </DashboardShell>
@@ -1252,8 +1272,424 @@ function App() {
   return <AccountDashboardView sb={sb} me={me} />;
 }
 
+// ---------- Isolated in-memory impersonation tab bootstrap (/impersonate) ----------
+
+function ImpersonationBootstrap() {
+  const isolatedSb: any = useMemo(
+    () =>
+      createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          storage: createInMemoryAuthStorage(),
+          storageKey: 'veritas-impersonation-memory',
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      }),
+    []
+  );
+
+  const [status, setStatus] = useState<'waiting' | 'exchanging' | 'ready' | 'error' | 'ended'>(
+    'waiting'
+  );
+  const [errorText, setErrorText] = useState('');
+  const [session, setSession] = useState<any>(null);
+  const [me, setMe] = useState<any>(null);
+  const [path, setPath] = useState<string>('/account');
+
+  const consumedRef = useRef(false);
+  const endedRef = useRef(false);
+  const sessionRecordIdRef = useRef<string | null>(null);
+  const accessTokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const { data: listener } = isolatedSb.auth.onAuthStateChange((_ev: any, nextSession: any) => {
+      accessTokenRef.current = nextSession?.access_token || null;
+      setSession(nextSession || null);
+    });
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, [isolatedSb]);
+
+  const endSessionRecord = useCallback(
+    async (reason: 'manual_sign_out' | 'tab_closed', keepalive = false) => {
+      if (endedRef.current) return;
+      const recordId = sessionRecordIdRef.current;
+      const token = accessTokenRef.current;
+      if (!recordId || !token) return;
+      endedRef.current = true;
+
+      if (keepalive) {
+        try {
+          void fetch(`${SUPABASE_URL}/functions/v1/veritas-admin-ops`, {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              action: 'end_impersonation_session',
+              session_record_id: recordId,
+              end_reason: reason
+            })
+          });
+        } catch {
+          // ignore network errors on tab close
+        }
+        return;
+      }
+
+      try {
+        await invokeEdgeFunction(isolatedSb, 'veritas-admin-ops', {
+          action: 'end_impersonation_session',
+          session_record_id: recordId,
+          end_reason: reason
+        });
+      } catch {
+        // continue signing out locally even if audit update fails
+      }
+    },
+    [isolatedSb]
+  );
+
+  useEffect(() => {
+    const onPageHide = () => {
+      void endSessionRecord('tab_closed', true);
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [endSessionRecord]);
+
+  const handleSpaNavigate = useCallback((href: string) => {
+    const spaPath = isInternalPortalSpaPath(href, window.location.origin);
+    if (spaPath) {
+      window.history.pushState(null, '', spaPath);
+      setPath(spaPath);
+      return;
+    }
+    window.location.href = href;
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const onPopState = () => {
+      const next = normalizeAuthPath(location.pathname);
+      if (next === '/admin' || next === '/eb' || next === '/account' || next === '/pass' || next === '/scanner') {
+        setPath(next);
+      }
+    };
+    const onDocumentClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== '_self') return;
+      const spaPath = isInternalPortalSpaPath(anchor.getAttribute('href'), window.location.origin);
+      if (!spaPath) return;
+      event.preventDefault();
+      window.history.pushState(null, '', spaPath);
+      setPath(spaPath);
+    };
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('click', onDocumentClick, true);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('click', onDocumentClick, true);
+    };
+  }, [status]);
+
+  useEffect(() => {
+    if (consumedRef.current) return;
+    const opener = window.opener;
+    if (!opener || opener.closed) {
+      setStatus('error');
+      setErrorText(
+        'This tab must be opened using "Sign in as" from the Super Admin accounts panel.'
+      );
+      return;
+    }
+
+    let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      if (!consumedRef.current && !cancelled) {
+        setStatus('error');
+        setErrorText(
+          'No session handoff was received in time. Return to the Super Admin tab and try again.'
+        );
+      }
+    }, 15000);
+
+    const onMessage = async (event: MessageEvent) => {
+      if (
+        !isTrustedHandoffMessage(
+          event.origin,
+          window.location.origin,
+          event.source,
+          opener
+        )
+      ) {
+        return;
+      }
+
+      if (event.data?.type === IMPERSONATION_ERROR_EVENT) {
+        if (consumedRef.current || cancelled) return;
+        consumedRef.current = true;
+        window.clearTimeout(timeoutId);
+        setStatus('error');
+        setErrorText(
+          String(event.data?.message || 'Could not start the requested session.')
+        );
+        return;
+      }
+
+      if (event.data?.type !== IMPERSONATION_HANDOFF_EVENT) return;
+      const handoffCode = event.data?.handoff_code;
+      if (consumedRef.current || cancelled) return;
+      if (!isValidHandoffCode(handoffCode)) {
+        consumedRef.current = true;
+        window.clearTimeout(timeoutId);
+        setStatus('error');
+        setErrorText('The received session handoff code was invalid.');
+        return;
+      }
+
+      consumedRef.current = true;
+      window.clearTimeout(timeoutId);
+      setStatus('exchanging');
+
+      const res = await invokeEdgeFunction<{
+        ok?: boolean;
+        impersonation_session_id?: string | null;
+        redirect_path?: string;
+        session?: { access_token?: string; refresh_token?: string };
+        target?: { id?: string; role?: string };
+      }>(isolatedSb, 'veritas-admin-ops', {
+        action: 'consume_impersonation_handoff',
+        handoff_code: handoffCode
+      });
+
+      if (cancelled) return;
+
+      const accessToken = res.data?.session?.access_token;
+      const refreshToken = res.data?.session?.refresh_token;
+      if (res.error || !accessToken || !refreshToken) {
+        setStatus('error');
+        setErrorText(
+          res.error ||
+            'Could not establish a genuine authenticated session. Make sure the latest veritas-admin-ops Edge Function and impersonation migration are deployed.'
+        );
+        return;
+      }
+
+      const { data: setData, error: setErr } = await isolatedSb.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+      if (cancelled) return;
+      if (setErr || !setData?.session?.user?.id) {
+        setStatus('error');
+        setErrorText(setErr?.message || 'Could not activate the authenticated session.');
+        return;
+      }
+
+      sessionRecordIdRef.current = res.data?.impersonation_session_id || null;
+      accessTokenRef.current = setData.session.access_token;
+      endedRef.current = false;
+
+      const { data: profile, error: profErr } = await isolatedSb
+        .from('profiles')
+        .select('*')
+        .eq('id', setData.session.user.id)
+        .maybeSingle();
+
+      if (cancelled) return;
+      if (profErr || !profile || profile.active !== true) {
+        await endSessionRecord('manual_sign_out', false);
+        await isolatedSb.auth.signOut({ scope: 'local' });
+        setStatus('error');
+        setErrorText(
+          profErr?.message || 'Target account profile is unavailable or no longer active.'
+        );
+        return;
+      }
+
+      const redirectPath =
+        res.data?.redirect_path === '/admin' || res.data?.redirect_path === '/account'
+          ? res.data.redirect_path
+          : resolveImpersonationRedirectPath(profile.role);
+
+      window.history.replaceState(null, '', redirectPath);
+      setSession(setData.session);
+      setMe(profile);
+      setPath(redirectPath);
+      setStatus('ready');
+    };
+
+    window.addEventListener('message', onMessage);
+    try {
+      opener.postMessage({ type: IMPERSONATION_READY_EVENT }, window.location.origin);
+    } catch {
+      window.clearTimeout(timeoutId);
+      setStatus('error');
+      setErrorText('Could not reach the Super Admin tab to complete handoff.');
+    }
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('message', onMessage);
+    };
+  }, [isolatedSb, endSessionRecord]);
+
+  const handleSignOut = useCallback(async () => {
+    await endSessionRecord('manual_sign_out', false);
+    try {
+      await isolatedSb.auth.signOut({ scope: 'local' });
+    } catch {
+      // ensure local state clears cleanly even on network failure
+    }
+    sessionRecordIdRef.current = null;
+    accessTokenRef.current = null;
+    setSession(null);
+    setMe(null);
+    setStatus('ended');
+  }, [isolatedSb, endSessionRecord]);
+
+  if (status === 'waiting' || status === 'exchanging') {
+    return (
+      <div className="vmp-auth-wrap">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.24, ease: APPLE_EASE }}
+          className="text-center"
+        >
+          <img
+            src="/logo.png"
+            alt="Veritas MUN"
+            className="mx-auto mb-3 h-10 w-10 rounded-xl border border-black/10 object-cover animate-pulse"
+          />
+          <p className="m-0 text-[13px] font-medium text-[#6E6E73]">
+            {status === 'waiting'
+              ? 'Preparing isolated session...'
+              : 'Starting authenticated session...'}
+          </p>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="vmp-auth-wrap">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
+          <h2>Could not sign in</h2>
+          <p>{errorText}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="vmp-btn" onClick={() => window.close()}>
+              Close tab
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (status === 'ended') {
+    return (
+      <div className="vmp-auth-wrap">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
+          <h2>Session ended</h2>
+          <p>
+            You signed out of this isolated tab. Your original Super Admin tab remains signed in.
+            You may close this tab now.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="vmp-btn" onClick={() => window.close()}>
+              Close tab
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  const gate = resolvePortalGate({
+    sessionLoading: false,
+    hasSession: Boolean(session),
+    isRecovery: false,
+    profileLoading: false,
+    profileError: null,
+    profile: me,
+    pathname: path
+  });
+
+  if (gate === 'access_denied') {
+    return (
+      <div className="vmp-auth-wrap">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.26, ease: APPLE_EASE }}
+          className="vmp-auth-card"
+        >
+          <h2>Access denied</h2>
+          <p>This area is for the Secretariat, IT and department heads.</p>
+          <div className="flex flex-wrap gap-2">
+            <a className="vmp-btn" href="/account">My account</a>
+            <a className="vmp-btn is-secondary" href="/pass">My QR Pass</a>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (gate === 'admin') {
+    return (
+      <Admin
+        sb={isolatedSb}
+        me={me}
+        path={path}
+        onSignOutOverride={() => void handleSignOut()}
+        onNavigateHref={handleSpaNavigate}
+      />
+    );
+  }
+
+  return (
+    <AccountDashboardView
+      sb={isolatedSb}
+      me={me}
+      onSignOut={() => void handleSignOut()}
+      onNavigate={handleSpaNavigate}
+    />
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <MotionConfig reducedMotion="user">
-    <App />
+    {IS_IMPERSONATION_ENTRY ? <ImpersonationBootstrap /> : <App />}
   </MotionConfig>
 );

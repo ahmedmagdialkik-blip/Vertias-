@@ -22,7 +22,17 @@ interface AnnouncementRow {
   created_at?: string;
 }
 
-export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
+export function AccountDashboardView({
+  sb,
+  me,
+  onSignOut,
+  onNavigate
+}: {
+  sb: any;
+  me: any;
+  onSignOut?: () => void;
+  onNavigate?: (href: string) => void;
+}) {
   const [section, setSection] = useState<'overview' | 'announcements' | 'security'>('overview');
   const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
   const [loadingAnn, setLoadingAnn] = useState(true);
@@ -146,7 +156,11 @@ export function AccountDashboardView({ sb, me }: { sb: any; me: any }) {
       userName={me.full_name || 'Team Member'}
       userMeta={me.department ? `${me.position || roleLabel} · ${me.department}` : me.position || roleLabel}
       userInitials={initials}
-      onSignOut={() => void sb.auth.signOut()}
+      onSignOut={() => {
+        if (onSignOut) onSignOut();
+        else void sb.auth.signOut();
+      }}
+      onNavigate={onNavigate}
     >
       {section === 'overview' ? (
         <StaggerGroup className="vmp-page">
