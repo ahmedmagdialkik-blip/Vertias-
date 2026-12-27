@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildImpersonationHandoffLaunchUrl,
   buildImpersonationHandoffUrl,
   createInMemoryAuthStorage,
   evaluateImpersonationEligibility,
+  extractHandoffCodeFromHash,
   isInternalPortalSpaPath,
   isPlatformSuperAdminProfile,
   isTrustedHandoffMessage,
@@ -128,4 +130,17 @@ test('isUsablePopupWindow rejects null, undefined, and closed window references'
   assert.equal(isUsablePopupWindow({ closed: true }), false);
   assert.equal(isUsablePopupWindow({ closed: false }), true);
   assert.equal(isUsablePopupWindow({}), true);
+});
+
+test('hash-fragment handoff URL encodes only validated 64-hex single-use code with no query string', () => {
+  const validCode = 'b'.repeat(64);
+  const launchUrl = buildImpersonationHandoffLaunchUrl('https://veritasmun.org', validCode);
+  assert.equal(launchUrl, `https://veritasmun.org/impersonate#handoff=${validCode}`);
+  assert.equal(launchUrl.includes('?'), false);
+  assert.equal(extractHandoffCodeFromHash(`#handoff=${validCode}`), validCode);
+  assert.equal(extractHandoffCodeFromHash(`handoff=${validCode.toUpperCase()}`), validCode);
+  assert.equal(extractHandoffCodeFromHash('#handoff=short'), null);
+  assert.equal(extractHandoffCodeFromHash('#access_token=secret'), null);
+  assert.equal(extractHandoffCodeFromHash(''), null);
+  assert.throws(() => buildImpersonationHandoffLaunchUrl('https://veritasmun.org', 'invalid-code'));
 });

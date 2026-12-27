@@ -127,6 +127,34 @@ export function isUsablePopupWindow(
   return Boolean(win && !win.closed);
 }
 
+export function isEmbeddedFrame(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.self !== window.top;
+  } catch {
+    // Cross-origin frame access throws SecurityError, which means we are embedded.
+    return true;
+  }
+}
+
+export function buildImpersonationHandoffLaunchUrl(origin: string, handoffCode: string): string {
+  if (!isValidHandoffCode(handoffCode)) {
+    throw new Error('Cannot build launch URL with an invalid handoff code.');
+  }
+  const url = new URL(IMPERSONATION_PATH, origin);
+  url.search = '';
+  url.hash = `handoff=${handoffCode.trim().toLowerCase()}`;
+  return url.toString();
+}
+
+export function extractHandoffCodeFromHash(hash: string | null | undefined): string | null {
+  if (!hash) return null;
+  const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (!raw) return null;
+  const params = new URLSearchParams(raw);
+  const code = (params.get('handoff') || '').trim();
+  return isValidHandoffCode(code) ? code.toLowerCase() : null;
+}
+
 export function isInternalPortalSpaPath(href: string | null | undefined, origin: string): string | null {
   if (!href) return null;
   try {

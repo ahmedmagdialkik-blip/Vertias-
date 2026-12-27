@@ -61,6 +61,7 @@ import {
 import type { SupportAccessSession } from '../utils/supportAccessLogic';
 import {
   createInMemoryAuthStorage,
+  extractHandoffCodeFromHash,
   IMPERSONATION_ERROR_EVENT,
   IMPERSONATION_HANDOFF_EVENT,
   IMPERSONATION_PATH,
@@ -1410,63 +1411,14 @@ function ImpersonationBootstrap() {
     };
   }, [status]);
 
+  const hasOpenerRef = useRef<boolean>(Boolean(typeof window !== 'undefined' && window.opener && !window.opener.closed));
+
   useEffect(() => {
     if (consumedRef.current) return;
-    const opener = window.opener;
-    if (!opener || opener.closed) {
-      setStatus('error');
-      setErrorText(
-        'This tab must be opened using "Sign in as" from the Super Admin accounts panel.'
-      );
-      return;
-    }
-
     let cancelled = false;
-    const timeoutId = window.setTimeout(() => {
-      if (!consumedRef.current && !cancelled) {
-        setStatus('error');
-        setErrorText(
-          'No session handoff was received in time. Return to the Super Admin tab and try again.'
-        );
-      }
-    }, 15000);
 
-    const onMessage = async (event: MessageEvent) => {
-      if (
-        !isTrustedHandoffMessage(
-          event.origin,
-          window.location.origin,
-          event.source,
-          opener
-        )
-      ) {
-        return;
-      }
-
-      if (event.data?.type === IMPERSONATION_ERROR_EVENT) {
-        if (consumedRef.current || cancelled) return;
-        consumedRef.current = true;
-        window.clearTimeout(timeoutId);
-        setStatus('error');
-        setErrorText(
-          String(event.data?.message || 'Could not start the requested session.')
-        );
-        return;
-      }
-
-      if (event.data?.type !== IMPERSONATION_HANDOFF_EVENT) return;
-      const handoffCode = event.data?.handoff_code;
-      if (consumedRef.current || cancelled) return;
-      if (!isValidHandoffCode(handoffCode)) {
-        consumedRef.current = true;
-        window.clearTimeout(timeoutId);
-        setStatus('error');
-        setErrorText('The received session handoff code was invalid.');
-        return;
-      }
-
+    const exchangeHandoffCode = async (handoffCode: string) => {
       consumedRef.current = true;
-      window.clearTimeout(timeoutId);
       setStatus('exchanging');
 
       const res = await invokeEdgeFunction<{
@@ -1488,7 +1440,7 @@ function ImpersonationBootstrap() {
         setStatus('error');
         setErrorText(
           res.error ||
-            'Could not establish a genuine authenticated session. Make sure the latest veritas-admin-ops Edge Function and impersonation migration are deployed.'
+            'Could not establish a genuine authenticated session. This handoff link may have expired or already been used.'
         );
         return;
       }
@@ -1535,6 +1487,77 @@ function ImpersonationBootstrap() {
       setMe(profile);
       setPath(redirectPath);
       setStatus('ready');
+    };
+
+    // Priority B / C path: single-use, 60s expiring handoff code passed in URL fragment
+    // (never sent to servers or logged; stripped synchronously before any network request).
+    const rawHash = window.location.hash;
+    const fragmentCode = extractHandoffCodeFromHash(rawHash);
+    if (rawHash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    if (fragmentCode) {
+      void exchangeHandoffCode(fragmentCode);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    // Priority A path: trusted same-origin postMessage handoff from parent tab.
+    const opener = window.opener;
+    if (!opener || opener.closed) {
+      setStatus('error');
+      setErrorText(
+        'This Sign in as link is missing, expired, or has already been used. Open the Super Admin accounts panel and try again.'
+      );
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      if (!consumedRef.current && !cancelled) {
+        setStatus('error');
+        setErrorText(
+          'No session handoff was received in time. Return to the Super Admin tab and try again.'
+        );
+      }
+    }, 15000);
+
+    const onMessage = async (event: MessageEvent) => {
+      if (
+        !isTrustedHandoffMessage(
+          event.origin,
+          window.location.origin,
+          event.source,
+          opener
+        )
+      ) {
+        return;
+      }
+
+      if (event.data?.type === IMPERSONATION_ERROR_EVENT) {
+        if (consumedRef.current || cancelled) return;
+        consumedRef.current = true;
+        window.clearTimeout(timeoutId);
+        setStatus('error');
+        setErrorText(
+          String(event.data?.message || 'Could not start the requested session.')
+        );
+        return;
+      }
+
+      if (event.data?.type !== IMPERSONATION_HANDOFF_EVENT) return;
+      const handoffCode = event.data?.handoff_code;
+      if (consumedRef.current || cancelled) return;
+      if (!isValidHandoffCode(handoffCode)) {
+        consumedRef.current = true;
+        window.clearTimeout(timeoutId);
+        setStatus('error');
+        setErrorText('The received session handoff code was invalid.');
+        return;
+      }
+
+      window.clearTimeout(timeoutId);
+      await exchangeHandoffCode(handoffCode);
     };
 
     window.addEventListener('message', onMessage);
@@ -1603,9 +1626,24 @@ function ImpersonationBootstrap() {
           <h2>Could not sign in</h2>
           <p>{errorText}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className="vmp-btn" onClick={() => window.close()}>
-              Close tab
-            </button>
+            {hasOpenerRef.current ? (
+              <button type="button" className="vmp-btn" onClick={() => window.close()}>
+                Close tab
+              </button>
+            ) : (
+              <>
+                <a href="/admin" className="vmp-btn">
+                  Return to Super Admin panel
+                </a>
+                <button
+                  type="button"
+                  className="vmp-btn is-secondary"
+                  onClick={() => window.close()}
+                >
+                  Close tab
+                </button>
+              </>
+            )}
           </div>
         </motion.div>
       </div>
@@ -1623,13 +1661,28 @@ function ImpersonationBootstrap() {
         >
           <h2>Session ended</h2>
           <p>
-            You signed out of this isolated tab. Your original Super Admin tab remains signed in.
-            You may close this tab now.
+            You signed out of this isolated session. Your original Super Admin sign-in remains
+            intact.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className="vmp-btn" onClick={() => window.close()}>
-              Close tab
-            </button>
+            {hasOpenerRef.current ? (
+              <button type="button" className="vmp-btn" onClick={() => window.close()}>
+                Close tab
+              </button>
+            ) : (
+              <>
+                <a href="/admin" className="vmp-btn">
+                  Return to Super Admin panel
+                </a>
+                <button
+                  type="button"
+                  className="vmp-btn is-secondary"
+                  onClick={() => window.close()}
+                >
+                  Close tab
+                </button>
+              </>
+            )}
           </div>
         </motion.div>
       </div>

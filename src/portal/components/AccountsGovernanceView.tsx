@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { History, KeyRound, LogIn, Mail, RefreshCw, Shield, UserCheck } from 'lucide-react';
+import { ExternalLink, History, KeyRound, LogIn, Mail, RefreshCw, Shield, UserCheck } from 'lucide-react';
 import { invokeEdgeFunction } from './invokeEdgeFunction';
 import {
   Modal,
@@ -9,10 +9,12 @@ import {
 } from './ui/UiPrimitives';
 import { AnimatedNotice, AnimatedSwitch, StaggerGroup, StaggerItem } from './ui/motion';
 import {
+  buildImpersonationHandoffLaunchUrl,
   buildImpersonationHandoffUrl,
   evaluateImpersonationEligibility,
   IMPERSONATION_HANDOFF_EVENT,
   IMPERSONATION_READY_EVENT,
+  isEmbeddedFrame,
   isTrustedHandoffMessage,
   isUsablePopupWindow,
   resolveImpersonationRedirectPath,
@@ -48,14 +50,38 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
   const [impersonateTarget, setImpersonateTarget] = useState<any | null>(null);
   const [impersonateBusy, setImpersonateBusy] = useState(false);
   const [impersonateErr, setImpersonateErr] = useState('');
+  const [pendingHandoff, setPendingHandoff] = useState<{
+    targetId: string;
+    targetName: string;
+    launchUrl: string;
+    expiresAtMs: number;
+    launched: boolean;
+  } | null>(null);
+  const [handoffSecondsLeft, setHandoffSecondsLeft] = useState(0);
+  const [sameTabConfirmOpen, setSameTabConfirmOpen] = useState(false);
   const handoffCleanupRef = useRef<(() => void) | null>(null);
   const impersonateInFlightRef = useRef(false);
+  const popupBlockedRef = useRef(false);
 
   // Private Super Admin impersonation audit viewer
   const [logOpen, setLogOpen] = useState(false);
   const [logLoading, setLogLoading] = useState(false);
   const [logErr, setLogErr] = useState('');
   const [logRows, setLogRows] = useState<ImpersonationSessionRecord[]>([]);
+
+  useEffect(() => {
+    if (!pendingHandoff || pendingHandoff.launched) {
+      setHandoffSecondsLeft(0);
+      return;
+    }
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((pendingHandoff.expiresAtMs - Date.now()) / 1000));
+      setHandoffSecondsLeft(remaining);
+    };
+    update();
+    const timer = window.setInterval(update, 500);
+    return () => window.clearInterval(timer);
+  }, [pendingHandoff]);
 
   useEffect(() => {
     return () => {
@@ -262,6 +288,73 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     }
   };
 
+  const closeImpersonationModal = () => {
+    if (impersonateBusy) return;
+    setImpersonateTarget(null);
+    setImpersonateErr('');
+    setPendingHandoff(null);
+    setSameTabConfirmOpen(false);
+  };
+
+  const requestServerHandoff = async (
+    targetId: string
+  ): Promise<{ handoffCode?: string; expiresAtMs?: number; error?: string }> => {
+    const res = await invokeEdgeFunction<{
+      ok?: boolean;
+      handoff_code?: string;
+      expires_at?: string;
+      redirect_path?: string;
+      target?: { full_name?: string; email?: string };
+    }>(sb, 'veritas-admin-ops', {
+      action: 'create_impersonation_handoff',
+      target_user_id: targetId
+    });
+
+    if (res.error || !res.data?.handoff_code) {
+      return {
+        error:
+          res.error ||
+          'The server did not return a single-use session handoff. Please try again.'
+      };
+    }
+
+    const parsedExpiry = res.data.expires_at ? Date.parse(res.data.expires_at) : NaN;
+    const expiresAtMs = Number.isFinite(parsedExpiry) ? parsedExpiry : Date.now() + 60_000;
+    return { handoffCode: res.data.handoff_code, expiresAtMs };
+  };
+
+  const prepareDirectHandoff = async (target: any) => {
+    setImpersonateErr('');
+    setMsg('');
+    setErr('');
+    setSameTabConfirmOpen(false);
+    setPendingHandoff(null);
+    setImpersonateBusy(true);
+    try {
+      const result = await requestServerHandoff(target.id);
+      if (result.error || !result.handoffCode) {
+        setImpersonateErr(result.error || 'Could not create a secure Sign in as handoff.');
+        return;
+      }
+      const launchUrl = buildImpersonationHandoffLaunchUrl(
+        window.location.origin,
+        result.handoffCode
+      );
+      setPendingHandoff({
+        targetId: target.id,
+        targetName: target.full_name || target.email || 'selected account',
+        launchUrl,
+        expiresAtMs: result.expiresAtMs || Date.now() + 60_000,
+        launched: false
+      });
+    } catch (caught: any) {
+      setImpersonateErr(caught?.message || 'Could not initiate Sign in as. Please try again.');
+    } finally {
+      impersonateInFlightRef.current = false;
+      setImpersonateBusy(false);
+    }
+  };
+
   const handleConfirmImpersonation = async () => {
     if (!impersonateTarget || impersonateBusy || impersonateInFlightRef.current) return;
     const target = impersonateTarget;
@@ -274,22 +367,33 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     // Synchronous duplicate-click guard before opening any tab or starting any request.
     impersonateInFlightRef.current = true;
 
-    // 1. Open a blank tab synchronously inside the direct user click handler (no async beforehand).
-    const childTab = window.open('about:blank', '_blank');
+    // Priority B: If window.open was already blocked in this environment, do NOT retry it.
+    if (popupBlockedRef.current) {
+      await prepareDirectHandoff(target);
+      return;
+    }
 
-    // 2. Immediately verify the browser returned an open window reference.
+    // Priority A: Open a blank tab synchronously inside the direct user click handler.
+    let childTab: Window | null = null;
+    try {
+      childTab = window.open('about:blank', '_blank');
+    } catch {
+      childTab = null;
+    }
+
+    // If blocked (e.g., embedded preview or pop-up blocker), switch immediately to Priority B
+    // so the user gets a direct, user-initiated handoff link instead of a dead-end error.
     if (!isUsablePopupWindow(childTab)) {
-      impersonateInFlightRef.current = false;
-      setImpersonateBusy(false);
-      setImpersonateErr(
-        'Your browser prevented opening a new tab, so no Sign in as session was started. If you are viewing an embedded preview, open the portal directly in a browser tab and try again.'
-      );
+      popupBlockedRef.current = true;
+      await prepareDirectHandoff(target);
       return;
     }
 
     setImpersonateErr('');
     setMsg('');
     setErr('');
+    setPendingHandoff(null);
+    setSameTabConfirmOpen(false);
     setImpersonateBusy(true);
 
     // Cancel any previous pending handoff listener cleanly.
@@ -356,24 +460,11 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
     handoffCleanupRef.current = cleanup;
 
     try {
-      // 3. Perform secure server-side impersonation to obtain a single-use, short-lived handoff code.
-      const res = await invokeEdgeFunction<{
-        ok?: boolean;
-        handoff_code?: string;
-        redirect_path?: string;
-        target?: { full_name?: string; email?: string };
-      }>(sb, 'veritas-admin-ops', {
-        action: 'create_impersonation_handoff',
-        target_user_id: target.id
-      });
-
-      if (res.error || !res.data?.handoff_code) {
-        const message =
-          res.error ||
-          'The server did not return a single-use session handoff. Make sure the latest veritas-admin-ops Edge Function and impersonation migration are deployed.';
+      const result = await requestServerHandoff(target.id);
+      if (result.error || !result.handoffCode) {
         closeChildTabSafely(childTab);
         cleanup();
-        setImpersonateErr(message);
+        setImpersonateErr(result.error || 'Could not create a secure Sign in as handoff.');
         return;
       }
 
@@ -385,9 +476,9 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
         return;
       }
 
-      handoffCode = res.data.handoff_code;
+      handoffCode = result.handoffCode;
 
-      // 4. Navigate the already-opened blank tab to the clean handoff URL (no tokens/codes in URL).
+      // Navigate the already-opened blank tab to the clean handoff URL (zero tokens/codes in URL).
       const handoffUrl = buildImpersonationHandoffUrl(window.location.origin);
       try {
         childTab.location.replace(handoffUrl);
@@ -395,7 +486,7 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
         childTab.location.href = handoffUrl;
       }
 
-      // Start the handoff delivery timeout after navigation begins so cold starts never race it.
+      // Start delivery timeout after navigation begins so cold starts never race it.
       timeoutId = window.setTimeout(() => {
         if (!delivered) {
           closeChildTabSafely(childTab);
@@ -764,37 +855,89 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
       <Modal
         open={Boolean(impersonateTarget)}
         title="Confirm Sign in as"
-        subtitle="Opens a separate, genuine authenticated session in a new browser tab."
-        onClose={() => {
-          if (!impersonateBusy) {
-            setImpersonateTarget(null);
-            setImpersonateErr('');
-          }
-        }}
+        subtitle="Opens a separate, genuine authenticated session with the target account's exact permissions."
+        onClose={closeImpersonationModal}
         footer={
-          <div className="flex w-full items-center justify-end gap-2">
-            <button
-              type="button"
-              className="vmp-btn is-secondary"
-              disabled={impersonateBusy}
-              onClick={() => {
-                setImpersonateTarget(null);
-                setImpersonateErr('');
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="vmp-btn"
-              disabled={impersonateBusy}
-              aria-busy={impersonateBusy}
-              onClick={() => void handleConfirmImpersonation()}
-            >
-              <LogIn size={14} />
-              {impersonateBusy ? 'Opening session...' : 'Open new tab & sign in'}
-            </button>
-          </div>
+          pendingHandoff ? (
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <a
+                href={`${window.location.origin}/admin`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vmp-btn is-subtle is-sm"
+              >
+                <ExternalLink size={13} />
+                Open portal in new tab
+              </a>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  className="vmp-btn is-secondary"
+                  disabled={impersonateBusy}
+                  onClick={closeImpersonationModal}
+                >
+                  Close
+                </button>
+                {pendingHandoff.launched || handoffSecondsLeft <= 0 ? (
+                  <button
+                    type="button"
+                    className="vmp-btn"
+                    disabled={impersonateBusy}
+                    aria-busy={impersonateBusy}
+                    onClick={() => {
+                      if (!impersonateTarget || impersonateInFlightRef.current) return;
+                      impersonateInFlightRef.current = true;
+                      void prepareDirectHandoff(impersonateTarget);
+                    }}
+                  >
+                    <RefreshCw size={14} />
+                    {impersonateBusy ? 'Generating...' : 'Generate fresh link'}
+                  </button>
+                ) : (
+                  <a
+                    href={pendingHandoff.launchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="vmp-btn"
+                    onClick={() => {
+                      setPendingHandoff((prev) => (prev ? { ...prev, launched: true } : null));
+                      setMsg(
+                        `Opened a single-use Sign in as link for ${pendingHandoff.targetName} in a new tab. Your Super Admin session remains active here.`
+                      );
+                    }}
+                  >
+                    <ExternalLink size={14} />
+                    Continue to impersonated account
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex w-full items-center justify-end gap-2">
+              <button
+                type="button"
+                className="vmp-btn is-secondary"
+                disabled={impersonateBusy}
+                onClick={closeImpersonationModal}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="vmp-btn"
+                disabled={impersonateBusy}
+                aria-busy={impersonateBusy}
+                onClick={() => void handleConfirmImpersonation()}
+              >
+                <LogIn size={14} />
+                {impersonateBusy
+                  ? 'Preparing session...'
+                  : popupBlockedRef.current
+                    ? 'Prepare Sign in as link'
+                    : 'Open new tab & sign in'}
+              </button>
+            </div>
+          )
         }
       >
         {impersonateTarget ? (
@@ -836,22 +979,100 @@ export const AccountsGovernanceView: React.FC<AccountsGovernanceViewProps> = ({ 
               </div>
             </div>
 
-            <div className="rounded-xl border border-black/8 bg-[#F5F5F7] p-3.5 text-[12.5px] leading-relaxed text-[#3A3A3C] space-y-1.5">
-              <p className="m-0">
-                The new tab receives its own independent in-memory session with{' '}
-                <strong>{impersonateTarget.full_name}&apos;s</strong> exact permissions, role, and
-                database access policies.
-              </p>
-              <p className="m-0">
-                Your current Super Admin session in this tab remains active and unaffected. Logging
-                out or closing the new tab will not log you out here.
-              </p>
-              <p className="m-0 text-[#6E6E73]">
-                Start and end timestamps are recorded in the private Super Admin impersonation audit
-                log. Ordinary actions performed in the new tab are attributed to the signed-in
-                account.
-              </p>
-            </div>
+            {pendingHandoff ? (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-black/8 bg-[#F5F5F7] p-3.5 text-[12.5px] leading-relaxed text-[#3A3A3C] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-[#1D1D1F]">
+                      {pendingHandoff.launched
+                        ? 'Single-use link opened'
+                        : handoffSecondsLeft <= 0
+                          ? 'Handoff link expired'
+                          : 'Secure handoff ready'}
+                    </strong>
+                    {!pendingHandoff.launched ? (
+                      <StatusBadge
+                        label={handoffSecondsLeft > 0 ? `Expires in ${handoffSecondsLeft}s` : 'Expired'}
+                        tone={handoffSecondsLeft > 15 ? 'success' : handoffSecondsLeft > 0 ? 'warning' : 'danger'}
+                        dot
+                      />
+                    ) : null}
+                  </div>
+                  <p className="m-0">
+                    {pendingHandoff.launched
+                      ? `The single-use link for ${pendingHandoff.targetName} was launched in a new tab. Your Super Admin session remains active here.`
+                      : handoffSecondsLeft <= 0
+                        ? 'For security, this single-use handoff expired before it was opened. Generate a fresh link to continue.'
+                        : isEmbeddedFrame()
+                          ? 'This embedded preview blocked automatic tab opening. Click Continue to impersonated account below to open the genuine isolated session directly in a new tab.'
+                          : 'Your browser blocked automatic tab opening. Click Continue to impersonated account below to open the genuine isolated session directly in a new tab.'}
+                  </p>
+                </div>
+
+                {!pendingHandoff.launched && handoffSecondsLeft > 0 ? (
+                  sameTabConfirmOpen ? (
+                    <div className="rounded-xl border border-[#B26A00]/25 bg-[#FFF8EB] p-3.5 text-[12.5px] leading-relaxed text-[#6E4400] space-y-2.5">
+                      <p className="m-0 font-semibold text-[#5A3800]">
+                        Leave the Super Admin panel in this tab?
+                      </p>
+                      <p className="m-0">
+                        This tab will navigate away from the Super Admin panel to{' '}
+                        <strong>{pendingHandoff.targetName}&apos;s</strong> dashboard using an
+                        isolated in-memory session. Your Super Admin sign-in remains saved in
+                        browser storage; signing out or returning to <code>/admin</code> brings
+                        back the Super Admin panel.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          className="vmp-btn is-sm"
+                          onClick={() => {
+                            window.location.assign(pendingHandoff.launchUrl);
+                          }}
+                        >
+                          Leave Super Admin panel &amp; sign in here
+                        </button>
+                        <button
+                          type="button"
+                          className="vmp-btn is-secondary is-sm"
+                          onClick={() => setSameTabConfirmOpen(false)}
+                        >
+                          Keep Super Admin panel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6E6E73]">
+                      <span>If new tabs remain blocked by this environment:</span>
+                      <button
+                        type="button"
+                        className="font-medium text-[#6B1D2A] hover:underline"
+                        onClick={() => setSameTabConfirmOpen(true)}
+                      >
+                        Open in this tab instead
+                      </button>
+                    </div>
+                  )
+                ) : null}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-black/8 bg-[#F5F5F7] p-3.5 text-[12.5px] leading-relaxed text-[#3A3A3C] space-y-1.5">
+                <p className="m-0">
+                  The new tab receives its own independent in-memory session with{' '}
+                  <strong>{impersonateTarget.full_name}&apos;s</strong> exact permissions, role, and
+                  database access policies.
+                </p>
+                <p className="m-0">
+                  Your current Super Admin session in this tab remains active and unaffected. Logging
+                  out or closing the new tab will not log you out here.
+                </p>
+                <p className="m-0 text-[#6E6E73]">
+                  Start and end timestamps are recorded in the private Super Admin impersonation audit
+                  log. Ordinary actions performed in the new tab are attributed to the signed-in
+                  account.
+                </p>
+              </div>
+            )}
 
             <AnimatedNotice
               notice={impersonateErr ? { kind: 'danger', text: impersonateErr } : null}
