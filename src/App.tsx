@@ -7,6 +7,7 @@ import { AdminPage } from './pages/AdminPage';
 import { DelegateApplicationPage } from './pages/DelegateApplicationPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
+import { ItTeamNoticePage } from './pages/ItTeamNoticePage';
 import type { TeamCardRow } from './types/database';
 import { normalizeCommitteeRows } from './utils/committeesAndSettingsLogic';
 import {
@@ -96,7 +97,12 @@ const RouteView: React.FC = () => {
   }, [isPortal]);
 
   if (!isPortal) {
-    return <PublicSiteSync active={true} />;
+    return (
+      <>
+        <PublicSiteSync active={false} />
+        <ItTeamNoticePage />
+      </>
+    );
   }
 
   return (

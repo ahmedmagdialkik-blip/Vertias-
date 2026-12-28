@@ -37,10 +37,10 @@ test('formatMemberWelcome produces clean greeting with first name, position, and
 test('computeAdminAccess enforces fail-closed login and admin role checks', () => {
   assert.equal(computeAdminAccess(true, false, null), 'loading');
   assert.equal(computeAdminAccess(false, false, null), 'redirect_login');
-  assert.equal(computeAdminAccess(false, true, { role: 'member', active: true }), 'access_denied');
-  assert.equal(computeAdminAccess(false, true, { role: 'head', active: true }), 'access_denied');
-  assert.equal(computeAdminAccess(false, true, { role: 'admin', active: false }), 'access_denied');
-  assert.equal(computeAdminAccess(false, true, { role: 'admin', active: true }), 'allow');
+  assert.equal(computeAdminAccess(false, true, { role: 'member', active: true, department: '' }), 'access_denied');
+  assert.equal(computeAdminAccess(false, true, { role: 'head', active: true, department: 'Crisis' }), 'access_denied');
+  assert.equal(computeAdminAccess(false, true, { role: 'admin', active: false, department: '' }), 'access_denied');
+  assert.equal(computeAdminAccess(false, true, { role: 'admin', active: true, department: '' }), 'allow');
 });
 
 test('checkRateLimit blocks after maxAttempts within window and reports retry countdown', () => {

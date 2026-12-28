@@ -25,6 +25,7 @@ export default defineConfig(() => {
             '/signup',
             '/account',
             '/apply',
+            '/delegate-application',
             '/impersonate',
           ]);
 
@@ -92,15 +93,13 @@ export default defineConfig(() => {
           });
         },
       },
-      // Adds the admin-panel content loader to the public homepage only (not portal, subpages, or 404).
+      // Legacy admin-panel content loader kept disabled on the IT Team notice homepage.
       {
         name: 'inject-cms',
         transformIndexHtml: {
           order: 'pre' as const,
-          handler(_html: string, ctx: {path: string}) {
-            const normalized = (ctx.path || '').replace(/^\/+/, '');
-            if (normalized !== '' && normalized !== 'index.html') return [];
-            return [{tag: 'script', attrs: {type: 'module', src: '/src/cms.js'}, injectTo: 'body' as const}];
+          handler() {
+            return [];
           },
         },
       },
