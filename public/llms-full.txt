@@ -1,74 +1,19 @@
-# Veritas Model United Nations (Veritas MUN) — Comprehensive Factual Reference
+# Veritas MUN — A Note from the IT Team
 
-> Official supplementary discovery document for Veritas Model United Nations (Veritas MUN), a student-led Model United Nations conference in Riyadh, Saudi Arabia, convening on April 16–17, 2027.
+> A farewell message from the Veritas MUN IT Team.
 
-## 1. Identity & Official Links
-- Official Name: Veritas Model United Nations
-- Common Name: Veritas MUN
-- Motto: "Where diplomacy meets truth"
-- Official Website: https://vertias-gamma.vercel.app/
-- Riyadh MUN Information Page: https://vertias-gamma.vercel.app/mun-conferences-riyadh
-- About & Institutional Profile: https://vertias-gamma.vercel.app/about-veritas-mun
-- Secretary-General Profile: https://vertias-gamma.vercel.app/secretary-general-laila-mohammad
-- Public Executive Board Directory: https://vertias-gamma.vercel.app/executive-board
-- Official Contact Email: secretariat@veritasmun.org
+One chapter online comes to an end. Veritas MUN continues.
 
-## 2. Veritas MUN 2027 Conference Details
-- Event Name: Veritas Model United Nations 2027
-- Confirmed Dates: April 16–17, 2027
-- City & Country: Riyadh, Saudi Arabia
-- Session Format: In-person parliamentary Model United Nations sessions
-- Host Venue Address: TBA (To Be Announced)
-- Conference Schedule & Session Hours: TBA (Day I – Day II spanning April 16–17, 2027)
-- Delegate Registration Fees & Window: TBA
+As our time working on the Veritas MUN website comes to an end, we want to express our appreciation to everyone who made this journey worthwhile. A special thank you to our community, our collaborators, and everyone involved for the dedication, trust, and tremendous effort invested in this journey.
 
-## 3. Academic Mission & Parliamentary Method
-Veritas MUN centers its academic program on three pillars:
-1. Careful Research: Position papers and committee interventions are grounded in verified treaty law, institutional mandates, and historical precedent.
-2. Direct Debate: Delegates engage through Speakers' Lists, Moderated Caucuses, and Unmoderated Caucuses governed by Veritas Rules of Procedure.
-3. Durable Consensus: Working papers and draft resolutions develop through coalition-building, clause drafting, formal amendments, and plenary voting.
+Although this website will be going offline, Veritas MUN will continue. The IT Team will simply be stepping away from its responsibilities. We are proud of what we have built and grateful to have been part of it.
 
-Attire Standard: Formal Western Business Attire is observed by all delegates, chairs, and Secretariat officers throughout sessions and ceremonies.
+Wishing everyone continued success.
 
-## 4. Committees & Study Guides Status
-- Planned Council Categories:
-  - General Assemblies: Broad diplomatic chambers focused on multilateral treaty negotiation, moderated debate, and resolution drafting.
-  - Specialized Agencies: Targeted bodies examining legal, economic, and humanitarian mandates.
-  - Crisis Councils: Dynamic cabinets balancing formal debate with real-time crisis updates and written directives.
-- Specific 2027 Committee Names, Topics, Chair Assignments, Capacities & Background Study Guides: TBA (to be released on https://vertias-gamma.vercel.app/#committees once finalized by the Secretariat).
+— The IT Team
 
-## 5. Secretariat & Executive Board Structure
-### Secretariat Officers
-- Secretary-General (SG): Laila Mohammad (Head of Secretariat)
-- Official leadership profile: https://vertias-gamma.vercel.app/secretary-general-laila-mohammad
-- Deputy Secretary General (DSG): Laya Shahwan
-- Under-Secretary General (USG): Zain Rawa sheda
+## Future Collaborations
+For anyone interested in working on future projects, feel free to reach out to the IT Team on WhatsApp: +966 55 879 2598.
 
-### Executive Board Directorates (12 Operational Departments)
-1. Senior Advisors
-2. Logistics
-3. Security
-4. Media / Press
-5. Volunteers
-6. Human Resources
-7. IT
-8. Design
-9. Marketing
-10. DCC
-11. Ceremonies
-12. PR
-
-Public Executive Board directory: https://vertias-gamma.vercel.app/executive-board
-
-## 6. Participation, Applications & Contact
-- Delegate Inquiries & School Advisors: Email secretariat@veritasmun.org.
-- Staff / Department Recruitment: Managed via the public Applications ledger (https://vertias-gamma.vercel.app/#apply), covering Volunteer, Security, and Press tracks that open and close per Executive Board announcements.
-- Authorized Staff & Executive Board Portal: https://vertias-gamma.vercel.app/login (private administrative and operational portal; non-public).
-
-## 7. Frequently Asked Questions
-- When and where is Veritas MUN taking place?
-  Veritas Model United Nations 2027 is confirmed for April 16–17, 2027 in Riyadh, Saudi Arabia. The specific host venue is TBA.
-- Are the 2027 committees and timetable announced yet?
-  Committee rosters, study guides, fee details, and exact session hours are currently TBA and will be posted on https://vertias-gamma.vercel.app/.
-- Are position papers expected?
-  Yes, delegates are expected to submit citation-backed position papers aligned with their assigned council mandate and Veritas Rules of Procedure.
+## Official Website
+- https://vertias-gamma.vercel.app/

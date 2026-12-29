@@ -6,7 +6,7 @@ const RIGHT_HAND_URL = '/assets/aistudio/right-hand_57dc3a3a.webp';
 const STATUE_URL = '/assets/aistudio/statue_3e2d9bbc.png';
 const LOGO_URL = '/assets/aistudio/logo_6757206e.jpg';
 const WHATSAPP_URL =
-  'https://wa.me/966558792598?text=Hello%2C%20I%E2%80%99m%20interested%20in%20working%20with%20you%20on%20an%20upcoming%20MUN%20conference%20or%20project.';
+  'https://wa.me/966558792598?text=Hello%2C%20I%E2%80%99m%20interested%20in%20working%20with%20you%20on%20a%20future%20project.';
 
 const PAGE_CSS = `
 :root{--paper:#ece3d0;--ink:#2a1f1b;--green:#35603c;--gold:#d9ad55;--night:#140f0c;--serif:'Cormorant Garamond',Georgia,serif;--caps:'Cinzel',Georgia,serif}
@@ -393,34 +393,33 @@ export const ItTeamNoticePage: React.FC = () => {
           <p className="w">A special thank you to:</p>
           <div className="names">
             <div className="r">
-              Laila Mohammad<small>SECRETARY-GENERAL</small>
+              Our Community<small>PARTICIPATION &amp; SUPPORT</small>
             </div>
             <div className="r">
-              Laya Shahwan<small>DEPUTY SECRETARY-GENERAL</small>
+              Our Collaborators<small>DEDICATION &amp; EFFORT</small>
             </div>
             <div className="r">
-              Zain Rawasheda<small>UNDER-SECRETARY-GENERAL</small>
+              Everyone Involved<small>SHARED JOURNEY</small>
             </div>
           </div>
           <p className="w">
-            For their leadership, dedication, and the tremendous effort they have invested in VERITAS MUN. Their
-            commitment and hard work have played an important role in shaping this conference. We also extend our
-            sincere appreciation to every member of the Executive Board for their contributions and commitment.
+            For the dedication, trust, and tremendous effort invested in this journey. We are deeply grateful to
+            everyone who stood beside us and contributed along the way.
           </p>
           <p className="w">
             Although the website will be going offline, VERITAS MUN will continue. The IT Team will simply be stepping
             away from its responsibilities. We are proud of what we have built and grateful to have been part of it.
           </p>
-          <p className="w">Wishing the entire VERITAS MUN team continued success.</p>
+          <p className="w">Wishing everyone continued success.</p>
           <p className="sign r">— The IT Team</p>
         </article>
       </section>
 
       <section className="end">
         <p className="eyebrow r">FUTURE COLLABORATIONS</p>
-        <h2 className="r">Work with us on your next conference or project.</h2>
+        <h2 className="r">Work with us on your next project.</h2>
         <p className="r">
-          For anyone interested in working on MUN conferences or future projects, feel free to contact us.
+          For anyone interested in working on future projects, feel free to contact us.
         </p>
         <p className="num r">+966 55 879 2598</p>
         <a className="btn" target="_blank" rel="noopener" href={WHATSAPP_URL}>

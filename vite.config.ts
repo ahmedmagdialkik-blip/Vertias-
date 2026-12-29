@@ -41,25 +41,9 @@ export default defineConfig(() => {
               return next();
             }
 
-            if (url === '/mun-conferences-riyadh') {
-              req.url = '/mun-conferences-riyadh/index.html';
-              return next();
-            }
-
-            if (url === '/about-veritas-mun') {
-              req.url = '/about-veritas-mun/index.html';
-              return next();
-            }
-
-            if (url === '/secretary-general-laila-mohammad') {
-              req.url = '/secretary-general-laila-mohammad/index.html';
-              return next();
-            }
-
-            if (url === '/executive-board') {
-              req.url = '/executive-board/index.html';
-              return next();
-            }
+            const assetExists =
+              url.startsWith('/assets/') &&
+              fs.existsSync(path.resolve(__dirname, 'public', url.slice(1)));
 
             const isPublicRootOrAsset =
               url === '/' ||
@@ -72,8 +56,8 @@ export default defineConfig(() => {
               url.startsWith('/@') ||
               url.startsWith('/src/') ||
               url.startsWith('/node_modules/') ||
-              url.startsWith('/assets/') ||
-              path.extname(url) !== '';
+              assetExists ||
+              (!url.startsWith('/assets/') && path.extname(url) !== '');
 
             if (!isPublicRootOrAsset && (req.method === 'GET' || req.method === 'HEAD')) {
               try {
@@ -91,16 +75,6 @@ export default defineConfig(() => {
 
             next();
           });
-        },
-      },
-      // Legacy admin-panel content loader kept disabled on the IT Team notice homepage.
-      {
-        name: 'inject-cms',
-        transformIndexHtml: {
-          order: 'pre' as const,
-          handler() {
-            return [];
-          },
         },
       },
       // Copies src/assets into dist/ so root-relative URLs like
@@ -129,15 +103,11 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
-        // Multi-page entry points: public homepage, SEO subpages, custom 404, and private team portal
+        // Multi-page entry points: farewell homepage, custom 404, and private team portal
         input: {
           main: path.resolve(__dirname, 'index.html'),
           adminEntry: path.resolve(__dirname, 'admin-entry.html'),
           portal: path.resolve(__dirname, 'portal/index.html'),
-          munRiyadh: path.resolve(__dirname, 'mun-conferences-riyadh/index.html'),
-          aboutVeritas: path.resolve(__dirname, 'about-veritas-mun/index.html'),
-          lailaSecretaryGeneral: path.resolve(__dirname, 'secretary-general-laila-mohammad/index.html'),
-          executiveBoard: path.resolve(__dirname, 'executive-board/index.html'),
           notFound: path.resolve(__dirname, '404.html'),
         },
       },

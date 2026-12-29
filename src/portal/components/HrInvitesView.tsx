@@ -479,7 +479,7 @@ export const HrInvitesView: React.FC<HrInvitesViewProps> = ({ sb, me }) => {
                     required
                     value={ebForm.email}
                     onChange={e => setEbForm(p => ({ ...p, email: e.target.value }))}
-                    placeholder="head@veritasmun.org"
+                    placeholder="name@example.com"
                   />
                 </div>
               ) : (

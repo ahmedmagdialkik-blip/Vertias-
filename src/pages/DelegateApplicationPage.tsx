@@ -273,7 +273,7 @@ export const DelegateApplicationPage: React.FC = () => {
             <img src="/logo.png" alt="VERITAS MUN crest" className="h-11 w-11 rounded-full border border-[#EDE6D6]/30 object-cover" />
             <span>
               <span className="block font-['Cinzel',serif] text-sm font-semibold tracking-[0.18em]">VERITAS MUN</span>
-              <span className="block text-xs italic text-[#EDE6D6]/65">Where diplomacy meets truth</span>
+              <span className="block text-xs italic text-[#EDE6D6]/65">A Note from the IT Team</span>
             </span>
           </RouterLink>
           <RouterLink to="/" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#EDE6D6]/80 no-underline transition hover:text-white">
@@ -284,15 +284,11 @@ export const DelegateApplicationPage: React.FC = () => {
 
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:grid-cols-[0.72fr_1.28fr] lg:gap-16">
         <aside className="lg:sticky lg:top-8 lg:self-start">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#2F6B34]">VERITAS MUN · Riyadh</p>
-          <h1 className="mt-4 font-['Cinzel',serif] text-4xl font-semibold leading-tight sm:text-5xl">Delegate<br />Application</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#2F6B34]">VERITAS MUN</p>
+          <h1 className="mt-4 font-['Cinzel',serif] text-4xl font-semibold leading-tight sm:text-5xl">Application<br />Archive</h1>
           <p className="mt-5 max-w-md text-lg leading-8 text-[#51464A]">
-            Apply to take part in a conference built around research, principled debate, and diplomatic collaboration.
+            Public applications are no longer open on this website.
           </p>
-          <div className="mt-8 border-l-2 border-[#2F6B34] pl-5">
-            <p className="font-['Cinzel',serif] text-sm font-semibold tracking-wide">VERITAS MUN 2027</p>
-            <p className="mt-1 text-sm text-[#6D625D]">16–17 April 2027 · Riyadh, Saudi Arabia</p>
-          </div>
           <div className="mt-8 flex items-start gap-3 border border-[#1A1217]/15 bg-[#FAF6EE] p-4">
             <ShieldCheck className="mt-0.5 shrink-0 text-[#2F6B34]" size={19} />
             <p className="text-sm leading-6 text-[#51464A]">
@@ -483,7 +479,7 @@ export const DelegateApplicationPage: React.FC = () => {
                 {busy ? 'Submitting application…' : 'Submit delegate application'}
                 {!busy ? <ArrowLeft className="rotate-180" size={15} /> : null}
               </button>
-              <p className="mt-3 text-center text-[11px] text-[#6D625D]">VERITAS MUN 2027 · Official delegate registration</p>
+              <p className="mt-3 text-center text-[11px] text-[#6D625D]">VERITAS MUN · Private portal form</p>
             </div>
           </form>
         </section>

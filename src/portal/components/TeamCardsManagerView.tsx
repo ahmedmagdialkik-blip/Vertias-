@@ -278,7 +278,7 @@ export function TeamCardsManagerView({
               <input
                 className="vmp-input w-full"
                 required
-                placeholder="e.g. Secretary-General"
+                placeholder="Role or title"
                 value={editing.title || ''}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
               />

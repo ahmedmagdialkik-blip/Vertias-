@@ -397,7 +397,7 @@ export const TeamCardsTab: React.FC<TeamCardsTabProps> = ({ onToast }) => {
                   id="c-title"
                   type="text"
                   required
-                  placeholder="e.g. Secretary-General"
+                  placeholder="Role or title"
                   value={form.title}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                   className="mt-1 w-full min-h-[42px] border border-[#1D1D1F]/25 bg-[#FFFFFF] px-3 py-1.5 text-base"

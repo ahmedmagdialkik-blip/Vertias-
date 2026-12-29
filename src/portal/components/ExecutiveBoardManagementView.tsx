@@ -729,7 +729,7 @@ export const ExecutiveBoardManagementView: React.FC<ExecutiveBoardManagementView
                 required
                 value={memberDraft.full_name}
                 onChange={(e) => setMemberDraft((prev) => ({ ...prev, full_name: e.target.value }))}
-                placeholder="e.g., Laila Mohammad"
+                placeholder="Full name"
               />
             </div>
 

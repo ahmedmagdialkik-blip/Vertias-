@@ -37,7 +37,7 @@ interface CmsSectionState {
 }
 
 const DEFAULT_CMS_STATE: CmsSectionState = {
-  hero_tagline: 'Where diplomacy meets truth.',
+  hero_tagline: '',
   about_text: '',
   committees: { tba: true, items: [] },
   schedule: { tba: true, items: [] },
@@ -1050,7 +1050,7 @@ export const ContentView: React.FC<ContentViewProps> = ({ me, onToast }) => {
                   id="c-title"
                   type="text"
                   required
-                  placeholder="e.g. Secretary-General"
+                  placeholder="Role or title"
                   value={cardForm.title}
                   onChange={e => setCardForm(f => ({ ...f, title: e.target.value }))}
                   className="v-input"

@@ -593,7 +593,7 @@ function Apply() {
 // ---------- Site content JSON key editor (nested inside Conference CMS) ----------
 
 const DEFAULTS: any = {
-  hero_tagline: 'Where diplomacy meets truth.',
+  hero_tagline: '',
   about_text: '',
   committees: { tba: true, items: [] },
   schedule: { tba: true, items: [] },

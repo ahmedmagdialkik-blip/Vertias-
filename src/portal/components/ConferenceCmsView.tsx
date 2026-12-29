@@ -121,7 +121,7 @@ export const ConferenceCmsView: React.FC<ConferenceCmsViewProps> = ({ sb, log, s
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <input type="number" min={1} value={newDay.day_number} onChange={e => setNewDay(p => ({ ...p, day_number: Number(e.target.value) || 1 }))} style={{ width: 90 }} />
               <input required placeholder="Day title (e.g. Day One — Opening)" value={newDay.title} onChange={e => setNewDay(p => ({ ...p, title: e.target.value }))} />
-              <input placeholder="Date label (e.g. Oct 16, 2027)" value={newDay.date_label} onChange={e => setNewDay(p => ({ ...p, date_label: e.target.value }))} />
+              <input placeholder="Date label" value={newDay.date_label} onChange={e => setNewDay(p => ({ ...p, date_label: e.target.value }))} />
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <input type="checkbox" checked={newDay.published} onChange={e => setNewDay(p => ({ ...p, published: e.target.checked }))} />
                 Published

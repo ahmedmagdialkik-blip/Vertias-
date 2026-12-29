@@ -367,7 +367,7 @@ export const CommitteesManagementView: React.FC<CommitteesManagementViewProps> =
                 id="committee-abbr"
                 value={draft.abbreviation}
                 onChange={e => setDraft(prev => ({ ...prev, abbreviation: e.target.value }))}
-                placeholder="e.g., UNSC"
+                placeholder="Abbreviation"
               />
             </div>
 

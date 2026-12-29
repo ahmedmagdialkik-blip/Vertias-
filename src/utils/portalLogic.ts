@@ -14,70 +14,43 @@ import {
 export const DEFAULT_SITE_CONTENT: FullSiteContent = {
   hero: {
     title: 'VERITAS MUN',
-    tagline: 'Where diplomacy meets truth',
-    ctaLabel: 'Apply as Security'
+    tagline: 'A Note from the IT Team',
+    ctaLabel: ''
   },
   about: {
     paragraphs: [
-      'Veritas MUN is a student-led Model United Nations conference in Riyadh, Saudi Arabia, built around careful research and direct parliamentary debate.',
-      'Convening on April 16–17, 2027, delegates represent assigned diplomatic portfolios, author citation-backed working papers, and negotiate multilateral resolutions across formal council sessions.'
+      'A farewell message from the Veritas MUN IT Team.'
     ]
   },
   committees: {
-    showTba: true,
-    tbaSubtitle: 'Councils & Study Guides Forthcoming — TBA',
+    showTba: false,
+    tbaSubtitle: '',
     items: []
   },
   schedule: {
-    showTba: true,
-    tbaSubtitle: 'April 16–17, 2027 · Riyadh, Saudi Arabia — Timetable TBA',
+    showTba: false,
+    tbaSubtitle: '',
     items: []
   },
   faq: {
-    showTba: true,
-    tbaSubtitle: 'Provisional Protocol Reference',
+    showTba: false,
+    tbaSubtitle: '',
     items: []
   },
   register: {
-    showTba: true,
-    tbaSubtitle:
-      'Veritas Model United Nations 2027 will take place on April 16–17, 2027 in Riyadh, Saudi Arabia. Host venue rooms, delegate registration details, and fees are TBA.',
+    showTba: false,
+    tbaSubtitle: '',
     items: []
   },
   settings: {
     site_name: 'Veritas MUN',
     registration_open: false,
-    contact_email: 'secretariat@veritasmun.org'
+    contact_email: ''
   },
   application_settings: DEFAULT_APPLICATION_SETTINGS
 };
 
-export const DEFAULT_TEAM_CARDS: TeamCardRow[] = [
-  {
-    id: 'default-laila',
-    full_name: 'Laila Mohammad',
-    title: 'Secretary General',
-    photo_url: '/assets/aistudio/WhatsApp_Image_2026-11-22_at_9.00.13_AM__1__294445e1.jpeg',
-    sort_order: 0,
-    visible: true
-  },
-  {
-    id: 'default-laya',
-    full_name: 'Laya Shahwan',
-    title: 'Deputy Secretary General',
-    photo_url: '/assets/aistudio/WhatsApp_Image_2026-10-21_at_5.27.20_PM__3__1145c352.jpeg',
-    sort_order: 1,
-    visible: true
-  },
-  {
-    id: 'default-zain',
-    full_name: 'Zain Rawa sheda',
-    title: 'Under-Secretary General',
-    photo_url: '/assets/aistudio/WhatsApp_Image_2026-11-03_at_9.48.11_AM__2__b371837c.jpeg',
-    sort_order: 2,
-    visible: true
-  }
-];
+export const DEFAULT_TEAM_CARDS: TeamCardRow[] = [];
 
 export function normalizeEmail(email: string): string {
   return email

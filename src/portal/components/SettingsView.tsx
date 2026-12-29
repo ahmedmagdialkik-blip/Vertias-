@@ -145,7 +145,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <input
                   id="set-contact-email"
                   type="email"
-                  placeholder="secretariat@veritasmun.org"
+                  placeholder="contact@example.com"
                   value={contactEmail}
                   onChange={e => setContactEmail(e.target.value)}
                   className="v-input"

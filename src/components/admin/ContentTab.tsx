@@ -559,7 +559,7 @@ const TbaSectionEditor: React.FC<TbaSectionEditorProps> = ({ sectionKey, draft, 
                 <>
                   <input
                     type="text"
-                    placeholder="Committee name (e.g. UNSC)"
+                    placeholder="Name"
                     value={(item as FullSiteContent['committees']['items'][number]).name}
                     onChange={e =>
                       onUpdate(prev => ({
